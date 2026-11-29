@@ -8,7 +8,7 @@ import {Store} from '../src/store.mjs';
 
 const fixtureUrl=new URL('../../tests/fixtures/chat-cavity-roles.json',import.meta.url);
 const fixture=fs.existsSync(fixtureUrl)?JSON.parse(fs.readFileSync(fixtureUrl,'utf8')):null;
-const privateFixtureOptions={skip:!fixture&&'Private regression fixture excluded from source release'};
+const fixtureTest=fixture?test:(name,fn)=>test(name,{skip:'Private local fixture is not included in the source export'},fn);
 const result=fixture?.nodes[0].attempts[0].result;
 const op=(stage,source)=>({id:stage,workflowId:'test-only',attemptId:'test-attempt',
   operationId:'test-attempt/'+(stage==='selection'?'measure':'verify'),metrics:source.metrics,
@@ -23,7 +23,7 @@ const config={configured:true,protocol:'openai_chat_completions',model:'OFFLINE-
 
 for(const question of ['请只查看最新记录，首测和独立复测各得到多少GHz、信噪比是多少？',
   '找腔第一轮与重复验证的数据相同吗？请讨论差异的可能原因。']){
-  test('real Brain keeps candidate roles through inspect_observation: '+question,privateFixtureOptions,async()=>{
+  fixtureTest('real Brain keeps candidate roles through inspect_observation: '+question,async()=>{
     const store=new Store(':memory:');let calls=0,answer;
     try{
       const brain=new Brain(config,store,async(_config,messages)=>{

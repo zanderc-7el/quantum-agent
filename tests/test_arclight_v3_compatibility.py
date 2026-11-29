@@ -104,7 +104,10 @@ class DiagnosticV3(unittest.TestCase):
         # archive; source authentication still selects only that archive's pin.
         names = [e['path'] for e in load_audited_bindings(ROOT, 'adapters.arclight.ArcLightAdapter')[V3_ID]['sourceFiles']] + [
             'adapters/arclight_profile.json', 'adapters/arclight_profile_v2.json',
-            'adapters/arclight_analysis_v3/source_manifest.json', 'knowledge/working_point_q11_seed_v1.json']
+            'adapters/arclight_analysis_v3/source_manifest.json']
+        from backend.working_point import SEED_FILE
+        seed = json.loads((ROOT / SEED_FILE).read_bytes())
+        names.extend([SEED_FILE, seed['sourceReport']['path'], *(item['path'] for item in seed['sourceFiles'])])
         for name in names:
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)

@@ -15,8 +15,10 @@ VERSION = 'selection-verification-budget/1'
 ARC_IDENTITIES = frozenset((
     ('adapters.arclight.ArcLightAdapter', 'arclight-private-f8-q11-v1'),
     ('adapters.arclight.ArcLightAdapter', 'arclight-private-f8-q11-v2'),
-    ('adapters.arclight.ArcLightAdapter', 'arclight-private-f8-q11-v3')))
+    ('adapters.arclight.ArcLightAdapter', 'arclight-private-f8-q11-v3'),
+    ('adapters.arclight.ArcLightAdapter', 'arclight-private-f8-q11-site-v3')))
 F8_IDENTITY = ('adapters.f8.F8Adapter', 'f8-native-cy8')
+PACKAGED_F8_IDENTITY = ('adapters.bundled_f8.BundledF8Adapter', 'f8-native-cy8-bundled-v1')
 RABI16_IDENTITY = ('adapters.arclight_rabi16_adapter.ArcLightRabi16Adapter', 'arclight-private-f8-q11-rabi16-v1')
 SMART_RABI16_IDENTITY = ('adapters.arclight_smart_rabi16_adapter.ArcLightSmartRabi16Adapter', 'arclight-private-f8-q11-smart-rabi16-v1')
 PROCEDURES = frozenset(('ro_resonator_survey', 'ro_power_shift', 'sq_spectroscopy',
@@ -49,7 +51,7 @@ def plan_shots(plan):
 def verification_probe(*, implementation_id, profile_id, procedure_id, request_parameters, selection_plan):
     """Return budget-only parameters; never a measured or submitted candidate."""
     identity = (implementation_id, profile_id)
-    if identity not in ARC_IDENTITIES | {F8_IDENTITY, RABI16_IDENTITY, SMART_RABI16_IDENTITY} or procedure_id not in PROCEDURES or (identity in {RABI16_IDENTITY, SMART_RABI16_IDENTITY} and procedure_id != 'sq_rabi_amplitude'):
+    if identity not in ARC_IDENTITIES | {F8_IDENTITY, PACKAGED_F8_IDENTITY, RABI16_IDENTITY, SMART_RABI16_IDENTITY} or procedure_id not in PROCEDURES or (identity in {RABI16_IDENTITY, SMART_RABI16_IDENTITY} and procedure_id != 'sq_rabi_amplitude'):
         raise APIError('VERIFICATION_BUDGET_UNKNOWN', '此执行器/方法的独立复测预算语义尚未核验')
     if identity == SMART_RABI16_IDENTITY and (selection_plan.get('executionPolicy') != 'q11-smart-rabi-independent-blocks16/1'
             or selection_plan.get('samplingPolicy') != 'arclight-rabi-independent-blocks16/1'

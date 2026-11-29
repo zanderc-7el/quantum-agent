@@ -8,7 +8,8 @@ import re
 import sys
 import zipfile
 
-from .common import APIError, checked_path, digest
+from .evidence_paths import evidence_path
+from .common import APIError, digest
 from . import science_pulse_samples
 
 
@@ -46,9 +47,7 @@ def _registered_file(service, rt, item):
     require(row and row['sha256'] == item['sha256'], '原始 ADC 文件登记或摘要不一致')
     metadata = json.loads(row['payload'])
     require(all(metadata.get(k) == item.get(k) for k in ('id','name','kind','sha256')), '原始 ADC 文件身份不一致')
-    path = checked_path(row['path'])
-    require(path.is_relative_to(service.c.root.resolve()) or path.as_posix().lower().startswith('d:/总体-8号机测试/'),
-            'ADC 文件不属于本机实验归档')
+    path = evidence_path(service.c.root, row['path'])
     return path
 
 

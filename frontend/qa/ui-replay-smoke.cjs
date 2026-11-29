@@ -2,7 +2,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
-const { chromium } = require(process.env.QCAL_PLAYWRIGHT_ROOT || "C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1112-611-0_26.1112.611.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules/playwright");
+const { chromium } = require(process.env.QCAL_PLAYWRIGHT_ROOT || "playwright-core");
 const artifacts = path.resolve(__dirname, "../qa-artifacts");
 fs.mkdirSync(artifacts, { recursive: true });
 const output = { startedAt: new Date().toISOString(), base: "http://127.0.0.1:8765", tests: [], tasks: [], consoleErrors: [], pageErrors: [], networkErrors: [], failedRequests: [], screenshots: [] };

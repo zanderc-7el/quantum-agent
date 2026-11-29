@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
-const {chromium}=require(process.env.QCAL_PLAYWRIGHT_ROOT||'C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1112-611-0_26.1112.611.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules/playwright');
+const {chromium}=require(process.env.QCAL_PLAYWRIGHT_ROOT||'playwright-core');
 const dist=path.resolve(__dirname,'../dist'),outputDir=path.resolve(__dirname,'../qa-artifacts/requirements-ui-20261120');
 fs.mkdirSync(outputDir,{recursive:true});
 const output={mode:'Candidate built frontend; all API calls use in-memory fixture routes. No production, external model or device access.',tests:[],pageErrors:[],writes:[],reads:[]};

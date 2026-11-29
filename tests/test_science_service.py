@@ -1,11 +1,13 @@
 import importlib
 import json
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from backend.common import APIError, digest, dumps
+from backend.evidence_paths import ARCHIVE_ORIGIN
 from tests.test_controller import make_fixture
 
 
@@ -146,16 +148,31 @@ class ScienceServiceContracts(unittest.TestCase):
 
     def test_registered_archive_path_matches_controller_allowlist(self):
         wf,node,aid=self.acquired()
-        # Path-policy test only. These two virtual archive files are not created or read.
-        hashes={}
+        copies = {}
+        origin = Path('D:/总体-8号机测试')
         with self.c.store.transaction() as rt:
-            for row in rt.db.execute('SELECT id,sha256 FROM platform_artifacts').fetchall():
-                path=str(Path('D:/总体-8号机测试')/(row['id']+'.qdat'));hashes[path]=row['sha256']
-                rt.db.execute('UPDATE platform_artifacts SET path=? WHERE id=?',(path,row['id']))
-        with patch('backend.science_service.file_hash',side_effect=lambda p:hashes[str(p)]):
-            record=self.save(kind='measurement',reference={'workflowId':wf['id'],'attemptId':aid})
+            for row in rt.db.execute('SELECT id,path,payload FROM platform_artifacts').fetchall():
+                relative = Path('data/imports/artifacts') / (row['id']+'.qdat')
+                local = self.c.root / relative
+                local.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(row['path'], local)
+                copies[row['id']] = local
+                metadata = {**json.loads(row['payload']), 'sourcePath': str(origin / local.name)}
+                rt.db.execute('UPDATE platform_artifacts SET path=?,payload=? WHERE id=?',
+                              (str(ARCHIVE_ORIGIN / relative), dumps(metadata), row['id']))
+        for artifact_id, local in copies.items():
+            path, metadata = self.c.artifact(artifact_id)
+            self.assertEqual(path, local)
+            self.assertEqual(metadata['sourcePath'], str(origin / local.name))
+        record=self.save(kind='measurement',reference={'workflowId':wf['id'],'attemptId':aid})
         self.assertEqual(record['dataKind'],'real')
         self.assertTrue(record['evidenceIntact'])
+        with self.c.store.transaction() as rt:
+            rt.db.execute('UPDATE platform_artifacts SET path=json_extract(payload,\'$.sourcePath\')')
+        with patch('backend.science_service.file_hash') as reader, self.assertRaises(APIError):
+            self.save(kind='measurement', operationId='external-only',
+                      reference={'workflowId':wf['id'],'attemptId':aid})
+        reader.assert_not_called()
 
     def test_registered_but_outside_whitelist_file_is_rejected_before_read(self):
         wf,node,aid=self.acquired()

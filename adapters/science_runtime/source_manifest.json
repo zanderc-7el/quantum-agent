@@ -17,7 +17,7 @@
   },
   {
     "path": "adapters/science_runtime/policy.py",
-    "sha256": "b477ebcf4f59f49a7a4532e4e959d8b00e9e5419ad96bb5aa79bd35e31c2b836"
+    "sha256": "c5bf9a1c8ceff085144adb1a4041613a4149fe9128b0882894f9d253204f97a0"
   },
   {
     "path": "backend/native_preview.py",

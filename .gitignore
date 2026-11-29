@@ -10,6 +10,9 @@ agent/runtime/
 *.key
 # Data, reports, receipts and databases
 data/
+!data/
+data/*
+!data/.gitkeep
 logs/
 reports/
 adapters/arclight_runtime/offline_rb_analysis/
@@ -59,3 +62,12 @@ venv/
 /frontend/qa/fixtures/science-historical-six-records.json
 !/tests/fixtures/r19_native_pulse_samples/preflight_0007.npz
 !/tests/fixtures/r19_native_pulse_samples/uploads.jsonl
+
+# Additional local evidence and replay fixtures
+/tests/fixtures/archived_analysis/
+/tests/fixtures/chat-cavity-roles.json
+/tests/fixtures/report-rabi-workpoint.json
+/tests/fixtures/stability_actual_operation_projection.json
+/frontend/qa/fixtures/blueprint-bloch-model-real.json
+/knowledge/working_points/
+/data/test_fixtures/

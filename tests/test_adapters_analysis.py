@@ -1,5 +1,6 @@
 """Real archived-data regression checks; these never acquire new data."""
 import importlib.util
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -12,10 +13,10 @@ except ImportError:
     AVAILABLE = False
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = Path('D:/总体-8号机测试/20261117_Agent_F8_Q11_Q18复现')
+SOURCE = ROOT / 'tests/fixtures/archived_analysis/f8-jobs.json'
 
 
-@unittest.skipUnless(AVAILABLE, 'Use the F8 Python312 interpreter for offline math tests')
+@unittest.skipUnless(AVAILABLE and SOURCE.is_file(), 'Requires the local archived-analysis fixture and F8 Python312 interpreter')
 class ArchivedAnalysis(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -23,9 +24,9 @@ class ArchivedAnalysis(unittest.TestCase):
         cls.module=importlib.util.module_from_spec(spec);spec.loader.exec_module(cls.module)
 
     def analyze_archive(self, job_id):
-        request=json.loads((SOURCE/(job_id+'_request.json')).read_text(encoding='utf-8'))
-        complete=json.loads((SOURCE/(job_id+'_complete.json')).read_text(encoding='utf-8'))
-        path=next(p for p in complete['files'] if p.endswith('.qdat'))
+        request=json.loads(SOURCE.read_bytes())[job_id]
+        path=ROOT/request['rawFile']
+        self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),request['rawSha256'])
         with tempfile.TemporaryDirectory() as target:
             return self.module.analyze(path, request['job'], target)
 

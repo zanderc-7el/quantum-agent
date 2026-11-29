@@ -6,7 +6,7 @@ const Module = require("node:module");
 const { buildSync } = require("esbuild");
 const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
-const { chromium } = require(process.env.QCAL_PLAYWRIGHT_ROOT || "C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1112-611-0_26.1112.611.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules/playwright");
+const { chromium } = require(process.env.QCAL_PLAYWRIGHT_ROOT || "playwright-core");
 
 const frontend = path.resolve(__dirname, "..");
 const compiled = buildSync({

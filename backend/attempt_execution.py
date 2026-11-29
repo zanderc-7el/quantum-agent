@@ -7,6 +7,7 @@ attempt/effect/lease. Historical attempts select their own immutable binding.
 from copy import copy, deepcopy
 import json
 
+from .evidence_paths import evidence_path
 from .common import APIError, checked_path, digest, dumps, ident, now
 
 SCHEMA = 'qcal-attempt-execution-authorization/1'
@@ -220,8 +221,9 @@ def sampling_evidence(c, rt, request, result, *, plan=None, completion=None):
     """
     bound = validate_request(c, rt, request)
     from adapters.arclight_rabi16_runtime import policy
-    from adapters.arclight_rabi16_runtime.execute_worker import validate_sampling_receipt
-    directory = checked_path(bound.adapter._operation_dir(request['operationId']))
+    from .archived_sampling import verify as verify_archived_sampling
+    archive_root = c.root
+    directory = checked_path(bound.adapter._operation_dir(request['operationId']), parent=archive_root)
     try:
         if plan is None:
             plan = json.loads((directory/'plan.json').read_text(encoding='utf-8'))
@@ -239,13 +241,13 @@ def sampling_evidence(c, rt, request, result, *, plan=None, completion=None):
             row = rt.db.execute('SELECT path,sha256,payload FROM platform_artifacts WHERE id=?',(identifier,)).fetchone()
             require(row is not None and row['sha256']==artifact.get('sha256'), '分块证据缺少原始登记')
             metadata = json.loads(row['payload'])
-            path = checked_path(row['path'],parent=directory)
+            path = evidence_path(archive_root,row['path'],parent=directory)
             require(all(metadata.get(k)==artifact.get(k) for k in ('id','name','kind','sha256'))
                 and path.name==artifact.get('name')
-                and checked_path(artifact.get('sourcePath'),parent=directory)==path,
+                and evidence_path(archive_root,artifact.get('sourcePath'),parent=directory)==path,
                 '分块证据的登记路径或身份不一致')
             registered.append(metadata)
-        evidence = validate_sampling_receipt(directory,plan,completion,registered_artifacts=registered)
+        evidence = verify_archived_sampling(archive_root, directory, plan, completion, registered)
         require(result.get('provenance',{}).get('executionBinding')==request['executionBinding']
             and result['provenance'].get('samplingPolicy')==policy.POLICY
             and result['provenance'].get('samplingReceipt')==completion.get('samplingReceipt'),

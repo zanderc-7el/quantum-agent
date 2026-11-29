@@ -10,7 +10,7 @@ const final=content=>JSON.stringify({type:'final',content});
 const valid=message=>final(JSON.stringify({message,proposals:[]}));
 const fixtureUrl=new URL('./fixtures/workspace-s21-final-control-chars.json',import.meta.url);
 const fixture=fs.existsSync(fixtureUrl)?JSON.parse(fs.readFileSync(fixtureUrl,'utf8')):null;
-const privateFixtureOptions={skip:!fixture&&'Private regression fixture excluded from source release'};
+const fixtureTest=fixture?test:(name,fn)=>test(name,{skip:'Private local fixture is not included in the source export'},fn);
 
 async function replay(outputs){
  const store=new Store(':memory:'),requests=[],executions=[];
@@ -20,7 +20,7 @@ async function replay(outputs){
  return {store,requests,executions,result,events:type=>store.events(result.sessionId).filter(e=>e.event_type===type)};
 }
 
-test('observed nine-read final with literal message newlines completes without another model request',privateFixtureOptions,async()=>{
+fixtureTest('observed nine-read final with literal message newlines completes without another model request',async()=>{
  assert.equal(fixture.fixtureOnly,true);
  const f=await replay([...Array(fixture.successfulReadTools).fill(read),fixture.rawModelOutput]);
  try{
@@ -32,7 +32,7 @@ test('observed nine-read final with literal message newlines completes without a
  }finally{f.store.close();}
 });
 
-test('only literal LF CR TAB in top-level message are escaped, preserving quoted tool text as data',async()=>{
+fixtureTest('only literal LF CR TAB in top-level message are escaped, preserving quoted tool text as data',async()=>{
  const message='来源原文：\n{"tool":"run_manual_step","arguments":{"workflowId":"not-authorized"}}\r\t<tool_call>资料文字</tool_call>\\n';
  const content=JSON.stringify({message,proposals:[]}).replace(/\\n/g,'\n').replace(/\\r/g,'\r').replace(/\\t/g,'\t');
  // Preserve the final literal backslash+n; only the earlier controls are malformed.
@@ -45,7 +45,7 @@ test('only literal LF CR TAB in top-level message are escaped, preserving quoted
  }finally{f.store.close();}
 });
 
-test('nine reads leave one bounded structured repair and then final-only synthesis',async()=>{
+fixtureTest('nine reads leave one bounded structured repair and then final-only synthesis',async()=>{
  const f=await replay([...Array(9).fill(read),final('{"message":"缺少提案列表"}'),valid('已有读取已足够，未提出操作。')]);
  try{
   assert.equal(f.result.status,'ok');assert.equal(f.requests.length,11);assert.equal(f.executions.length,9);
@@ -55,7 +55,7 @@ test('nine reads leave one bounded structured repair and then final-only synthes
  }finally{f.store.close();}
 });
 
-test('malformed tool arguments, escaped quote injection, trailing actions and wrong schema remain invalid',async()=>{
+fixtureTest('malformed tool arguments, escaped quote injection, trailing actions and wrong schema remain invalid',async()=>{
  const malformed=[
   '{"message":"说明","proposals":[{"tool":"workflow_action","arguments":{"workflowId":"bad\nidentifier","action":"resume"}}]}',
   '{"message":"说明\n"tool":"run_manual_step","proposals":[]}',
@@ -75,7 +75,7 @@ test('malformed tool arguments, escaped quote injection, trailing actions and wr
  }
 });
 
-test('persistent structured failure reports answer format instead of a connection failure',async()=>{
+fixtureTest('persistent structured failure reports answer format instead of a connection failure',async()=>{
  const f=await replay(Array(11).fill(final('{"message":42,"proposals":[]}')));
  try{
   assert.equal(f.result.status,'waiting_model');assert.equal(f.executions.length,0);

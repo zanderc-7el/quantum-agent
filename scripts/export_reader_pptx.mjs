@@ -2,7 +2,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { pathToFileURL } from 'node:url';
+import {slidePage,slideText,slideTable,slidePicture,writeSlides} from './pptx_layout.mjs';
+import {reportEvidencePath} from './report_evidence_paths.mjs';
 import { readerResultNodes } from './report_pptx_model.mjs';
 import { acquisitionPages, diagnosticPages, presentationSummary } from './report_reader_layout.mjs';
 const args=Object.fromEntries(process.argv.slice(2).reduce((a,v,i,all)=>i%2?a:[...a,[v.replace(/^--/,''),all[i+1]]],[]));
@@ -21,26 +22,35 @@ const output=path.join(build,'report.pptx');try{await fs.access(output);throw Er
 const template=await input(args.template),templateBytes=await fs.readFile(template);
 if(hash(templateBytes)!=='731c954096ea62e8c3d49f9757ac54a5e2b2a4ce4006b0ec0502d6041eafd52b')throw Error('Unreviewed quantum template');
 const perPage=Number(args['appendix-count']||16);if(![16,64].includes(perPage))throw Error('Invalid appendix size');
-const images=new Map(),root=await input(report.artifactRoot);
+const images=new Map(),root=await input(reportEvidencePath(report.artifactRoot));
 const allFigures=model.nodes.flatMap(n=>n.history.flatMap(a=>a.stages.flatMap(s=>s.figures)));
 for(const figure of allFigures){
  const record=report.artifactIndex?.[figure.artifactId];if(!record||record.kind!=='image')throw Error('Unregistered source');
- const filename=await input(record.path),relative=path.relative(root,filename);
+ const filename=await input(reportEvidencePath(record.path)),relative=path.relative(root,filename);
  if(relative==='..'||relative.startsWith('..'+path.sep)||path.isAbsolute(relative))throw Error('Source outside root');
  const bytes=await fs.readFile(filename);if(hash(bytes)!==record.sha256)throw Error('Image hash mismatch');
  const ext=path.extname(filename).toLowerCase(),mime={'.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg'}[ext];
- if(!mime)throw Error('Unsupported image');images.set(figure.artifactId,{bytes,mime,sha256:record.sha256});
+ if(!mime)throw Error('Unsupported image');images.set(figure.artifactId,{file:filename,sha256:record.sha256});
 }
-const modules=process.env.RUNTIME_NODE_MODULES;if(!modules)throw Error('Missing Artifact Tool runtime');
-const {FileBlob,PresentationFile}=await import(pathToFileURL(path.join(modules,'@oai/artifact-tool/dist/artifact_tool.mjs')).href);
-const presentation=await PresentationFile.importPptx(await FileBlob.load(template));presentation.slides.keep([0]);
-let previous=presentation.slides.items[0];const audit=[];const tablePages=[];
-function clear(s){for(const kind of ['shapes','tables','images','charts'])for(const item of [...s[kind].items])s[kind].deleteById(item.id);s.speakerNotes.text='';}
-clear(previous);
-function text(s,value,x,y,w,h,size=22,color='#222222',bold=false){const a=s.shapes.add({geometry:'textbox',position:{left:x,top:y,width:w,height:h},fill:'none',line:{fill:'none',width:0}});a.text=String(value);a.text.style={typeface:'微软雅黑',fontSize:size,color,bold,verticalAlignment:'middle'};}
-function page(title,section){const s=previous.duplicate();previous=s;clear(s);text(s,title,60,18,900,58,34);s.speakerNotes.text=JSON.stringify({workflowId:model.workflowId,revision:model.revision,section,sourceSnapshotSha256,writingPolicy:model.policyVersion});audit.push({title,section,images:[]});return s;}
-function table(s,values,widths,{rowHeight=46,fontSize=17}={}){tablePages.push(audit.length);const t=s.tables.add({rows:values.length,columns:widths.length,left:62,top:120,width:1156,height:values.length*rowHeight,columnWidths:widths,values});t.cells.block({row:0,column:0,rowCount:values.length,columnCount:widths.length}).assign({textStyle:{typeface:'微软雅黑',fontSize,color:'#222222'},margins:{left:10,right:8,top:6,bottom:6},fill:'#FFFFFF',borders:{width:1,fill:'#DDDDDD'}});t.cells.block({row:0,column:0,rowCount:1,columnCount:widths.length}).assign({fill:'#F7E9E8',textStyle:{typeface:'微软雅黑',fontSize,bold:true,color:'#962222'}});}
-function picture(s,f,x,y,w,h){const data=images.get(f.artifactId);if(!data)throw Error('Missing verified image');s.images.add({blob:data.bytes.buffer.slice(data.bytes.byteOffset,data.bytes.byteOffset+data.bytes.byteLength),contentType:data.mime,alt:f.caption,fit:'contain',position:{left:x,top:y,width:w,height:h}});audit.at(-1).images.push({id:f.artifactId,sha256:data.sha256,caption:f.caption});}
+const slides=[],audit=[],tablePages=[];
+const text=slideText;
+function page(title,section){
+  const s=slidePage(slides);
+  text(s,title,60,18,900,58,34);
+  s.speakerNotes.text=JSON.stringify({workflowId:model.workflowId,revision:model.revision,section,sourceSnapshotSha256,writingPolicy:model.policyVersion});
+  audit.push({title,section,images:[]});
+  return s;
+}
+function table(s,values,widths,{rowHeight=46,fontSize=17}={}){
+  tablePages.push(audit.length);
+  slideTable(s,values,widths,62,120,values.length*rowHeight,fontSize);
+}
+function picture(s,f,x,y,w,h){
+  const data=images.get(f.artifactId);
+  if(!data)throw Error('Missing verified image');
+  slidePicture(s,data.file,data.sha256,f.caption,{left:x,top:y,width:w,height:h});
+  audit.at(-1).images.push({id:f.artifactId,sha256:data.sha256,caption:f.caption});
+}
 let s=page(model.title,'overview');
 text(s,model.machine||'实验测量',65,137,1100,64,40);text(s,'测试人：Agent',65,224,1100,50,27);
 text(s,model.summary,65,311,1100,86,31);text(s,model.scope,65,427,1100,80,23,'#555555');
@@ -99,12 +109,6 @@ for(const [index,rows] of acquisitionPages(model).entries()){
 }
 if(allFigures.length){s=page('附录：历次采集图','appendix-cover');text(s,'每张图保留所属测项、尝试次数和验收状态。',65,237,1100,90,30);text(s,`共 ${allFigures.length} 张登记图，以下每页最多 ${perPage} 张。`,65,379,1100,70,25,'#555555');}
 for(let start=0;start<allFigures.length;start+=perPage){s=page(`历次采集图 ${Math.floor(start/perPage)+1}`,'appendix');const cols=Math.sqrt(perPage),w=1156/cols,h=590/cols;allFigures.slice(start,start+perPage).forEach((f,i)=>{const x=62+i%cols*w,y=100+Math.floor(i/cols)*h;text(s,f.caption,x,y,w-8,perPage===16?34:24,perPage===16?11:7.5,f.status==='未通过'?'#9D2222':'#555555');picture(s,f,x,y+(perPage===16?36:25),w-10,h-(perPage===16?40:29));});}
-presentation.slides.keep(Array.from({length:presentation.slides.items.length-1},(_,i)=>i+1));
-const referenced=new Set(presentation.getReferencedImageIds());for(const a of [...presentation.getImageAssetItems()])if(!referenced.has(a.id))presentation.deleteImageAsset(a.id);
-await(await PresentationFile.exportPptx(presentation)).save(output);
-// Round-trip the delivered bytes; renders are available for review, not presented as a human acceptance.
-const final=await PresentationFile.importPptx(await FileBlob.load(output));if(final.slides.items.length!==audit.length)throw Error('PPT import count mismatch');
-await fs.mkdir(path.join(build,'renders'),{recursive:true});
-for(const [i,slide] of final.slides.items.entries()){const png=await final.export({slide,format:'png',scale:1});await fs.writeFile(path.join(build,'renders',`slide-${String(i+1).padStart(2,'0')}.png`),new Uint8Array(await png.arrayBuffer()));}
-await fs.writeFile(path.join(build,'export-audit.json'),JSON.stringify({schema:'reader-pptx/1',sourceSnapshotSha256,workflowId:model.workflowId,revision:model.revision,templateSha256:hash(templateBytes),fileSha256:hash(await fs.readFile(output)),slides:audit,tablePages,sourceFigureCount:allFigures.length,acquisitionCount:model.acquisitionHistory?.length??0,policyVersion:model.policyVersion,humanAccepted:false,roundTripPassed:true},null,2));
+const exported=writeSlides(template,output,slides);
+await fs.writeFile(path.join(build,'export-audit.json'),JSON.stringify({schema:'reader-pptx/1',sourceSnapshotSha256,workflowId:model.workflowId,revision:model.revision,templateSha256:hash(templateBytes),fileSha256:hash(await fs.readFile(output)),slides:audit,tablePages,sourceFigureCount:allFigures.length,acquisitionCount:model.acquisitionHistory?.length??0,policyVersion:model.policyVersion,humanAccepted:false,roundTripPassed:exported.roundTripPassed,preview:exported.preview},null,2));
 console.log(JSON.stringify({file:output,slideCount:audit.length,sourceFigureCount:allFigures.length}));

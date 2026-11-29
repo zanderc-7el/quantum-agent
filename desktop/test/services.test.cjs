@@ -88,6 +88,21 @@ test('protected production workspace is rejected before inspecting it', () => {
   assert.equal(isProjectRoot('D:/qoskit-workspace'), false);
   assert.equal(isProjectRoot('D:/qoskit-workspace/child'), false);
 });
+test('the shipped desktop resolves a relocated project from the executable tree', t => {
+  const root = fixture(t);
+  const bin = path.join(root, 'desktop/dist/win-unpacked');
+  const resources = path.join(bin, 'resources');
+  fs.mkdirSync(resources, {recursive:true});
+  const bundled = path.join(__dirname, '../resources/desktop.config.json');
+  const settings = JSON.parse(fs.readFileSync(bundled, 'utf8'));
+  assert.equal(settings.projectRoot, undefined);
+  fs.copyFileSync(bundled, path.join(resources, 'desktop.config.json'));
+  const options = {executable:path.join(bin, 'QuantumControl.exe'), appPath:path.join(resources, 'app.asar'), resourcesPath:resources, env:{}};
+  const config = resolveConfiguration(options);
+  assert.equal(config.projectRoot, root);
+  const launch = serviceLaunchConfiguration(serviceDefinitions(config.agentPort)[0], config, 'test');
+  assert.deepEqual(launch.args, [path.join(root, 'agent/src/server.mjs')]);
+});
 test('project agentPort accepts only the two local numeric ports and preserves default compatibility', t => {
   const root = fixture(t), file = path.join(root, 'config/runtime.local.json'); fs.mkdirSync(path.dirname(file));
   assert.equal(configuredAgentPort(root), 8766);

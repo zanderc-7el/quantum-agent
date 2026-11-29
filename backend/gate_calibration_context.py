@@ -7,6 +7,7 @@ of the actual dependency graph; amplitude-only chains keep their fixed width.
 from copy import deepcopy
 import json
 
+from .evidence_paths import evidence_path
 from .common import APIError, checked_path, digest, file_hash, number
 
 VERSION = 'native-rabi-fixed-gate-context/1'
@@ -102,7 +103,7 @@ def _operation(controller, rt, wf, prior, attempt, op, stage):
         if artifact.get('kind') != 'raw' and artifact.get('name') != 'plan.json': continue
         registered = rt.db.execute('SELECT path,sha256,payload FROM platform_artifacts WHERE id=?', (artifact.get('id'),)).fetchone()
         _require(registered is not None and registered['sha256'] == artifact.get('sha256'), '原始文件或计划未登记')
-        path = checked_path(registered['path'], parent=directory)
+        path = evidence_path(controller.root, registered['path'], parent=directory)
         _require(file_hash(path) == artifact['sha256'], '原始文件或计划摘要改变')
         metadata = json.loads(registered['payload'])
         _require(all(metadata.get(k) == artifact.get(k) for k in ('id','name','kind','sha256')), '登记产物身份改变')

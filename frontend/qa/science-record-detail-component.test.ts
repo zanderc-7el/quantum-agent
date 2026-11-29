@@ -16,9 +16,15 @@ function harness(){
 }
 function all(tree:any):any[]{return tree&&typeof tree==='object'&&tree.props?[tree,...[tree.props.children].flat(Infinity).flatMap(all)]:[];}
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
+const blochHistoricalUrl=new URL('./fixtures/bloch-historical-records.json',import.meta.url);
+const contractFixtureUrl=new URL('../qa-artifacts/r19-p102-contract-fixture.json',import.meta.url);
+const sixRecordsUrl=new URL('./fixtures/science-historical-six-records.json',import.meta.url);
+const blochHistoricalOptions={skip:!existsSync(blochHistoricalUrl)&&'Private regression fixture excluded from source release'};
+const contractFixtureOptions={skip:!existsSync(contractFixtureUrl)&&'Generated QA artifact excluded from source release'};
+const sixRecordsOptions={skip:!existsSync(sixRecordsUrl)&&'Private regression fixture excluded from source release'};
 
-test('Bloch normal entry imports historical CPMG N2 and native phase without adopting its failed fit',{skip:!existsSync(new URL('./fixtures/bloch-historical-records.json',import.meta.url))&&'Private regression fixture excluded from source release'},async()=>{
- const records=JSON.parse(readFileSync(new URL('./fixtures/bloch-historical-records.json',import.meta.url),'utf8')).records;
+test('Bloch normal entry imports historical CPMG N2 and native phase without adopting its failed fit',blochHistoricalOptions,async()=>{
+ const records=JSON.parse(readFileSync(blochHistoricalUrl,'utf8')).records;
  records.push({id:'model-not-acquired',kind:'predistortion',dataKind:'simulation',scope:{},input:{},result:{source:'model'}});
  records.push({id:'fixture-not-real',kind:'measurement',dataKind:'fixture',scope:{},input:{},result:{source:'fixture'}});
  const cpmg=records.find((r:any)=>r.result.procedureId==='sq_cpmg'),t1=records.find((r:any)=>r.result.procedureId==='sq_t1');
@@ -26,7 +32,7 @@ test('Bloch normal entry imports historical CPMG N2 and native phase without ado
  const props={gateway:{get:async(path:string)=>path.includes('/overview')?{}:{records,hasMore:false},write:async(path:string,body:any)=>{assert.equal(path,'/science/preview');writes.push(body);return {trajectory:[],series:[]};}}};
  const view=harness();view.render(props);await tick();let tree=view.render(props);
  all(tree).find(n=>n.type==='button'&&n.props.children==='布洛赫演化').props.onClick();tree=view.render(props);
- const panel=all(tree).find(n=>n.type?.name==='BlochPanel');let content=view.renderNode(panel,'bloch');
+ const entry=all(tree).find(n=>n.type?.name==='BlochPanel');const panel=view.renderNode(entry,'bloch-entry').props.legacy;let content=view.renderNode(panel,'bloch');
  all(content).find(n=>n.type==='select'&&n.props.value==='x').props.onChange({target:{value:'cpmg'}});content=view.renderNode(panel,'bloch');
  const select=()=>all(content).find(n=>n.props.label==='关联同一比特的已有测量记录');
  assert.ok(!select().props.records.some((r:any)=>r.id==='model-not-acquired'));
@@ -46,8 +52,8 @@ test('Bloch normal entry imports historical CPMG N2 and native phase without ado
  assert.equal(JSON.stringify(records),original);
 });
 
-test('normal signal entry reads actual compiled samples on demand and keeps ADC and missing target separate',{skip:!existsSync(new URL('../qa-artifacts/r19-p102-contract-fixture.json',import.meta.url))&&'Generated QA artifact excluded from source release'},async()=>{
- const response=JSON.parse(readFileSync(new URL('../qa-artifacts/r19-p102-contract-fixture.json',import.meta.url),'utf8'));
+test('normal signal entry reads actual compiled samples on demand and keeps ADC and missing target separate',contractFixtureOptions,async()=>{
+ const response=JSON.parse(readFileSync(contractFixtureUrl,'utf8'));
  const record={id:response.recordId,kind:'measurement',source:'acquisition',reference:{workflowId:response.workflowId,attemptId:response.attemptId},scope:{workflowId:response.workflowId,resourceId:'Q11'},input:{},
   result:{procedureId:'sq_rabi_time',source:'acquisition',dataKind:'real',parameters:{drive_amp:.3},acquiredAt:'2026-11-18T12:26:27Z',
    sourceSeries:[{id:'adc',label:'ADC projection',quantity:'iq_amplitude',unit:'ADC',x:[0,1e-6],xUnit:'s',values:[.1,.5]}]}};
@@ -245,8 +251,8 @@ test('R09 calibration import preserves file bytes and comparison mask can restor
 });
 
 
-test('production six historical summaries distinguish actual method before loading details',{skip:!existsSync(new URL('./fixtures/science-historical-six-records.json',import.meta.url))&&'Private regression fixture excluded from source release'},async()=>{
- const records=JSON.parse(readFileSync(new URL('./fixtures/science-historical-six-records.json',import.meta.url),'utf8'));
+test('production six historical summaries distinguish actual method before loading details',sixRecordsOptions,async()=>{
+ const records=JSON.parse(readFileSync(sixRecordsUrl,'utf8'));
  const expected=['CPMG · T₂(N)','Spin Echo · T₂','幅度 Rabi','Ramsey · T₂*','T₁ 能量弛豫','时间 Rabi'];
  const calls:string[]=[];const props={gateway:{get:async(path:string)=>{calls.push(path);return path.includes('/overview')?{}:{records,hasMore:false};}}};
  const view=harness();view.render(props);await tick();let tree=view.render(props);
@@ -265,7 +271,7 @@ test('Bloch normal preview exposes T1 preparation, selected evolution and readou
  const writes:any[]=[];const props={gateway:{get:async(path:string)=>path.includes('/overview')?{}:{records:[],hasMore:false},write:async(path:string,body:any)=>{assert.equal(path,'/science/preview');writes.push(body);return result;}}};
  const view=harness();view.render(props);await tick();let tree=view.render(props);
  all(tree).find(n=>n.type==='button'&&n.props.children==='布洛赫演化').props.onClick();tree=view.render(props);
- const panel=all(tree).find(n=>n.type?.name==='BlochPanel');let content=view.renderNode(panel,'r30');
+ const entry=all(tree).find(n=>n.type?.name==='BlochPanel');const panel=view.renderNode(entry,'r30-entry').props.legacy;let content=view.renderNode(panel,'r30');
  assert.ok(!all(content).some(n=>n.type?.name==='BlochProtocolTimeline'),'no inferred timeline before preview');
  all(content).find(n=>n.type==='select'&&n.props.value==='x').props.onChange({target:{value:'t1'}});content=view.renderNode(panel,'r30');
  await all(content).find(n=>n.type?.name==='Actions').props.onPreview();await tick();content=view.renderNode(panel,'r30');
@@ -275,4 +281,17 @@ test('Bloch normal preview exposes T1 preparation, selected evolution and readou
  assert.match(text,/制备/);assert.match(text,/等待/);assert.match(text,/末端读出/);assert.match(text,/示意/);
  all(content).find(n=>n.props.label==='总演化时间').props.onChange(2000);content=view.renderNode(panel,'r30');
  assert.ok(!all(content).some(n=>n.type?.name==='BlochProtocolTimeline'),'editing invalidates the old result and steps together');
+});
+
+test('saved Bloch record restores original input and result without recomputing or becoming a measurement',async()=>{
+ const input={sequence:'cpmg',initialState:'+x',durationNs:20000,piPulses:2,detuningHz:50000,t1Ns:50000,t2Ns:30000,replayScan:true,timesNs:[0,10000,20000],selectedDelayNs:10000,analysisPhaseHz:0,readoutSign:-1,refocusAxis:'x'};
+ const result={kind:'bloch',modelVersion:'qcal-bloch-scan-replay/1',sequence:'cpmg',initialState:'+x',trajectory:[{t:0,x:1,y:0,z:0,p1:.5},{t:10000,x:.7,y:0,z:0,p1:.5}],segments:[],series:[],selectedScanIndex:1,selectedDelayNs:10000};
+ const record={id:'TEST_ONLY-saved-bloch',kind:'bloch',scope:{},input,result};let writes=0;
+ const props={gateway:{get:async(path:string)=>path.includes('/overview')?{}:{records:[record],hasMore:false},write:async()=>{writes++;return result;}}};
+ const view=harness();view.render(props);await tick();let tree=view.render(props);all(tree).find(n=>n.type==='button'&&n.props.children==='布洛赫演化').props.onClick();tree=view.render(props);
+ const entry=all(tree).find(n=>n.type?.name==='BlochPanel'),panel=view.renderNode(entry,'saved-entry').props.legacy;let content=view.renderNode(panel,'saved-bloch');
+ all(content).find(n=>n.props.label==='恢复已保存布洛赫模型').props.onChange(record.id);content=view.renderNode(panel,'saved-bloch');content=view.renderNode(panel,'saved-bloch');
+ assert.equal(writes,0);assert.equal(all(content).find(n=>n.props.label==='π 脉冲数 N').props.value,2);assert.equal(all(content).find(n=>n.props.label==='失谐').props.value,50000);
+ assert.match(JSON.stringify(content),/qcal-bloch-scan-replay\/1/);assert.ok(!all(content).find(n=>n.props.label==='关联同一比特的已有测量记录').props.records.length);
+ assert.equal(all(content).find(n=>n.type?.name==='BlochProtocolTimeline').props.result,result);
 });

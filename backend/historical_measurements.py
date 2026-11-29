@@ -10,6 +10,7 @@ import hashlib
 import json
 from pathlib import Path
 
+from .evidence_paths import evidence_path
 from .common import APIError, checked_path, digest, dumps, file_hash, number, now
 from .chat_acquisition_context import read_chat_snapshot, beijing_time
 from .capture_diagnostics import _registered_files
@@ -98,7 +99,7 @@ def _operation(db,root,workflow,node,attempt,binding,operation,expected,budget):
     require(len(inventory)<=4096,'artifact_inventory_limit')
     needed=[a for a in inventory if a.get('kind')=='raw' or a.get('name') in CHECKED_JSON_NAMES|{'axes.json'}]
     directory=checked_path(root/'data/runs/arclight_operations'/hashlib.sha256(operation.encode()).hexdigest(),parent=root)
-    size=sum(checked_path(a['sourcePath'],parent=directory).stat().st_size for a in needed)
+    size=sum(evidence_path(root,a['sourcePath'],parent=directory).stat().st_size for a in needed)
     require(size<=budget[0],'archive_read_budget');budget[0]-=size
     files=_registered_files(db,root,operation,effect['result'])
     raw=_validate_effect(effect,[f for f in files if f['kind']=='raw' or f['name'] in CHECKED_JSON_NAMES],
@@ -123,8 +124,8 @@ def _operation(db,root,workflow,node,attempt,binding,operation,expected,budget):
         'completion_analysis_mismatch')
     completed_paths=completion.get('files') or []
     require(isinstance(completed_paths,list) and len(completed_paths)<=4096,'completion_inventory_limit')
-    completed_paths={checked_path(p,parent=directory) for p in completed_paths}
-    require(all(checked_path(a['sourcePath'],parent=directory) in completed_paths for a in needed if a['kind']=='raw'),
+    completed_paths={evidence_path(root,p,parent=directory) for p in completed_paths}
+    require(all(evidence_path(root,a['sourcePath'],parent=directory) in completed_paths for a in needed if a['kind']=='raw'),
         'completion_raw_missing')
     plan=next(f['document'] for f in files if f['name']=='plan.json')
     require(plan.get('instrument')==binding['profile']['instrument'] and

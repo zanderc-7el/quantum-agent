@@ -16,6 +16,7 @@ from tests.test_controller import make_fixture
 
 FIXTURE=Path(__file__).resolve().parent/'fixtures/chat-cavity-roles.json'
 
+@unittest.skipUnless(FIXTURE.is_file(), 'Requires the local chat-measurement fixture excluded from the source export')
 class ChatMeasurementFacts(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory(prefix='qcal-chat-facts-')
@@ -30,8 +31,6 @@ class ChatMeasurementFacts(unittest.TestCase):
         self.c.close();self.temp.cleanup()
 
     def seed(self,*,many=False,large=False,binding=False):
-        if not FIXTURE.is_file():
-            self.skipTest('Private local fixture not included in the source export')
         exported=json.loads(FIXTURE.resolve().read_text(encoding='utf8'))
         source=exported['nodes'][0]['attempts'][0]
         result=deepcopy(source['result'])

@@ -7,6 +7,7 @@ from copy import deepcopy
 import hashlib
 import json
 
+from .evidence_paths import evidence_path
 from .common import APIError, checked_path, digest, file_hash, number
 from .prior_failure_context import (CHECKED_JSON_NAMES, load_audited_bindings,
                                     _validate_effect)
@@ -43,7 +44,7 @@ def _files(db, root, effect):
               and artifact['id'] == 'real-' + artifact['sha256'][:24], 'artifact_not_registered')
         registered = json.loads(record['payload'])
         _need(registered.get('kind') == artifact['kind'], 'artifact_kind_mismatch')
-        path = checked_path(artifact['sourcePath'], parent=directory)
+        path = evidence_path(root, artifact['sourcePath'], parent=directory)
         before_stat = path.stat()
         size = before_stat.st_size
         _need(path.is_file() and path.name == artifact['name'] and size <= remaining, 'artifact_read_limit')
@@ -58,12 +59,12 @@ def _files(db, root, effect):
         if document is not None:
             entry['document'] = document
         files.append(entry)
-    receipt_path = checked_path(result.get('provenance', {}).get('cleanupReceipt', ''), parent=directory)
+    receipt_path = evidence_path(root, result.get('provenance', {}).get('cleanupReceipt', ''), parent=directory)
     _need(receipt_path == directory / 'completion.json', 'completion_path')
     receipt, receipt_sha = _document(receipt_path)
     _need(receipt.get('state') == 'completed' and receipt.get('shutdown_ok') is True, 'incomplete_shutdown')
-    listed = {checked_path(p, parent=directory) for p in receipt.get('files', [])}
-    _need(all(checked_path(a['sourcePath'], parent=directory) in listed
+    listed = {evidence_path(root, p, parent=directory) for p in receipt.get('files', [])}
+    _need(all(evidence_path(root, a['sourcePath'], parent=directory) in listed
               for a in needed if a['name'] != 'plan.json'), 'completion_inventory')
     for entry in files:
         if entry['name'] == 'status.json':

@@ -1,0 +1,23 @@
+{
+  "schema": "bloch-lab-record/1",
+  "qubit": "Q12",
+  "procedure": "sq_t1",
+  "template": "t1",
+  "source": "fit_only",
+  "simulated": true,
+  "note": "示例拟合值；未附采集点。扫描点可按 t_us、p1、sigma 三列导入。",
+  "params": {
+    "t1_us": 78.4,
+    "tphi_us": 63,
+    "sigma_khz": 8,
+    "detune_mhz": 0.25,
+    "pi_ns": 24
+  },
+  "fit": {
+    "name": "指数衰减 · T₁",
+    "quantity": "T1",
+    "value_us": 78.4,
+    "r2": 0.9976
+  },
+  "points": []
+}

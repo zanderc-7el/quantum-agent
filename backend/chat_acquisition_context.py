@@ -12,6 +12,7 @@ import math
 from pathlib import Path
 import sqlite3
 
+from .evidence_paths import evidence_path
 from .common import APIError, checked_path, number
 from .prior_failure_context import javascript_json_units_upper_bound
 
@@ -245,7 +246,7 @@ def registered_plan_geometry(db, root, request, result, remaining):
             return {'status': 'unavailable'}
         root = checked_path(root)
         expected = root / 'data' / 'runs' / 'arclight_operations' / hashlib.sha256(request['operationId'].encode()).hexdigest() / 'plan.json'
-        path = checked_path(row['path'], parent=root)
+        path = evidence_path(root, row['path'])
         if path != expected or path.is_symlink() or not path.is_file():
             return {'status': 'unavailable'}
         with path.open('rb') as stream:

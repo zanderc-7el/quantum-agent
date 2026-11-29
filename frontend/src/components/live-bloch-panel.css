@@ -1,0 +1,35 @@
+.bp-bloch-card {
+  box-sizing:border-box;min-width:0;align-self:start;padding:14px;
+  border:1px solid var(--border, #38475c);border-radius:12px;
+  color:inherit;background:var(--panel, transparent);font-variant-numeric:tabular-nums;
+}
+.bp-bloch-head,.bp-bloch-key {display:flex;align-items:center;gap:6px}
+.bp-bloch-head {justify-content:space-between}
+.bp-bloch-head h3 {font-size:15px;line-height:1.4;margin:0;font-weight:650}
+.bp-bloch-status,.bp-bloch-node,.bp-bloch-key,.bp-bloch-point,.bp-bloch-source {font-size:12px;line-height:1.55}
+.bp-bloch-status {font-weight:500;opacity:.8}
+.bp-bloch-node {margin:2px 0 9px;opacity:.75;overflow-wrap:anywhere}
+.bp-bloch-field {position:relative;overflow:hidden;border-radius:8px;background:radial-gradient(ellipse at 40% 25%,#142c47,#081326 78%);color:#e5f1ff}
+.bp-bloch-field canvas {width:100%;height:clamp(165px,22vh,210px);display:block;touch-action:none;cursor:grab}
+.bp-bloch-field button {position:absolute;bottom:8px;left:50%;transform:translateX(-50%);padding:4px 8px}
+.bp-bloch-key {margin-top:6px;flex-wrap:wrap;gap:5px}
+.bp-bloch-dot {display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffc36b;box-shadow:0 0 0 1px #996a29}
+.bp-bloch-dot.model {margin-left:6px;background:#3be0cf;box-shadow:0 0 0 1px #087e79}
+.bp-bloch-readings {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0 5px;gap:6px}
+.bp-bloch-readings dt {font-size:11px;opacity:.68}
+.bp-bloch-readings dd {margin:2px 0;font:600 13px/1.2 Consolas,monospace;overflow-wrap:anywhere}
+.bp-bloch-point {margin:7px 0 0}
+.bp-bloch-source {margin-top:8px;opacity:.85}
+.bp-bloch-source summary {cursor:pointer;width:fit-content}
+.bp-bloch-source p {margin:4px 0}
+.bp-bloch-source code {overflow-wrap:anywhere;font-size:10px}
+.rp-blueprint-live-slot {container-type:inline-size}
+@container (min-width:520px) {
+  .bp-bloch-card {display:grid;grid-template-columns:minmax(185px,.9fr) minmax(215px,1.1fr);column-gap:18px;align-items:start}
+  .bp-bloch-head,.bp-bloch-node,.bp-bloch-key,.bp-bloch-readings,.bp-bloch-point,.bp-bloch-source {grid-column:2}
+  .bp-bloch-head {grid-row:1}
+  .bp-bloch-node {grid-row:2;margin-bottom:0}
+  .bp-bloch-field {grid-area:1/1/span 6/2;align-self:stretch}
+  .bp-bloch-field canvas {height:100%;min-height:172px;position:absolute;inset:0}
+  .bp-bloch-field {min-height:178px}
+}

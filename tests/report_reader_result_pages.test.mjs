@@ -5,9 +5,7 @@ import vm from 'node:vm';
 import * as reportModel from '../scripts/report_pptx_model.mjs';
 import {presentationSummary} from '../scripts/report_reader_layout.mjs';
 
-const fixtureUrl=new URL('./fixtures/reader-unmeasured-nodes.json',import.meta.url);
-const fixture=fs.existsSync(fixtureUrl)?JSON.parse(fs.readFileSync(fixtureUrl,'utf8')):null;
-const privateFixtureOptions={skip:!fixture&&'Private regression fixture excluded from source release'};
+const fixture=JSON.parse(fs.readFileSync(new URL('./fixtures/reader-unmeasured-nodes.json',import.meta.url),'utf8'));
 const exporter=fs.readFileSync(new URL('../scripts/export_reader_pptx.mjs',import.meta.url),'utf8');
 // Exercise the actual result-page loop without loading PowerPoint or changing a snapshot.
 function resultPages(model,report){
@@ -19,7 +17,7 @@ function resultPages(model,report){
   text:()=>{},picture:(page,figure)=>page.images.push(figure.artifactId)});
  return pages;
 }
-test('actual 18-page snapshot keeps ten unmeasured nodes in summary and emits only three result pages',privateFixtureOptions,()=>{
+test('actual 18-page snapshot keeps ten unmeasured nodes in summary and emits only three result pages',()=>{
  const {model,report}=fixture,before=JSON.stringify(fixture);
  const originalResultPages=model.nodes.reduce((n,row)=>n+Math.max(1,Math.ceil(row.figures.length/6)),0);
  const allFigures=model.nodes.flatMap(n=>n.history.flatMap(a=>a.stages.flatMap(s=>s.figures)));

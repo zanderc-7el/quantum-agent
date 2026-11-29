@@ -12,6 +12,7 @@ import sqlite3
 import subprocess
 
 from .chat_acquisition_context import read_chat_snapshot
+from .evidence_paths import evidence_path
 from .common import APIError, checked_path, file_hash
 from .prior_failure_context import (CHECKED_JSON_NAMES, load_audited_bindings,
     _validate_effect, javascript_json_units_upper_bound)
@@ -66,7 +67,7 @@ def _registered_files(db, root, operation, result):
         # Registry IDs are content addressed: a later identical source JSON may
         # update its canonical registry path. Validate this operation's exact
         # sourcePath against that registered content hash, never a sibling job.
-        path = checked_path(artifact['sourcePath'], parent=op_root)
+        path = evidence_path(root, artifact['sourcePath'], parent=op_root)
         _require(path.name == artifact['name'], 'artifact_name_mismatch')
         limit = MAX_RAW_BYTES if artifact['name'] == 'raw_scan.npz' else MAX_JSON_BYTES
         _require(0 < path.stat().st_size <= limit, 'artifact_size_limit')

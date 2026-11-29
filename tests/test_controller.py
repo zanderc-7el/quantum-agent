@@ -126,7 +126,7 @@ class ControllerContracts(unittest.TestCase):
         profiles = self.root / 'adapters'
         profiles.mkdir()
         (profiles / 'arclight_profile.json').write_text('{}')
-        (profiles / 'f8_profile.json').write_text('{}')
+        (profiles / 'f8_bundled_profile.json').write_text('{}')
         made = []
         constructor = lambda root, profile: made.append((root, profile)) or self.adapter
         with patch.dict('sys.modules', {'adapters.arclight': types.SimpleNamespace(ArcLightAdapter=constructor)}):
@@ -136,9 +136,9 @@ class ControllerContracts(unittest.TestCase):
         settings.mkdir()
         local = settings / 'runtime.local.json'
         local.write_text(json.dumps({'adapter': 'f8-native-cy8'}))
-        with patch('adapters.f8.F8Adapter', side_effect=constructor):
+        with patch('adapters.bundled_f8.BundledF8Adapter', side_effect=constructor):
             self.assertIs(configured_adapter(self.root), self.adapter)
-        self.assertEqual(made[-1][1].name, 'f8_profile.json')
+        self.assertEqual(made[-1][1].name, 'f8_bundled_profile.json')
         local.write_text(json.dumps({'adapter': 'arbitrary.module'}))
         self.assert_code('UNKNOWN_ADAPTER', lambda: configured_adapter(self.root))
         local.write_text(json.dumps({'adapter': 'f8-native-cy8', 'profile': '../outside.json'}))

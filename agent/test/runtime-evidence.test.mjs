@@ -7,7 +7,7 @@ import {Store} from '../src/store.mjs';
 
 const fixtureUrl=new URL('./fixtures/workspace-s21-evidence.json',import.meta.url);
 const fixture=fs.existsSync(fixtureUrl)?JSON.parse(fs.readFileSync(fixtureUrl,'utf8')):null;
-const privateFixtureOptions={skip:!fixture&&'Private regression fixture excluded from source release'};
+const fixtureTest=fixture?test:(name,fn)=>test(name,{skip:'Private local fixture is not included in the source export'},fn);
 const root='D:/fixture/platform',workflowId='wf-fixture-s21',scope={scope:{kind:'workspace'}};
 function runtime(detail=structuredClone(fixture.detail)){
  const requests=[],nodeId=detail.node.id;
@@ -18,7 +18,7 @@ function runtime(detail=structuredClone(fixture.detail)){
  return {tools,requests,read:()=>tools.execute('inspect_workflow',{workflowId,nodeId},scope)};
 }
 
-test('real S21 evidence survives large detail with original result digest, stages and explicit timezone',privateFixtureOptions,async()=>{
+fixtureTest('real S21 evidence survives large detail with original result digest, stages and explicit timezone',async()=>{
  const f=runtime(),value=await f.read(),s=value.data.evidenceSummary;
  assert.ok(s,'node evidence summary is required before the bounded legacy detail');
  assert.equal(s.resultSha256,fixture.source.fixtureResultCanonicalSha256);
@@ -38,7 +38,7 @@ test('real S21 evidence survives large detail with original result digest, stage
  assert.ok(f.requests.every(r=>r.method==='GET'));
 });
 
-test('power groups align by equal axes rather than row order and empty candidates never claim a repeat gate',privateFixtureOptions,async()=>{
+fixtureTest('power groups align by equal axes rather than row order and empty candidates never claim a repeat gate',async()=>{
  const s=(await runtime().read()).data.evidenceSummary;
  assert.ok(s,'summary missing');
  assert.equal(s.candidateComparison.status,'not_applicable_empty_selection');
@@ -52,7 +52,7 @@ test('power groups align by equal axes rather than row order and empty candidate
  assert.ok(Math.abs(c.rows.find(r=>r.axes.waveformScale===.2).deltaHz+66666.66666603088)<1e-6);
 });
 
-test('nonempty candidates do not fabricate execution, and malformed or duplicate axes cannot become comparisons',privateFixtureOptions,async()=>{
+fixtureTest('nonempty candidates do not fabricate execution, and malformed or duplicate axes cannot become comparisons',async()=>{
  const detail=structuredClone(fixture.detail),r=detail.node.result;
  r.selectionResult.candidateParameters={drive_hz:100};r.candidateParameters={drive_hz:100};r.verificationCandidateParameters={drive_hz:103};
  r.analysisQuality.powers_waveform_scale=[.8,.8,.6,.4,.2];
@@ -69,7 +69,7 @@ test('nonempty candidates do not fabricate execution, and malformed or duplicate
  assert.equal(solo.groupComparison.status,'requires_selection_and_verification');
 });
 
-test('large metrics and grouped evidence are explicitly incomplete and cannot truncate a digest or partial row into a fact',privateFixtureOptions,async()=>{
+fixtureTest('large metrics and grouped evidence are explicitly incomplete and cannot truncate a digest or partial row into a fact',async()=>{
  const detail=structuredClone(fixture.detail),r=detail.node.result;
  r.analysisQuality.powers_waveform_scale=Array.from({length:100},(_,i)=>i/100);
  r.analysisQuality.repeat_centers_hz=Array.from({length:100},(_,i)=>1e9+i);
@@ -83,7 +83,7 @@ test('large metrics and grouped evidence are explicitly incomplete and cannot tr
  assert.ok(JSON.stringify(value).length<12000);
 });
 
-test('workspace prompt treats omitted data as unknown and execution claims require recorded evidence',privateFixtureOptions,async()=>{
+fixtureTest('workspace prompt treats omitted data as unknown and execution claims require recorded evidence',async()=>{
  const f=runtime(),store=new Store(':memory:');let calls=0,prompt;
  try{
   const brain=new Brain({configured:true,protocol:'openai_chat_completions',model:'stub',timeoutMs:2000},store,async(_,messages)=>{
@@ -99,7 +99,7 @@ test('workspace prompt treats omitted data as unknown and execution claims requi
  }finally{store.close();}
 });
 
-test('evidence redaction preserves valid JSON, extreme values remain unknown, and oversized quality stays bounded',privateFixtureOptions,async()=>{
+fixtureTest('evidence redaction preserves valid JSON, extreme values remain unknown, and oversized quality stays bounded',async()=>{
  const detail=structuredClone(fixture.detail),r=detail.node.result;
  r.metrics.debug='Authorization: Bearer PRIVATE_SENTINEL';
  r.quality.criteria.password={value:'PRIVATE_SENTINEL'};

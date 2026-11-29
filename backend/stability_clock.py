@@ -1,7 +1,8 @@
 """Acquisition-completion clock for new bounded stability schedules only."""
 from datetime import datetime, timedelta
 import json
-from .common import APIError, digest, file_hash, checked_path
+from .evidence_paths import evidence_path
+from .common import APIError, digest, file_hash
 
 POLICY = 'first_frequency_acquisition_completed_v1'
 
@@ -56,7 +57,7 @@ def _receipt(controller, rt, child, node, effect):
         _require(entry is not None and entry['sha256'] == artifact.get('sha256'),
             '定频首测原始数据登记不一致，后续轮次已暂停')
         metadata = json.loads(entry['payload'])
-        path = checked_path(entry['path'], parent=controller.root)
+        path = evidence_path(controller.root, entry['path'])
         _require(all(metadata.get(k) == artifact.get(k) for k in ('id','name','kind','sha256'))
             and path.is_file() and file_hash(path) == artifact['sha256'],
             '定频首测原始数据摘要改变，后续轮次已暂停')

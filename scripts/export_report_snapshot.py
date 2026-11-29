@@ -1,6 +1,6 @@
 """Freeze one or more reports in one read-only, consistent SQLite transaction.
 
-No platform imports: constructing Controller/Store would initialize live state.
+Only the platform's pure evidence-path functions are imported. There is no Controller or Store.
 The generated JSON is the sole input to export_report_pptx.mjs. Image paths
 must be in --artifact-root and match the registered hash before export.
 """
@@ -12,6 +12,12 @@ import json
 import math
 from pathlib import Path
 import sqlite3
+import sys
+
+if __name__ == '__main__':
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from backend.common import APIError
+from backend.evidence_paths import evidence_path
 
 
 PROTECTED = Path('D:/qoskit-workspace')
@@ -37,6 +43,13 @@ def result_artifacts(result):
 
 
 def _read_report(connection, workflow_id, artifact_root, generated_at):
+    # Standalone fixtures may have an arbitrary artifact root. An installed
+    # project keeps the database under data/; resolve its registrations against
+    # this copy and still enforce the caller's narrower --artifact-root.
+    db_file = Path(connection.execute('PRAGMA database_list').fetchone()[2])
+    project = artifact_root
+    if db_file.parent.name.casefold() == 'data' and artifact_root.is_relative_to(db_file.parent.parent):
+        project = db_file.parent.parent
     row = connection.execute('SELECT payload FROM platform_workflows WHERE id=?', (workflow_id,)).fetchone()
     if row is None:
         raise ValueError('Workflow not found: ' + workflow_id)
@@ -62,9 +75,10 @@ def _read_report(connection, workflow_id, artifact_root, generated_at):
                     raise ValueError('Result and registry hashes differ: ' + artifact['id'])
                 if json.loads(record[2]).get('kind') != artifact.get('kind'):
                     raise ValueError('Result and registry types differ: ' + artifact['id'])
-                path = checked(record[0])
-                if not path.is_relative_to(artifact_root):
-                    raise ValueError('Artifact is outside explicit root: ' + artifact['id'])
+                try:
+                    path = evidence_path(project, record[0], parent=artifact_root)
+                except APIError as exc:
+                    raise ValueError('Artifact is outside explicit root: ' + artifact['id']) from exc
                 artifacts[artifact['id']] = {**json.loads(record[2]), 'id': artifact['id'],
                     'path': str(path), 'sha256': record[1]}
     # Freeze receipt evidence in this same read transaction. Keep the original

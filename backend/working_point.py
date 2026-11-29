@@ -9,8 +9,8 @@ import json
 from .common import APIError, checked_path, now
 from .prior_failure_context import IMPLEMENTATION, PROFILE_FILES, V3_ID, load_audited_bindings
 
-SEED_FILE = 'knowledge/working_point_q11_seed_v1.json'
-SEED_SHA = 'c3bee40407ea8783f3eeb2baaf172e830cf171dda220ab3acdb4e79ccb7941d0'
+SEED_FILE = 'knowledge/working_points/q11_20261118/seed.json'
+SEED_SHA = '820675b9e97823e6035692ff67f5cc31f187b58f52f1fd8500722b08e46bcf3c'
 
 
 def _read(path, sha256, maximum):
@@ -44,10 +44,10 @@ def build_working_point_seed(adapter):
                 or any(profile['resources']['Q11'].get(k) != v for k, v in seed['parameters'].items())
                 or any(profile['instrument'].get(k) != v for k, v in seed['physicalRouting'].items())):
             raise APIError('WORKING_POINT_PROFILE_MISMATCH', '当前物理参数或路由不匹配历史候选点', 409)
-        _read(seed['sourceReport']['path'], seed['sourceReport']['sha256'], 1024 * 1024)
+        _read(checked_path(root / seed['sourceReport']['path'], parent=root), seed['sourceReport']['sha256'], 1024 * 1024)
         documents = {}
         for item in seed['sourceFiles']:
-            content = _read(item['path'], item['sha256'], 16 * 1024 * 1024 if item['kind'] == 'raw' else 1024 * 1024)
+            content = _read(checked_path(root / item['path'], parent=root), item['sha256'], 16 * 1024 * 1024 if item['kind'] == 'raw' else 1024 * 1024)
             if len(content) != item['bytes']:
                 raise APIError('WORKING_POINT_SEED_CHANGED', '历史文件大小与审计索引不同', 409)
             if item['kind'] != 'raw':

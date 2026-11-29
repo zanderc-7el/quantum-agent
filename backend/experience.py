@@ -5,13 +5,16 @@ instrument, or calls a model. The caller owns transactions and publish authority
 """
 from copy import deepcopy
 import json
+from pathlib import Path
 
 from .common import APIError, digest, dumps, file_hash, now, number
+from .evidence_paths import evidence_path
 from .quality import evaluate
 
 
 class ExperienceLedger:
-    def __init__(self, parameter_bounds=None):
+    def __init__(self, parameter_bounds=None, *, root=None):
+        self.root = root
         self.parameter_bounds = deepcopy(parameter_bounds or {})
 
     @staticmethod
@@ -42,8 +45,7 @@ class ExperienceLedger:
             clean[name] = value
         return clean
 
-    @staticmethod
-    def _raw(rt, result):
+    def _raw(self, rt, result):
         if result.get('dataKind') != 'real' or not result.get('acquiredAt'):
             raise APIError('EXPERIENCE_NOT_REAL', '经验必须有本轮真实采集时间与来源')
         evidence = []
@@ -51,7 +53,11 @@ class ExperienceLedger:
             if artifact.get('kind') != 'raw':
                 continue
             row = rt.db.execute('SELECT * FROM platform_artifacts WHERE id=?', (artifact.get('id'),)).fetchone()
-            if not row or row['sha256'] != artifact.get('sha256') or file_hash(row['path']) != row['sha256']:
+            if not row or row['sha256'] != artifact.get('sha256'):
+                raise APIError('EXPERIENCE_EVIDENCE_CHANGED', '经验原始证据缺失或哈希不符')
+            root = self.root if self.root is not None else Path(rt.db_path).resolve().parent.parent
+            path = evidence_path(root, row['path'])
+            if file_hash(path) != row['sha256']:
                 raise APIError('EXPERIENCE_EVIDENCE_CHANGED', '经验原始证据缺失或哈希不符')
             evidence.append({'id': artifact['id'], 'sha256': row['sha256'], 'kind': 'raw'})
         if not evidence:

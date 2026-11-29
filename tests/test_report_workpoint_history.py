@@ -40,11 +40,9 @@ def fixture():
 
 
 class WorkpointHistoryTests(unittest.TestCase):
+    @unittest.skipUnless((Path(__file__).parent/'fixtures/report-rabi-workpoint.json').is_file(), 'Private report fixture is not included in the source export')
     def test_recorded_failed_rabi_and_old_readout_context_remain_distinct(self):
-        path=Path(__file__).parent/'fixtures/report-rabi-workpoint.json'
-        if not path.is_file():
-            self.skipTest('Private local fixture not included in the source export')
-        report=json.loads(path.read_text('utf-8'))
+        report=json.loads((Path(__file__).parent/'fixtures/report-rabi-workpoint.json').read_text('utf-8'))
         before=deepcopy(report);model=reader_model(report)
         amplitude=next(n for n in model['nodes'] if n['label']=='幅度 Rabi')
         self.assertIn('375 ns',amplitude['acquisitionSummary']);self.assertIn('0.76',amplitude['acquisitionSummary'])

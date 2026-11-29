@@ -1,0 +1,9 @@
+# Windows / CPython 3.12. Direct packages in the field ArcLight measurement environment.
+numpy==2.5.2
+scipy==1.18.1
+matplotlib==3.11.1
+PyVISA==1.16.2
+h5py==3.16.0
+scikit-learn==1.9.1
+ply==3.11
+pydantic==2.14.1

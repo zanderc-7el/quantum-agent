@@ -4,6 +4,7 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {buildSync} from 'esbuild';
 import * as React from 'react';
+import {liveFeedBinding} from '../src/lib/blueprintLiveFeed.ts';
 
 function harness(name:string,initialBuffer?:unknown){
  const slots:any[]=[];let cursor=0;const hooks={...React,useState(initial:any){const i=cursor++;if(!(i in slots))slots[i]=i===0&&initialBuffer!==undefined?initialBuffer:typeof initial==='function'?initial():initial;return[slots[i],(v:any)=>{slots[i]=typeof v==='function'?v(slots[i]):v;}];},useRef(initial:any){const i=cursor++;return slots[i]??={current:initial};},useMemo(fn:any){return fn();},useCallback(fn:any){return fn;},useEffect(){}};
@@ -31,7 +32,17 @@ test('uncertain create recovery repeats only the frozen draft request and operat
 
 test('Rabi default point follows acquisition cursor despite shuffled amplitude order and keeps an explicit user selection',()=>{
  const point=(x:number,cursor:number)=>({operationId:'op',jobId:'job',jobName:'Rabi',capture:0,pointIndex:cursor,baseIndex:cursor,axes:{'cfg.Q1.gate.U_gates.pi_amp':x},meanI:x,meanQ:0,meanMagnitude:x,meanAbs:x,shots:100,pointSha256:'s'+cursor,pointFile:cursor+'.json',cursor});
- const points=[point(.1,1),point(.9,2),point(.3,3)];const render=harness('LiveMeasurementSeries',{operationId:'op',cursor:3,points});const props={gateway:{},workflowId:'wf',node:{id:'rabi',procedureId:'sq_rabi_amplitude',resourceId:'Q11'}};
+ const points=[point(.1,1),point(.9,2),point(.3,3)];const props={gateway:{},workflowId:'wf',node:{id:'rabi',procedureId:'sq_rabi_amplitude',resourceId:'Q11'}};const render=harness('LiveMeasurementSeries',{bindingKey:liveFeedBinding('wf',props.node as any).key,buffer:{operationId:'op',cursor:3,points},error:'',status:'live'});
  let tree=render(props);const principle=()=>elements(tree).find(n=>typeof n.type==='function'&&n.type.name==='RabiPrinciple');assert.equal(principle().props.point.cursor,3);
  const scatter=elements(tree).find(n=>typeof n.type==='function'&&n.type.name==='LiveScatter');scatter.props.onSelectPoint(points[0]);tree=render(props);assert.equal(principle().props.point.cursor,1,'an explicit selection remains pinned');
+ button(tree,'跟随最新采集点').onClick();tree=render(props);assert.equal(principle().props.point.cursor,3);
+});
+
+test('linked blueprint card shares the curve data, follows the whole operation and clears synchronously on scope changes',()=>{
+ const points=Array.from({length:10},(_,i)=>({operationId:'attempt-a/measure',jobId:'job',jobName:'Rabi',capture:i,pointIndex:0,baseIndex:0,axes:{'cfg.Q1.gate.U_gates.pi_amp':.5},meanI:.1,meanQ:.2,meanMagnitude:.3,meanAbs:.3,shots:2000,pointSha256:'s'+i,pointFile:i+'.npz',cursor:i+1}));
+ let linked:any;const props={gateway:{},workflowId:'wf',node:{id:'rabi',procedureId:'sq_rabi_amplitude',latestAttemptId:'attempt-a',engineState:'acquiring'},renderLinkedPanel:(context:any)=>{linked=context;return React.createElement('aside',null,'TEST_ONLY linked panel');}};
+ const render=harness('LiveMeasurementSeries',{bindingKey:liveFeedBinding('wf',props.node as any).key,buffer:{operationId:'attempt-a/measure',cursor:10,points},error:'',status:'live'});
+ let tree=render(props);assert.equal(linked.selectedPoint.cursor,10);assert.equal(linked.pinned,false);assert.equal(linked.scope.phase,'measure');assert.equal(linked.buffer.points,points);
+ elements(tree).find(n=>typeof n.type==='function'&&n.type.name==='LiveScatter').props.onSelectPoint(points[0]);tree=render(props);assert.equal(linked.pinned,true);assert.equal(linked.selectedPoint.cursor,1);
+ for(const changed of [{...props,workflowId:'other'},{...props,node:{...props.node,id:'other'}},{...props,node:{...props.node,latestAttemptId:'attempt-b'}},{...props,node:{...props.node,engineState:'verifying'}}]){render(changed);assert.equal(linked.buffer.points.length,0);assert.equal(linked.selectedPoint,undefined);assert.equal(linked.pinned,false);}
 });

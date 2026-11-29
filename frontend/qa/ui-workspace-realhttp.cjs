@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {chromium}=require(process.env.QCAL_PLAYWRIGHT_ROOT||'C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1112-611-0_26.1112.611.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules/playwright');
+const {chromium}=require(process.env.QCAL_PLAYWRIGHT_ROOT||'playwright-core');
 const base='http://127.0.0.1:8875'; // isolated Controller(start_worker=False) integration harness only
 const outputDir=path.resolve(__dirname,'../qa-artifacts/multiqubit-realhttp');fs.mkdirSync(outputDir,{recursive:true});
 const output={base,mode:'Candidate real HTTP, isolated integration DB, worker disabled. No model execution or workflow start actions.',tests:[],pageErrors:[],apiErrors:[],writes:[]};let browser;

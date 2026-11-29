@@ -1,8 +1,8 @@
 // Local report builder. Only consumes an immutable report snapshot and images.
-// RUNTIME_NODE_MODULES is returned by Codex load_workspace_dependencies.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {slidePage,slideText,slideTable,slidePicture,writeSlides} from './pptx_layout.mjs';
+import {reportEvidencePath} from './report_evidence_paths.mjs';
 import crypto from 'node:crypto';
 import {projectReports,stages} from './report_pptx_model.mjs';
 
@@ -30,11 +30,11 @@ const templateSha256=hash(await fs.readFile(templatePath));
 if(templateSha256!=='731c954096ea62e8c3d49f9757ac54a5e2b2a4ce4006b0ec0502d6041eafd52b')throw new Error('Template differs from the reviewed quantum red template');
 const images=new Map();
 for(const {report,projected} of groups){
- const root=await inputPath(report.artifactRoot);
+ const root=await inputPath(reportEvidencePath(report.artifactRoot));
  for(const figure of projected.figures){
   const record=report.artifactIndex?.[figure.artifact.id];
   if(!record || record.sha256!==figure.artifact.sha256 || record.kind!=='image')throw new Error('Image registry binding mismatch: '+figure.artifact.id);
-  const file=await inputPath(record.path), relative=path.relative(root,file);
+  const file=await inputPath(reportEvidencePath(record.path)), relative=path.relative(root,file);
   if(relative==='..'||relative.startsWith('..'+path.sep)||path.isAbsolute(relative))throw new Error('Image outside artifact root');
   if(!images.has(figure.imageKey)){
     const bytes=await fs.readFile(file);
@@ -42,28 +42,14 @@ for(const {report,projected} of groups){
     const ext=path.extname(file).toLowerCase();
     const mime={'.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg'}[ext];
     if(!mime)throw new Error('Unsupported scientific image format: '+ext);
-    images.set(figure.imageKey,{file,bytes,mime,sha256:record.sha256});
+    images.set(figure.imageKey,{file,sha256:record.sha256});
   }
  }
 }
-const modules=process.env.RUNTIME_NODE_MODULES;
-if(!modules)throw new Error('Set RUNTIME_NODE_MODULES to the bundled dependency path');
-const {FileBlob,PresentationFile}=await import(pathToFileURL(path.join(modules,'@oai/artifact-tool/dist/artifact_tool.mjs')).href);
-const presentation=await PresentationFile.importPptx(await FileBlob.load(templatePath));
-presentation.slides.keep([0]);
-const base=presentation.slides.items[0];
-for(const type of ['shapes','tables','images','charts'])for(const item of [...base[type].items])base[type].deleteById(item.id);
-base.speakerNotes.text='';
-const slideAudit=[];
-let previousSlide=base;
-function text(slide,value,x,y,w,h,size=21,color='#252525',bold=false){
- const shape=slide.shapes.add({geometry:'textbox',position:{left:x,top:y,width:w,height:h},fill:'none',line:{fill:'none',width:0}});
- shape.text=String(value);shape.text.style={typeface:'微软雅黑',fontSize:size,color,bold,verticalAlignment:'middle'};
- return shape;
-}
+const slides=[],slideAudit=[];
+const text=slideText;
 function createPage(title,notes={},group=null){
- const s=previousSlide.duplicate();previousSlide=s;
- for(const type of ['shapes','tables','images','charts'])for(const item of [...s[type].items])s[type].deleteById(item.id);
+ const s=slidePage(slides);
  text(s,title,60,18,900,58,36);
  s.speakerNotes.text=JSON.stringify({snapshot:snapshotPath,snapshotSha256:hash(raw),
   ...(group?{...group.identity,...(group.projected.scope?{completionScope:group.report.workflow.completionScope,
@@ -72,9 +58,8 @@ function createPage(title,notes={},group=null){
  slideAudit.push({title,...(group?group.identity:{workflows:groups.map(item=>item.identity)}),figures:[]});return s;
 }
 function picture(slide,figure,rect){
- const source=images.get(figure.imageKey), bytes=source.bytes;
- slide.images.add({blob:bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),contentType:source.mime,
-  alt:`${figure.node.qubits} ${figure.node.label} attempt ${figure.attempt.number} ${figure.stage.label} ${figure.artifact.name}`,fit:'contain',position:rect});
+ const source=images.get(figure.imageKey);
+ slidePicture(slide,source.file,source.sha256,`${figure.node.qubits} ${figure.node.label} attempt ${figure.attempt.number} ${figure.stage.label} ${figure.artifact.name}`,rect);
  slideAudit.at(-1).figures.push({key:figure.key,artifactId:figure.artifact.id,path:source.file,sha256:source.sha256,
   workflowId:figure.workflowId,adapterId:figure.adapterId,adapterProfileHash:figure.adapterProfileHash,
   acquiredAt:figure.stage.result.acquiredAt??null,acquisitionProfileHash:figure.stage.result.provenance?.profileHash??null,
@@ -92,11 +77,7 @@ if(multiple)for(let start=0;start<groups.length;start+=4){
   String(i.taskNumber),`${i.workflowId}\n${i.adapterId||'执行器未记录'}`,i.adapterProfileHash?.slice(0,12)||'未记录',
   i.acquisitionFrom?`${localDate(i.acquisitionFrom)}\n至 ${localDate(i.acquisitionTo)}`:'尚无已存档采集时间',
   `${i.verified} / ${i.total}\n${i.completionLabel||(i.workflowComplete?'流程验收通过':'流程尚未全部通过')}`])];
- const table=s.tables.add({rows:values.length,columns:5,left:62,top:154,width:1156,height:values.length*88,
-  columnWidths:[80,430,166,290,190],values});
- table.cells.block({row:0,column:0,rowCount:values.length,columnCount:5}).assign({textStyle:{typeface:'微软雅黑',fontSize:16,color:'#222222'},
-  margins:{left:10,right:8,top:8,bottom:8},fill:'#FFFFFF',borders:{width:1,fill:'#D8D8D8'}});
- table.cells.block({row:0,column:0,rowCount:1,columnCount:5}).assign({fill:'#F7E9E8',textStyle:{typeface:'微软雅黑',fontSize:16,bold:true,color:'#962222'}});
+ slideTable(s,values,[80,430,166,290,190],62,154,values.length*88,16,16);
 }
 
 for(const group of groups){
@@ -123,23 +104,14 @@ if(projected.scope){
   text(s,`参考点：${seed?.sourceId||'来源记录待核对'}`,62,213,1156,38,18,'#555555');
   const values=[['来源类型','来源文件','SHA256 前 12 位'],...sources.slice(start,start+4).map(source=>[
     source.kind||'参考记录',source.name||path.basename(source.path||'未记录'),source.sha256?.slice(0,12)||'未记录'])];
-  const table=s.tables.add({rows:values.length,columns:3,left:62,top:275,width:1156,height:values.length*63,
-    columnWidths:[170,766,220],values});
-  table.cells.block({row:0,column:0,rowCount:values.length,columnCount:3}).assign({textStyle:{typeface:'微软雅黑',fontSize:17,color:'#222222'},
-    margins:{left:12,right:8,top:6,bottom:4},fill:'#FFFFFF',borders:{width:1,fill:'#D8D8D8'}});
-  table.cells.block({row:0,column:0,rowCount:1,columnCount:3}).assign({fill:'#F7E9E8',textStyle:{typeface:'微软雅黑',fontSize:17,bold:true,color:'#962222'}});
+  slideTable(s,values,[170,766,220],62,275,values.length*63,17,17);
   text(s,scope.valid?'本次结论以所选 10 项的新采集和独立验收为准；原始来源与完整哈希见备注。':'范围或参考点记录待核对；本报告不据此声明范围验收完成。',62,615,1156,55,18,'#555555');
  }
 }
 
 s=page('Q11 测量进度');
 const values=[['测项','当前状态','尝试次数'],...projected.rows.map(item=>[item.node.label,item.status,String(item.node.attempt||0)])];
-const table=s.tables.add({rows:values.length,columns:3,left:62,top:106,width:1156,height:525,
- columnWidths:[590,390,176],values});
-table.cells.block({row:0,column:0,rowCount:values.length,columnCount:3}).assign({
- textStyle:{typeface:'微软雅黑',fontSize:20,color:'#222222'},margins:{left:12,right:8,top:4,bottom:4},
- fill:'#FFFFFF',borders:{width:1,fill:'#D8D8D8'}});
-table.cells.block({row:0,column:0,rowCount:1,columnCount:3}).assign({fill:'#F7E9E8',textStyle:{typeface:'微软雅黑',fontSize:20,bold:true,color:'#962222'}});
+slideTable(s,values,[590,390,176],62,106,525,20,20);
 
 for(const item of projected.rows){
  const candidates=(item.attempts||[]).filter(a=>methodStages(item.node,a).some(stage=>(stage.result.artifacts||[]).some(x=>x.kind==='image')));
@@ -185,10 +157,7 @@ for(let start=0;start<allAttempts.length;start+=10){
   return [`${node.label} / ${attempt.number}`,stage?stage.acquisition:attempt.state==='running'?'进行中，尚无最终结果':'尚无结果',
    projected.scope&&stage?stage.quality:result?.quality?.status==='passed'?'通过':result?.quality?.status==='failed'?'未通过':'尚未验收'];
  })];
- const table=s.tables.add({rows:values.length,columns:3,left:62,top:115,width:1156,height:Math.min(470,values.length*45),columnWidths:[500,440,216],values});
- table.cells.block({row:0,column:0,rowCount:values.length,columnCount:3}).assign({textStyle:{typeface:'微软雅黑',fontSize:21,color:'#222222'},
-  margins:{left:12,right:8,top:6,bottom:4},fill:'#FFFFFF',borders:{width:1,fill:'#D8D8D8'}});
- table.cells.block({row:0,column:0,rowCount:1,columnCount:3}).assign({fill:'#F7E9E8',textStyle:{typeface:'微软雅黑',fontSize:21,bold:true,color:'#962222'}});
+ slideTable(s,values,[500,440,216],62,115,Math.min(470,values.length*45),21,21);
 }
 
 // Full attempts and both measurement roles are retained, including failed images.
@@ -205,15 +174,7 @@ for(let start=0;start<projected.figures.length;start+=perPage){
 }
 }
 
-presentation.slides.keep(Array.from({length:presentation.slides.items.length-1},(_,i)=>i+1));
-const referenced=new Set(presentation.getReferencedImageIds());
-for(const asset of [...presentation.getImageAssetItems()])if(!referenced.has(asset.id))presentation.deleteImageAsset(asset.id);
-await (await PresentationFile.exportPptx(presentation)).save(candidate);
-await fs.mkdir(path.join(buildDir,'renders'),{recursive:true});
-for(const [i,slide] of presentation.slides.items.entries()){
- const png=await presentation.export({slide,format:'png',scale:1});
- await fs.writeFile(path.join(buildDir,'renders',`slide-${String(i+1).padStart(2,'0')}.png`),new Uint8Array(await png.arrayBuffer()));
-}
+const exported=writeSlides(templatePath,candidate,slides);
 const identity=groups[0].identity,sourceFigureCount=groups.reduce((count,group)=>count+group.projected.figures.length,0);
 const audit={schema:'qcal-pptx-export/1',...(multiple?{workflows:groups.map(group=>group.identity)}:
  {workflowId:identity.workflowId,revision:identity.revision,workflowComplete:identity.workflowComplete,
@@ -221,7 +182,7 @@ const audit={schema:'qcal-pptx-export/1',...(multiple?{workflows:groups.map(grou
    verified:identity.verified,total:identity.total,selectedNodeCount:identity.selectedNodeCount,
    completionLabel:identity.completionLabel,seedStatus:identity.seedStatus,seedSourceId:identity.seedSourceId}: {})}),
  snapshot:snapshotPath,snapshotSha256:hash(raw),template:templatePath,templateSha256,
- candidate,sourceFigureCount,slideAudit,
+ candidate,sourceFigureCount,slideAudit,preview:exported.preview,
  status:'DRAFT_REQUIRES_VISUAL_REVIEW_AND_FINALIZATION'};
 await fs.writeFile(path.join(buildDir,'source_coverage.json'),JSON.stringify(audit,null,2)+'\n');
 console.log(JSON.stringify({candidate,slides:slideAudit.length,figures:sourceFigureCount,

@@ -1,0 +1,54 @@
+[
+  {
+    "path": "adapters/f8_runtime/native_math/fitclass.py",
+    "sha256": "dd318ecfaf2447dc9da934192ae6ba374b120c086f883c28c1210f12b6ac165c"
+  },
+  {
+    "path": "adapters/f8_runtime/native_math/function.py",
+    "sha256": "ec9a9475570ccd69e048c70e6c29667a71fade86a162dd2fd5f63ffe7f072368"
+  },
+  {
+    "path": "adapters/f8_runtime/F8_copy/config_TGQ-TEST-F8.json",
+    "sha256": "3006d599e17e85aa4ed47067bc6f2a1ff1594194af6ad9ac0792b9a4d7bbfbbd"
+  },
+  {
+    "path": "adapters/f8_runtime/F8_copy/filedict_TGQ-TEST-F8_Agent.json",
+    "sha256": "9a83e2962236cf54bfdb51d7bc371d3b2d2a7f38e62e9a89517ae0d0724e5c01"
+  },
+  {
+    "path": "adapters/f8_runtime/F8_copy/workspace_adc.py",
+    "sha256": "8452b52dc8eb5f89a35596e5d29b7fdb79593fb832790aa073e7d63d2f6dcdbd"
+  },
+  {
+    "path": "adapters/f8_runtime/native_rb_pairing.py",
+    "sha256": "5f7386b96b7bd18dc0ea3e13e5a031d4e0b066d47774fad36cf5673b595c5e5b"
+  },
+  {
+    "path": "adapters/f8_runtime/run_f8_worker.py",
+    "sha256": "d92aeb3eb374442a07dbe0c010e2a983dbee1c23cd85260a3b46b5fc79447017"
+  },
+  {
+    "path": "adapters/f8_runtime/progress.py",
+    "sha256": "db963770efd86ed445bb5b036b152060dfed9dd0df0cc2272b8e8875d9d197e9"
+  },
+  {
+    "path": "adapters/f8.py",
+    "sha256": "883b359b92afb4178b4c0f96ae89b6926cf3e53141bc15a4c82a96d124198d72"
+  },
+  {
+    "path": "adapters/bundled_f8.py",
+    "sha256": "494b442b4495c2d4c50018db8294a7d155e49ba78b71e84cb7e91d4d514c2093"
+  },
+  {
+    "path": "adapters/rb_suite.py",
+    "sha256": "65d6464a2df8ba8c65220b8c3fdf692c4c2088502c20688222c8915e3008adb9"
+  },
+  {
+    "path": "adapters/rb_analysis.py",
+    "sha256": "46c4ed4efe3d39822960a69b657229f49750cafc69eb737c43dd9e186087e4c3"
+  },
+  {
+    "path": "vendor/f8-native/manifest.json",
+    "sha256": "686aa3fe5a6127d96a99ce863a86035399b4a81ebe66aa37be289b10881f74ef"
+  }
+]

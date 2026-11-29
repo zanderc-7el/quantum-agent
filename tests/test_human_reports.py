@@ -75,11 +75,9 @@ class ReportsTest(unittest.TestCase):
 
 
 
+@unittest.skipUnless((ROOT/'tests/fixtures/failed-attempt-report-snapshot.json').is_file(), 'Private report snapshot is not included in the source export')
 class FailedAttemptPresentationTests(unittest.TestCase):
- def snapshot(self):
-  path=ROOT/'tests/fixtures/failed-attempt-report-snapshot.json'
-  if not path.is_file():self.skipTest('Private local fixture not included in the source export')
-  return json.loads(path.read_text(encoding='utf-8'))
+ def snapshot(self):return json.loads((ROOT/'tests/fixtures/failed-attempt-report-snapshot.json').read_text(encoding='utf-8'))
  def test_actual_failure_shows_bound_attempt_and_scan_count_while_all_old_figures_survive(self):
   report=self.snapshot();before=copy.deepcopy(report);model=reader_model(report)
   row=next(n for n in model['nodes'] if n['id']=='Q11:s02_qubit_frequency')

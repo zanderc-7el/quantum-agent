@@ -1,0 +1,5 @@
+.rp-blueprint-live-overview{display:grid;gap:14px;min-width:0;align-items:start}
+.rp-blueprint-live-slot{min-width:0}.rp-live-return{margin-bottom:8px;font-size:12px}
+.rp-live-follow{margin:8px 0;padding:6px 10px;border:1px solid var(--border,#344453);border-radius:6px;background:transparent;color:inherit;cursor:pointer}
+@media(min-width:1500px){.rp-blueprint-live-overview{grid-template-columns:minmax(0,1fr) minmax(280px,320px)}}
+@media(max-width:1499px){.rp-blueprint-live-slot{order:-1}}

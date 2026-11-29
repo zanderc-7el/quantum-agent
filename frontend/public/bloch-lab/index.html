@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bloch Lab · 超导量子芯片实验台</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="css/app.css"><link rel="stylesheet" href="css/chip.css"><link rel="stylesheet" href="css/lab.css"><link rel="stylesheet" href="css/platform.css"></head>
+<body class="chip-body" data-mode="chip">
+<header class="lab-head"><strong>布洛赫演化</strong><a href="circuit.html">电路积木</a></header>
+<section id="platform-record" aria-label="平台记录" hidden></section>
+<div class="lab-shell"><nav id="catalog" aria-label="实验目录"><h2>实验目录</h2></nav>
+<main class="lab-main"><div class="lab-title"><div><div id="family"></div><h1 id="scene-name"></h1></div><span class="source-badge" id="source-badge">模型演示</span></div>
+<div class="lab-grid"><div class="lab-views">
+<section class="panel lab-card"><div class="scene-title"><h2 id="state-title">量子态演化</h2><span class="coherent chip" id="chip-phase"></span></div>
+<div class="driven"><div class="spheres"><figure><canvas id="ball0" aria-label="第一个比特的布洛赫球"></canvas><figcaption id="local0"></figcaption></figure>
+<figure id="second"><canvas id="ball1" aria-label="第二个比特的约化布洛赫球"></canvas><figcaption id="local1"></figcaption></figure></div>
+<div id="amplitudes"></div><p id="entangle"></p></div>
+<div class="coherent"><div class="bloch-wrap">
+        <canvas id="bloch"></canvas>
+        <div class="watermark" id="bloch-watermark" hidden>
+          <strong>模型演示</strong>
+          <span>仅拟合值 · 无原始扫描点</span>
+        </div>
+        <div class="bloch-hud">
+          <div><span>P(|1⟩)</span><b id="hud-p1">0.000</b></div>
+          <div><span>|r|</span><b id="hud-r">1.000</b></div>
+          <div><span>方位角 φ</span><b id="hud-phi">0°</b></div>
+          <div><span>阶段</span><b id="hud-stage">制备</b></div>
+        </div>
+      </div>
+      <div class="legend" id="bloch-legend">
+        <span><i class="lg-ideal"></i>理想门作用</span>
+        <span><i class="lg-model"></i>模型演化（Lindblad）</span>
+        <span id="projection-key"><i class="lg-meas"></i><b id="projection-text">模拟投影</b></span>
+        <span id="tomography-key"><i class="lg-tomo"></i>层析示意点（模拟）</span>
+        <span><i class="lg-sample"></i>单发样本（可选）</span>
+      </div>
+      <div class="bloch-notes" id="bloch-notes"></div>
+    </div></section>
+<section class="panel lab-card"><div class="scene-title"><h2>脉冲时序</h2><output id="clock"></output></div>
+<div id="sequence" class="driven"></div><canvas id="timeline" class="coherent" aria-label="脉冲时序"></canvas>
+<div class="playback"><button id="run">播放</button><input id="clock-input" aria-label="序列时间" type="range" min="0" max="1000" value="0"><button id="reset">回到起点</button>
+<label class="speed">速度<select id="in-speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label></div>
+<p class="driven hint" id="sequence-note"></p></section>
+<section class="panel lab-card"><div class="scene-title"><h2 id="curve-title">读出曲线</h2><span id="axis-label"></span></div>
+<div class="driven"><svg id="curve" role="img" viewBox="0 0 680 166" aria-label="模型概率曲线"></svg><div id="curve-legend"></div>
+</div>
+<div class="coherent"><canvas id="trace"></canvas>
+        <div class="legend compact">
+          <span id="point-key"><i class="lg-meas"></i><b id="point-text">模拟采样</b></span>
+          <span><i class="lg-fit"></i>拟合</span>
+          <span><i class="lg-model"></i>模型</span>
+        </div>
+      </div></section>
+<div class="coherent"><section class="panel fit-panel">
+        <div class="panel-head"><h2>拟合结果</h2><span class="chip chip-dim" id="chip-fitname">指数衰减</span></div>
+        <div class="fit-hero">
+          <span class="fit-label" id="fit-label">T₁</span>
+          <span class="fit-value" id="fit-value">—</span>
+          <span class="fit-unit" id="fit-unit">μs</span>
+        </div>
+        <div class="fit-ci" id="fit-ci">—</div>
+        <dl class="fit-meta">
+          <div><dt>R²</dt><dd id="fit-r2">—</dd></div>
+          <div><dt>扫描点</dt><dd id="fit-points">—</dd></div>
+          <div><dt>CPMG N</dt><dd id="fit-npi">—</dd></div>
+          <div><dt>序列窗口</dt><dd id="fit-window">—</dd></div>
+        </dl>
+        <div class="fit-compare" id="fit-compare"></div>
+      </section>
+
+      <section class="panel check-panel" id="check-panel" hidden>
+        <div class="panel-head"><h2>验收自检</h2><button class="ghost-btn small" id="btn-close-check">收起</button></div>
+        <ul class="check-list" id="check-list"></ul>
+      </section>
+    </div></div>
+<aside class="lab-tools"><section class="panel lab-card settings"><h2>实验参数</h2>
+<label>比特<input id="in-qubit" value="Q0" list="qubits" class="text-input" aria-label="比特编号"></label><datalist id="qubits"><option value="Q0"><option value="Q2"><option value="Q12"></datalist>
+<label id="partner-row">目标比特<input id="partner" class="text-input" value="Q1"></label><label>初态<select id="prep"></select></label>
+<div class="driven"><label id="center-row">模型共振频率（MHz）<input id="center" type="number" min="1" max="100000" step="any" value="5000"></label>
+<label id="rate-row">共振 Rabi 频率 νᴿ <output id="rate-value"></output><input id="rate" type="range" min="2" max="40" value="10" step="1"></label>
+<label id="delta-row">驱动失谐 Δf <output id="delta-value"></output><input id="delta" type="range" min="-30" max="30" value="0"></label>
+</div>
+<label id="scan-row"><span id="scan-name"></span> <output id="scan-value"></output><input id="scan" type="range"></label>
+<p class="driven" id="assumption"></p>
+<div class="coherent"><p class="hint" id="hint-initial"></p><div class="row cpmg-row" id="cpmg-row">
+          <label for="in-npi">重聚焦脉冲数 N</label>
+          <input id="in-npi" type="range" min="1" max="16" step="1" value="8" />
+          <output id="out-npi">8</output>
+        </div>
+      
+<details><summary>噪声与读出参数</summary><section class="ctl-group">
+        <h3>比特参数</h3>
+        <div class="param">
+          <label>T₁ <span class="unit">μs</span></label>
+          <input id="in-t1" type="range" min="20" max="160" step="1" value="75" />
+          <output id="out-t1">75</output>
+        </div>
+        <div class="param">
+          <label>T<sub>φ</sub> <span class="unit">μs</span></label>
+          <input id="in-tphi" type="range" min="10" max="160" step="1" value="60" />
+          <output id="out-tphi">60</output>
+        </div>
+        <div class="param">
+          <label>低频失谐 σ <span class="unit">kHz</span></label>
+          <input id="in-sigma" type="range" min="0" max="30" step="0.5" value="8" />
+          <output id="out-sigma">8.0</output>
+        </div>
+        <div class="param">
+          <label>等效失谐 Δf <span class="unit">MHz</span></label>
+          <input id="in-detune" type="range" min="0" max="0.6" step="0.01" value="0.25" />
+          <output id="out-detune">0.25</output>
+        </div>
+        <div class="param">
+          <label>π 脉冲宽度 <span class="unit">ns</span></label>
+          <input id="in-pi" type="range" min="8" max="60" step="1" value="24" />
+          <output id="out-pi">24</output>
+        </div>
+        <div class="derived" id="derived-t2">T₂(intrinsic) = 42.9 μs</div>
+      </section>
+
+      <section class="ctl-group">
+        <h3>读出</h3>
+        <div class="param">
+          <label>每点 shots</label>
+          <input id="in-shots" type="range" min="100" max="10000" step="100" value="4000" />
+          <output id="out-shots">4000</output>
+        </div>
+        <div class="param">
+          <label>读出误判率 <span class="unit">%</span></label>
+          <input id="in-readout" type="range" min="0" max="5" step="0.1" value="1.5" />
+          <output id="out-readout">1.5</output>
+        </div>
+      </section>
+
+      </details>
+<section class="ctl-group">
+        <h3>数据来源</h3>
+        <div class="source-list">
+          <button data-source="model" class="active">模型演示</button>
+          <button data-source="fit_only">仅拟合值</button>
+          <button data-source="record">载入模拟记录</button>
+        </div>
+        <label class="file-btn">
+          导入 JSON / CSV
+          <input id="file-input" type="file" accept=".json,.csv,.txt" hidden />
+        </label>
+        <a class="format-example" href="samples/example-record.json" download="bloch-fit-example.json">下载记录示例</a>
+        <p class="hint" id="hint-source">由主方程现场生成，无实测数据。</p>
+      </section>
+    
+<div class="lab-actions"><button id="btn-check">验收自检</button><button id="btn-export">导出时序</button><span id="chip-window"></span></div>
+</div></section><section class="panel lab-card physics-card" id="guide"></section></aside></div></main></div>
+<div class="toast" id="toast" hidden></div>
+<script src="engine/qmath.js"></script>
+<script src="engine/qmodel.js"></script>
+<script src="engine/qexperiment.js"></script>
+<script src="ui/bloch.js"></script>
+<script src="ui/timeline.js"></script>
+<script src="ui/trace.js"></script>
+<script src="ui/physics-guide.js"></script>
+<script src="ui/app.js"></script>
+
+<script src="engine/qchip.js"></script><script src="ui/chip.js"></script><script src="ui/workbench.js"></script><script src="ui/platform-bridge.js"></script></body></html>

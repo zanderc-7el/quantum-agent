@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {buildSync} from 'esbuild';
 import * as React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
+import {liveFeedBinding} from '../src/lib/blueprintLiveFeed.ts';
 
 function load(name:string, buffer?:unknown) {
   let state=0;
@@ -32,7 +33,7 @@ test('live groups have numbered readable labels and exact on/off names without e
     capture:0,pointIndex:index,baseIndex:index,axes:{'cfg.Q1.para.drivFreq':4.8e9,'exp.cir.default':condition,'internal.unrecognized':'opaque'},
     meanI:.1,meanQ:.2,meanMagnitude:.3,meanAbs:.3,shots:20,pointSha256:'fixture',pointFile:'fixture.json',cursor:index+1}));
   const buffer={operationId:'op_df5c123456',cursor:3,points};const before=JSON.stringify(buffer);
-  const Component=load('LiveMeasurementSeries',buffer).default;
+  const Component=load('LiveMeasurementSeries',{bindingKey:liveFeedBinding('fixture',{id:'node',procedureId:'sq_spectroscopy'} as any).key,buffer,error:'',status:'live'}).default;
   const html=renderToStaticMarkup(React.createElement(Component,{gateway:{},workflowId:'fixture',node:{id:'node',procedureId:'sq_spectroscopy'}}));
   const visible=main(html);assert.doesNotMatch(visible,/op_df5c|cir\.default|unknown-sequence|opaque/);
   assert.match(visible,/采集曲线 1/);assert.match(visible,/驱动关闭/);assert.match(visible,/驱动开启/);

@@ -48,8 +48,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
 
 test('PPT bundle preserves independent task identity, source bytes, failed figures and single-task export',
  {skip:!enabled,timeout:300000},async t=>{
- assert.ok(process.env.RUNTIME_NODE_MODULES,'Set RUNTIME_NODE_MODULES');
- assert.ok(process.env.RUNTIME_PYTHON,'Set RUNTIME_PYTHON');
+ const python=process.env.QCAL_REPORT_PYTHON||process.env.RUNTIME_PYTHON||'python';
  const root=path.join(project,'reports','offline-tests',`bundle-${Date.now()}`);
  await fs.mkdir(root,{recursive:true});
  await fs.writeFile(path.join(root,'OFFLINE_FIXTURE_ONLY.txt'),'Synthetic export test. Not measured data or a user report.\n',{flag:'wx'});
@@ -66,7 +65,7 @@ test('PPT bundle preserves independent task identity, source bytes, failed figur
    path.join(project,'scripts/report_assets/quantum_red_six_plot_template.pptx'),'--build-dir',directory,'--appendix-count',String(count)],
    {cwd:project,timeout:180000,maxBuffer:4*1024*1024});
   const audit=JSON.parse(await fs.readFile(path.join(directory,'source_coverage.json'),'utf8'));
-  const inspected=JSON.parse((await exec(process.env.RUNTIME_PYTHON,['-c',zipInspection,path.join(directory,'candidate.pptx')],
+  const inspected=JSON.parse((await exec(python,['-X','utf8','-c',zipInspection,path.join(directory,'candidate.pptx')],
    {timeout:30000,maxBuffer:4*1024*1024})).stdout);
   assert.equal(audit.slideAudit.length,inspected.slides.length);
   assert.equal(audit.slideAudit.length,inspected.notes.length);
@@ -78,6 +77,10 @@ test('PPT bundle preserves independent task identity, source bytes, failed figur
    }
    if(/测量进度|采集记录|多任务测量汇总/.test(slide.title))assert.equal(inspected.slides[index].tables,1);
   }
+  const final=path.join(directory,'final.pptx');
+  await exec(process.execPath,[path.join(project,'scripts/finalize_report_pptx.mjs'),'--workspace',root,'--build-dir',directory,'--output',final]);
+  const receipt=JSON.parse(await fs.readFile(path.join(directory,'final_validation.json'),'utf8'));
+  assert.equal(receipt.sha256,sha(await fs.readFile(final)));
   return {audit,inspected};
  }
  const bundle=await build('bundle-16',{schema:'qcal-report-bundle/1',reports:[old,next]},16);

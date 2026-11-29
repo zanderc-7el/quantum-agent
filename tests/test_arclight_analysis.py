@@ -13,14 +13,15 @@ try:
 except ImportError:
     np = None
 
-ARCHIVE = Path('D:/豆包/量子/arclight_单比特全流程_20261117/results/20261118_000104_442041_live_Q11_historical_point_rabi')
+ROOT = Path(__file__).resolve().parents[1]
+ARCHIVE = ROOT / 'knowledge/working_points/q11_20261118'
+FIXTURES = ROOT / 'tests/fixtures/archived_analysis'
 
 
-@unittest.skipIf(np is None, 'Requires analysis interpreter with NumPy/SciPy')
+@unittest.skipIf(np is None or not ARCHIVE.is_dir() or not FIXTURES.is_dir(), 'Requires NumPy/SciPy and local archived-analysis fixtures')
 class ArcLightAnalysis(unittest.TestCase):
     def test_full_readout_analysis_uses_archived_copy_and_produces_heldout_plot(self):
-        archive=ARCHIVE.parent/'20261118_013547_343476_live_Q11_historical_rb_readout_pre'
-        if not archive.is_dir():self.skipTest('Local source archive unavailable')
+        archive=FIXTURES/'arclight-readout'
         before=hashlib.sha256((archive/'raw_scan.npz').read_bytes()).hexdigest()
         with tempfile.TemporaryDirectory(prefix='historical-offline-analysis-') as temp:
             folder=Path(temp)
@@ -36,11 +37,9 @@ class ArcLightAnalysis(unittest.TestCase):
         self.assertEqual(before,hashlib.sha256((archive/'raw_scan.npz').read_bytes()).hexdigest())
 
     def test_archived_native_fit_metrics_keep_measured_residual_and_units(self):
-        if not ARCHIVE.is_dir():
-            self.skipTest('Local source archive unavailable')
         path=ARCHIVE/'raw_scan.npz'; before=hashlib.sha256(path.read_bytes()).hexdigest()
         job=json.loads((ARCHIVE/'job.json').read_text(encoding='utf-8'))
-        axes=json.loads((ARCHIVE/'axes.json').read_text(encoding='utf-8'))
+        axes=json.loads((FIXTURES/'rabi_axes.json').read_text(encoding='utf-8'))
         with np.load(path,allow_pickle=False) as raw:
             native,views=native_module('analyze_single_qubit').analyze_arrays(axes,raw['i'],raw['q'],job)
         metrics,candidate,reasons=_fit_metrics(native,views,job,'sq_rabi_time')

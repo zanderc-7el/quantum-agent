@@ -9,7 +9,8 @@ constitute physical attestation.
 from copy import deepcopy
 import json
 
-from .common import APIError, checked_path, digest, file_hash, number
+from .evidence_paths import evidence_path
+from .common import APIError, digest, file_hash, number
 from .quality import criteria_for, SCIENCE_GATES, SCIENCE_IRB_GATES, SCIENCE_FLUX_GATES
 
 SCHEMA='qcal-science-dependencies/1'
@@ -229,9 +230,7 @@ class ScienceDependencyResolver:
             _require(row is not None and row['sha256']==item.get('sha256'),'SCIENCE_DEPENDENCY_EVIDENCE','来源产物未登记或摘要不一致')
             registered=json.loads(row['payload'])
             _require(all(registered.get(k)==item.get(k) for k in ('id','kind','name','sha256')),'SCIENCE_DEPENDENCY_EVIDENCE','产物登记身份与采集不一致')
-            path=checked_path(row['path'])
-            permitted=path.is_relative_to(self.c.root.resolve()) or str(path).replace('\\','/').lower().startswith('d:/总体-8号机测试/')
-            _require(permitted,'SCIENCE_DEPENDENCY_EVIDENCE','来源文件不属于允许的实验目录')
+            path=evidence_path(self.c.root,row['path'])
             token=(str(path),row['sha256'])
             if token not in files:
                 _require(len(files)<MAX_ARTIFACTS,'SCIENCE_DEPENDENCY_LIMIT','完整依赖闭包超过65536个文件上限；未截断证据')

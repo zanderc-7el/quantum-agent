@@ -1,7 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
-const { chromium } = require(process.env.QCAL_PLAYWRIGHT_ROOT || "C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1112-611-0_26.1112.611.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules/playwright");
+const { chromium } = require(process.env.QCAL_PLAYWRIGHT_ROOT || "playwright-core");
 const outputDir = path.resolve(__dirname, "../qa-artifacts");
 const output = { tests: [], pageErrors: [], consoleErrors: [], networkErrors: [], actions: "Read-only UI: no workflow command or chat request", screenshots: [] };
 let browser, page;

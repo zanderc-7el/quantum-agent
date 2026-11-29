@@ -651,7 +651,7 @@ CREATE TABLE IF NOT EXISTS document_import_operations(id TEXT PRIMARY KEY,reques
      from rapidocr import RapidOCR
      models=_DEPS/'rapidocr/models'
      files={'Det.model_path':models/'PP-OCRv6_det_small.onnx','Rec.model_path':models/'PP-OCRv6_rec_small.onnx','Cls.model_path':models/'ch_ppocr_mobile_v2.0_cls_mobile.onnx'}
-     if any(not p.is_file() for p in files.values()):raise APIError('OCR_MODELS_MISSING','本地文字识别模型文件缺失，请重新安装候选环境依赖',503)
+     if any(not p.is_file() for p in files.values()):raise APIError('OCR_MODELS_MISSING','本地文字识别模型缺失，请用当前 Python 运行 scripts/prepare_ocr_models.py',503)
      # Explicit bundled paths avoid runtime downloads or network inference.
      params={k:str(p) for k,p in files.items()}
      params.update({'EngineConfig.onnxruntime.intra_op_num_threads':2,'EngineConfig.onnxruntime.inter_op_num_threads':2,'Global.log_level':'warning'})

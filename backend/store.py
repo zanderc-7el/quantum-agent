@@ -11,6 +11,7 @@ import threading
 import time
 
 from .common import ROOT, dumps, now
+from .evidence_paths import record_evidence_mount
 from .result_archive import ensure_schema, backfill, record_attempt, SCHEMA_VERSION
 
 sys.path.insert(0, str(ROOT / 'vendor' / 'experience'))
@@ -56,6 +57,7 @@ class Store:
             CREATE TABLE IF NOT EXISTS platform_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);
             ''')
             with rt._transaction():
+                record_evidence_mount(rt.db, self.root)
                 if ensure_schema(rt.db):
                     backfill(rt.db, self.root)
                     rt.db.execute('INSERT INTO platform_archive_migrations VALUES(?,?)', (SCHEMA_VERSION, now()))

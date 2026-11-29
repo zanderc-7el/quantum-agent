@@ -86,7 +86,7 @@ def exp_int_hardware():
             'CY_Z23': ('CY_Station1', (5,2)),
             'CY_Z24': ('CY_Station1', (5,3))
         }
-        AWG = InstrumentBase.find_instrument('Ceyear1652AM') or create_hardware("Ceyear1652AM", "CeyearStation", "TCPIP::192.0.2.50::7110::SOCKET", debug=False)
+        AWG = InstrumentBase.find_instrument('Ceyear1652AM') or create_hardware("Ceyear1652AM", "CeyearStation", "TCPIP::10.100.16.50::7110::SOCKET", debug=False)
         for k,v in channel_dict.items():
            AWG.set_channel(k, v[1])
         AWG.open()

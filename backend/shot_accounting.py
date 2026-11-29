@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 
+from .evidence_paths import evidence_path
 from .common import APIError
 
 
@@ -15,8 +16,8 @@ def reserve(db, workflow_id, operation_id, estimate):
         raise APIError('SHOT_RESERVATION_EXISTS', '该操作已预留 shots，请先核查原执行回执', 409)
 
 
-def _archived_json(item, folder):
-    path = Path(item.get('sourcePath') or item.get('localPath') or '').resolve()
+def _archived_json(root, item, folder):
+    path = evidence_path(root, item.get('sourcePath') or item.get('localPath'), parent=folder)
     if not path.is_relative_to(folder) or path.name != item.get('name') or path.stat().st_size > 32*1024*1024:
         return None
     raw = path.read_bytes()
@@ -43,12 +44,12 @@ def confirmed_count(root, operation, result, state, reserved):
         return None, 'unconfirmed'
     try:
         plans = [a for a in items if a.get('name') == 'plan.json']
-        plan = _archived_json(plans[0], folder) if len(plans) == 1 else None
+        plan = _archived_json(root, plans[0], folder) if len(plans) == 1 else None
         if not isinstance(plan,dict) or plan.get('operationId') != operation or plan.get('estimated_total_shots') != reserved:
             return None, 'unconfirmed'
         statuses = [a for a in items if a.get('name') == 'status.json']
         if statuses and plan.get('jobs'):
-            groups = [_archived_json(item,folder) for item in statuses]
+            groups = [_archived_json(root,item,folder) for item in statuses]
             jobs = plan['jobs']
             rows = plan.get('expectedJobRows', [])
             if len(rows) != len(jobs) or len({j['name'] for j in jobs}) != len(jobs):
@@ -71,7 +72,7 @@ def confirmed_count(root, operation, result, state, reserved):
                         all(s['points_completed']==s.get('points_expected') and s.get('shutdown_ok') is True for s in groups))
             return count, 'exact' if complete else 'lower_bound'
         if plan.get('rows') and len(statuses) == 1:
-            receipt = _archived_json(statuses[0], folder)
+            receipt = _archived_json(root, statuses[0], folder)
             if not receipt or receipt.get('operationId') != operation or receipt.get('shutdown_ok') is not True:
                 return None, 'unconfirmed'
             # Science workers archive this status after the ADC loop and before
@@ -88,7 +89,7 @@ def confirmed_count(root, operation, result, state, reserved):
                     return None, 'unconfirmed'
                 complete = state=='completed' and points==total_rows and receipt['state'] in ('acquired','completed')
                 return points*shots*blocks, 'exact' if complete else 'lower_bound'
-    except (OSError, TypeError, ValueError, KeyError):
+    except (APIError, OSError, TypeError, ValueError, KeyError):
         pass
     return None, 'unconfirmed'
 

@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 import sqlite3
 
+from .evidence_paths import evidence_relative_path
 from .common import APIError, checked_path, digest, dumps, file_hash, now
 
 SCHEMA_VERSION = 1
@@ -65,9 +66,9 @@ def _artifacts(db, result, root):
             entry['url'] = '/api/artifacts/' + artifact['id']
             # Avoid resolving, opening or uploading external source paths.
             try:
-                entry['relativePath'] = Path(row[0]).relative_to(root).as_posix()
+                entry['relativePath'] = evidence_relative_path(root, row[0]).as_posix()
                 entry['storage'] = 'project_file'
-            except ValueError:
+            except APIError:
                 entry['storage'] = 'external_registered_reference'
         found.append(entry)
     return found

@@ -329,6 +329,7 @@ class PriorFailureContextTests(unittest.TestCase):
         full = {'observations': {'current': 'x' * 198000}}
         self.assertEqual(attach_prior_context(full, context), full)
 
+    @unittest.skipUnless((ROOT/'reports/prior-failure-independent-boundary-fixture.json').is_file(), 'Private report fixture is not included in the source export')
     def test_independent_real_boundary_fixture_passes_actual_node_validator_after_history_trimming(self):
         fixture_path = ROOT / 'reports/prior-failure-independent-boundary-fixture.json'
         fixture = json.loads(fixture_path.read_text(encoding='utf-8'))

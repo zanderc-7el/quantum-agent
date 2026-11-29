@@ -5,11 +5,11 @@ import hashlib
 import io
 import json
 import math
-from pathlib import Path
 import re
 import struct
 import zipfile
-from .common import APIError,checked_path,number
+from .evidence_paths import evidence_path
+from .common import APIError,number
 from .science_pulse_index import index_file,read_row,MAX_MANIFEST_BYTES
 
 MAX_FILE_BYTES=64*1024*1024
@@ -126,9 +126,7 @@ def _read(service,rt,record,query):
     def locate(item,limit=MAX_FILE_BYTES):
         registered=rt.db.execute('SELECT path,sha256 FROM platform_artifacts WHERE id=?',(item['id'],)).fetchone()
         require(registered and registered['sha256']==item.get('sha256'),'脉冲文件未登记或摘要不一致')
-        path=checked_path(registered['path']);root=service.c.root.resolve()
-        require(path.is_relative_to(root) or str(path).replace('\\','/').lower().startswith('d:/总体-8号机测试/'),
-                '脉冲文件不属于允许的实验归档')
+        path=evidence_path(service.c.root,registered['path'])
         require(path.stat().st_size<=limit,'脉冲文件超过读取容量上限')
         return path
     def described(item):
@@ -178,9 +176,10 @@ def _read(service,rt,record,query):
     if sid is None:return out
     chosen=next((s for s in out['segments'] if s['id']==sid),None);require(chosen is not None,'所选脉冲分段不存在')
     out.update(selected={'rowId':rid,'segmentId':sid},segment=deepcopy(chosen))
-    candidates=[item for item in inventory if item.get('name')==Path(row['file']).name and item.get('sha256')==row.get('sha256')]
+    row_file=evidence_path(service.c.root,row['file'],parent=folder)
+    candidates=[item for item in inventory if item.get('name')==row_file.name and item.get('sha256')==row.get('sha256')]
     require(len(candidates)==1,'脉冲行文件未唯一绑定到该次采集')
-    path,npz=load(candidates[0]);require(path.parent==folder and path==checked_path(row['file']),'脉冲行文件超出本次归档目录')
+    path,npz=load(candidates[0]);require(path.parent==folder and path==row_file,'脉冲行文件超出本次归档目录')
     waves=row['waves'];xy=[w for name,w in waves.items() if name.startswith('xy_')]
     require(len(xy)==1,'脉冲行必须对应唯一 XY 输出');wave=xy[0]
     if 'uploads.jsonl' in by_name:

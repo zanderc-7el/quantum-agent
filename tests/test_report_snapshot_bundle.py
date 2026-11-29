@@ -56,6 +56,30 @@ def make_fixture(root, wal=False):
 
 
 class ReportBundleSnapshotTests(unittest.TestCase):
+    def test_relocated_registry_uses_only_this_project_and_the_requested_artifact_tree(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            data = root/'data'
+            data.mkdir()
+            db = make_fixture(data)
+            runs = data/'runs'
+            runs.mkdir()
+            image = runs/'failed-image.png'
+            (data/'failed-image.png').rename(image)
+            def register(path):
+                with closing(sqlite3.connect(db)) as conn, conn:
+                    conn.execute('UPDATE platform_artifacts SET path=?',(path,))
+            for path in ('D:/豆包/量子/quantum-control-platform/data/runs/failed-image.png',
+                         'data/runs/failed-image.png',str(image)):
+                register(path)
+                frozen=MODULE.snapshot(db,'old',runs)
+                self.assertEqual(frozen['artifactIndex']['failed-image']['path'],str(image))
+            for path in ('D:/unrelated/quantum-control-platform/data/runs/failed-image.png',
+                         'data/imports/failed-image.png','data/runs/../imports/failed-image.png'):
+                register(path)
+                with self.assertRaisesRegex(ValueError,'outside explicit root'):
+                    MODULE.snapshot(db,'old',runs)
+
     def test_profiles_attempts_decisions_and_failed_images_stay_with_their_task(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

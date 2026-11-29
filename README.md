@@ -1,12 +1,16 @@
 # 量子测控智能体平台 · Windows 桌面源码
 
-这是 2026-11-27 的完整平台源码快照，包含 React 前端、Electron 桌面端、Python 实验控制器、Ziyor 模型服务、ArcLight/F8 适配器及 15 步经验方法库。两个仓库同步相同源码；`SOURCE_EXPORT.json` 记录文件校验值和导出范围。
+这是 2026-11-28 的完整平台源码快照，包含 React 前端、Electron 桌面端、Python 实验控制器、Ziyor 模型服务、ArcLight/F8 适配器及 15 步经验方法库。两个仓库同步相同源码；`SOURCE_EXPORT.json` 记录文件校验值和导出范围。
 
 Python 控制器是唯一实验状态源。会员模型提出受约束的方案，控制器检查前置条件、参数、预算、资源占用和质量规则后执行。已接入单比特读出、定频、幅度/时间 Rabi、IQ、读出优化、T1、AllXY、Ramsey、Echo、CPMG 和 RB。实时实验状态与现场验收以运行任务的本地数据库及独立复测记录为准。
 
 源码不含本机 EXE、登录态、原始采集、数据库、日志或阶段 PPT。启动软件不会自动下发测量。
 
 ## 本次源码更新
+
+- 增加可随项目迁移的 F8 原生库副本、默认关闭的 F8 执行器及 Python 3.12 依赖清单；预检只校验本地环境和来源哈希，不自动连接设备。
+- 增加异址 ArcLight 站点配置示例、历史证据的项目内重定位校验，以及分块采集回执的重算核验。
+- 增加布洛赫球实验视图、蓝图实时进度呈现和历史归档导出辅助工具。真实历史采集仍只保留在本机归档。
 
 - 增加 16 块 Rabi 采集和智能任务的分层采样、质量停止、暂停与恢复。
 - 增加稳定性测量、科学实验工作台、Flux 和交错 RB 等原生方法，以及科学记录对比。
@@ -42,6 +46,8 @@ npm --prefix desktop start
 ## 配置与会员
 
 将 `config/runtime.example.json` 复制为 `config/runtime.local.json` 后按现场修改。核对适配器配置中的 Python、VISA、仪器地址、通道映射和原生来源清单。适配器默认全局关闭；实际任务还需设备交接确认。示例不能证明另一台设备已就绪。
+
+使用异址 ArcLight 时，将 `config/arclight-site.example.json` 复制为 `config/arclight-site.local.json`，填写本机测量解释器和两把共享锁，再显式确认锁归属。使用可选 F8 时，将 `adapters/f8_bundled_profile.json` 复制为 `config/f8.local.json`，按现场修改解释器和接线；依赖见 `requirements-measurement-f8-py312.txt`。这些本机配置均不会进入源码快照。
 
 在桌面会员入口自行登录 Ziyor；登录文件使用 Windows DPAPI 保存到本机运行目录，不在仓库中。独立模型连接参考 `agent/local.env.example`，实际 `agent/local.env` 和密钥不得提交。会员模型请求可能消耗账户额度。
 

@@ -109,6 +109,7 @@ export interface Workflow {
   budget?: { mode?: "accounting_only"; [key: string]: unknown };
   shotAccounting?: { confirmedShots: number; operations: number; unresolvedOperations: number; unattributedReservedShots: number; reservedShots: number; attempts: number; scienceChildren: number };
   adapterId?: string;
+  adapterProfileHash?: string;
   adapter?: AdapterIdentity;
   /** Original source ID used to make workspace imports idempotent. */
   importSourceId?: string;
@@ -195,7 +196,7 @@ export interface Rule {
   trigger: unknown; action: unknown; verification: unknown; evidence: string[];
   policyStatus?: string; publishedAt?: string; sourceSha256?: string;
 }
-export interface Attempt { id: string; nodeId: string; number: number; state: string; startedAt: string; endedAt?: string; parameters: Record<string, unknown>; parameterVersions: Record<string, number>; result?: MeasurementResult; error?: unknown; operationId: string; mode: string; procedureId?: string; }
+export interface Attempt { id: string; nodeId: string; number: number; state: string; startedAt: string; endedAt?: string; parameters: Record<string, unknown>; parameterVersions: Record<string, number>; result?: MeasurementResult; error?: unknown; operationId: string; mode: string; procedureId?: string; executionBinding?:Record<string,unknown>;verificationOperationId?:string;verificationParameters?:Record<string,unknown>; }
 export interface SelectionVerificationBudgetLookahead {
   version: "selection-verification-budget/1";
   selectionShots: number; verificationShotsUpperBound: number; jointShots: number; remainingShotsAtCheck: number | null; budgetMode?: "accounting_only";

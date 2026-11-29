@@ -151,20 +151,12 @@ class ReportExportService:
         return path, 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
 
     def _run_pipeline(self, directory, job):
-        # A local dependency is required; never silently fetch code or upload measurements.
         config_path = self.root / 'config/reporting.local.json'
         config = json.loads(config_path.read_text(encoding='utf-8-sig')) if config_path.exists() else {}
-        modules = config.get('runtimeNodeModules') or os.environ.get('RUNTIME_NODE_MODULES')
-        node = config.get('nodeExecutable')
-        if not modules:
-            candidates = sorted(Path('C:/Program Files/WindowsApps').glob('OpenAI.CodexPrimaryRuntime.*/dependencies/node/node_modules'), reverse=True)
-            modules = str(candidates[0]) if candidates else None
-        if not modules:
-            raise RuntimeError('未安装本地 PowerPoint 生成依赖，请配置 reporting.local.json')
+        node = config.get('nodeExecutable') or os.environ.get('QCAL_NODE') or shutil.which('node')
         if not node:
-            candidate = Path(modules).parent / 'bin/node.exe'
-            node = str(candidate) if candidate.is_file() else shutil.which('node')
-        env = {**os.environ, 'RUNTIME_NODE_MODULES': str(checked_path(modules)), 'PYTHONIOENCODING': 'utf-8'}
+            raise RuntimeError('PowerPoint 导出需要 Node.js，请安装公开发行版或配置 nodeExecutable')
+        env = {**os.environ, 'QCAL_REPORT_PYTHON': sys.executable, 'PYTHONIOENCODING': 'utf-8'}
         command = [str(node), str(self.root / 'scripts/export_reader_pptx.mjs'), '--snapshot', str(directory / 'report.json'),
                    '--snapshot-sha256', job['snapshotSha256'], '--reader', str(directory / 'reader.json'), '--template', str(self.root / 'scripts/report_assets/quantum_red_six_plot_template.pptx'),
                    '--build-dir', str(directory / 'build'), '--appendix-count', str(job['appendixCount'])]

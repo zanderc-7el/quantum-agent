@@ -13,7 +13,7 @@ from backend.catalog import WORKING_POINT_OMITTED, WORKING_POINT_VERSION
 from backend.common import ROOT, APIError, dumps
 from backend.controller import Controller
 from backend.server import html_report
-from backend.working_point import _read, build_working_point_seed, SEED_SHA
+from backend.working_point import _read, build_working_point_seed, SEED_FILE, SEED_SHA
 
 try:
     from test_controller import FakeAdapter
@@ -25,6 +25,7 @@ PULSE_METHODS = {'sq_rabi_amplitude', 'sq_rabi_time', 'ro_iq01', 'ro_optimize', 
                  'sq_allxy', 'sq_ramsey', 'sq_echo', 'sq_cpmg', 'sq_rb'}
 
 
+@unittest.skipUnless((ROOT/SEED_FILE).is_file(), 'Private audited working-point seed is not included in the source export')
 class WorkingPointTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory(prefix='qcal-working-point-offline-')

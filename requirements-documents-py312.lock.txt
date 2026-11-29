@@ -18,3 +18,7 @@ rapidocr-onnxruntime==1.4.4
 shapely==2.2.0
 six==1.17.0
 sympy==1.14.0
+python-pptx==1.0.2
+lxml==6.0.2
+XlsxWriter==3.2.9
+typing_extensions==4.15.0

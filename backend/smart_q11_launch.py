@@ -4,7 +4,8 @@ from __future__ import annotations
 import json
 from contextlib import nullcontext
 
-from .common import APIError, checked_path, digest, dumps, file_hash, now, number
+from .evidence_paths import evidence_path
+from .common import APIError, digest, dumps, file_hash, now, number
 
 
 PROFILE = 'arclight-private-f8-q11-v3'
@@ -21,7 +22,7 @@ def _previous_rabi_captures(controller, rt, capture, raw_path):
     if not registered or registered['sha256'] != artifact.get('sha256'):
         return None
     try:
-        path = checked_path(registered['path'], parent=controller.root / 'data')
+        path = evidence_path(controller.root, registered['path'], parent=controller.root / 'data')
         if path.parent != raw_path.parent or path.stat().st_size > 2_000_000 or file_hash(path) != registered['sha256']:
             return None
         native = json.loads(path.read_bytes())['analysis']
@@ -70,7 +71,7 @@ def rabi_grid_hint(controller, rt, source, initial):
     if not reg or reg['sha256']!=raw.get('sha256'):
         return None
     try:
-        raw_path = checked_path(reg['path'],parent=controller.root/'data')
+        raw_path = evidence_path(controller.root,reg['path'],parent=controller.root/'data')
         if file_hash(raw_path)!=reg['sha256']:
             return None
     except (APIError,OSError):
@@ -163,7 +164,7 @@ def spectroscopy_seed(controller, rt, wf):
             if not registered or registered['sha256'] != raw.get('sha256'):
                 break
             try:
-                path = checked_path(registered['path'], parent=controller.root / 'data')
+                path = evidence_path(controller.root, registered['path'], parent=controller.root / 'data')
                 if file_hash(path) != raw['sha256']:
                     break
             except (OSError, APIError):

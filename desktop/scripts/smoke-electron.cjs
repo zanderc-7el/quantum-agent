@@ -8,7 +8,6 @@ const desktopRoot = path.resolve(__dirname, '..');
 const projectRoot = path.dirname(desktopRoot);
 const agentPort = configuredAgentPort(projectRoot);
 const definitions = serviceDefinitions(agentPort);
-const bundledModules = 'C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1112-611-0_26.1112.611.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules';
 const executablePath = process.env.QCAL_SMOKE_EXE ? path.resolve(process.env.QCAL_SMOKE_EXE) : path.join(desktopRoot, 'dist/win-unpacked/QuantumControl.exe');
 const out = path.join(desktopRoot, 'runtime/smoke', new Date().toISOString().replace(/[:.]/g, '-'));
 const report = {startedAt: new Date().toISOString(), executablePath, projectRoot, agentPort, passed: false, requests: [], blockedRequests: [], screenshots: [], policy: 'read-only; no SMS/login/model test/workflow creation; close desktop only'};
@@ -33,7 +32,9 @@ async function main() {
   assert.equal(initialAccount.authenticated, false, 'Membership is already logged in; this test will not log out or change the account');
   const workflowsBefore = await readApi('/api/workflows');
   const idsBefore = workflowsBefore.map(item => item.id).sort();
-  const playwrightPath = require.resolve('playwright', {paths: [process.env.QCAL_PLAYWRIGHT_MODULES || bundledModules, desktopRoot]});
+  const playwrightPath = process.env.QCAL_PLAYWRIGHT_MODULES
+    ? require.resolve('playwright', {paths: [process.env.QCAL_PLAYWRIGHT_MODULES, desktopRoot]})
+    : require.resolve('playwright-core', {paths: [path.join(projectRoot, 'frontend')]});
   const {_electron} = require(playwrightPath);
   const env = {...process.env, QCAL_PROJECT_ROOT: projectRoot}; delete env.ELECTRON_RUN_AS_NODE;
   electronApp = await _electron.launch({executablePath, cwd: desktopRoot, args: [], env, timeout: 45000});

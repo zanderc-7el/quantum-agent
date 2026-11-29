@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const http = require("node:http");
-const { chromium } = require(process.env.QCAL_PLAYWRIGHT_ROOT || "C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1112-611-0_26.1112.611.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules/playwright");
+const { chromium } = require(process.env.QCAL_PLAYWRIGHT_ROOT || "playwright-core");
 const directory = path.resolve(__dirname, "../qa-artifacts");
 const output = { mode: "Standalone built frontend with all API routes intercepted by fakeHTTP fixtures; no real SMS, login, membership inference, task creation or hardware actions.", tests: [], pageErrors: [], consoleErrors: [], networkErrors: [], mutations: [], screenshots: [] };
 let browser, page, staticServer;

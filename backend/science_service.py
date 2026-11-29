@@ -10,7 +10,8 @@ import json
 import math
 import re
 
-from .common import APIError, digest, dumps, ident, now, file_hash, checked_path, number
+from .evidence_paths import evidence_path
+from .common import APIError, digest, dumps, ident, now, file_hash, number
 from .science_models import preview, bloch, bloch_scan_endpoints, MODEL_VERSION, vector, series, scalar, fail
 from .science_dependencies import ScienceDependencyResolver, LEGACY, MAX_ARTIFACTS, quality_policy_current
 from .science_comparison import (READOUT_KEYS, calibration_template, import_calibration,
@@ -98,11 +99,7 @@ class ScienceService:
                 row=rt.db.execute('SELECT * FROM platform_artifacts WHERE id=?',(artifact.get('id'),)).fetchone()
                 if not row or row['sha256']!=artifact.get('sha256'):fail('原始文件登记与采集记录不一致','SCIENCE_EVIDENCE_CHANGED')
                 try:
-                    path=checked_path(row['path'])
-                    # Match Controller._artifact's existing archive allowlist;
-                    # a DB row alone cannot authorize an arbitrary external path.
-                    permitted=path.is_relative_to(self.c.root.resolve()) or str(path).replace('\\','/').lower().startswith('d:/总体-8号机测试/')
-                    if not permitted:fail('原始文件不属于已登记实验目录','SCIENCE_EVIDENCE_CHANGED')
+                    path=evidence_path(self.c.root,row['path'])
                     token=(str(path),row['sha256'])
                     actual=hash_cache[token] if hash_cache is not None and token in hash_cache else file_hash(path)
                 except (OSError,APIError):fail('原始文件不可读取','SCIENCE_EVIDENCE_CHANGED')
@@ -246,9 +243,8 @@ class ScienceService:
         artifact=candidates[0]
         row=rt.db.execute('SELECT * FROM platform_artifacts WHERE id=?',(artifact.get('id'),)).fetchone()
         if not row or row['sha256']!=artifact.get('sha256'):fail('投影来源登记不一致','SCIENCE_EVIDENCE_CHANGED')
-        path=checked_path(row['path'])
-        permitted=path.is_relative_to(self.c.root.resolve()) or str(path).replace('\\','/').lower().startswith('d:/总体-8号机测试/')
-        if not permitted or file_hash(path)!=row['sha256']:fail('投影来源文件已改变','SCIENCE_EVIDENCE_CHANGED')
+        path=evidence_path(self.c.root,row['path'])
+        if file_hash(path)!=row['sha256']:fail('投影来源文件已改变','SCIENCE_EVIDENCE_CHANGED')
         try:analysis=json.loads(path.read_text(encoding='utf-8-sig')).get('analysis',{})
         except (OSError,ValueError):fail('投影来源文件不可读取','SCIENCE_EVIDENCE_CHANGED')
         if analysis.get('procedureId')!=source['attempt']['procedureId'] or analysis.get('raw_sha256') not in {a.get('sha256') for a in raw.get('artifacts',[]) if a.get('kind')=='raw'}:

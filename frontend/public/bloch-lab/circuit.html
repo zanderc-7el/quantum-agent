@@ -1,0 +1,154 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>单比特电路积木 · Bloch Lab</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="css/circuit.css" />
+<link rel="stylesheet" href="css/platform.css" />
+</head>
+<body>
+<header class="cq-head">
+  <a class="back" href="index.html">← 实验台</a>
+  <div class="brand"><strong>单比特电路积木</strong></div>
+  <button id="btn-pin" class="pin-btn" title="滚动时让球和初始态保持可见">冻结球与初始态</button>
+</header>
+<section id="platform-record" aria-label="平台记录" hidden></section>
+
+<main class="cq-shell">
+  <div class="cq-side">
+  <section class="panel ball-panel">
+    <div class="panel-head">
+      <h2>布洛赫球</h2>
+      <span class="chip" id="ball-step">初态</span>
+    </div>
+    <div class="ball-wrap"><canvas id="ball" aria-label="布洛赫球"></canvas></div>
+    <div class="ball-readout" id="ball-readout"></div>
+  </section>
+
+  <aside class="panel setup-panel">
+    <div class="panel-head">
+      <h2>初始态</h2>
+      <span class="hint">拖圆盘 / 拖滑杆</span>
+    </div>
+    <div class="dial-wrap">
+      <canvas id="dial" width="184" height="184" aria-label="初始态拖动盘"></canvas>
+      <span class="dial-hint">半径 = θ · 角度 = φ</span>
+    </div>
+    <div class="state-grid">
+      <label><span>θ 极角</span>
+        <input id="in-theta" type="range" min="0" max="180" step="1" value="0" />
+        <output id="out-theta">0°</output>
+      </label>
+      <label><span>φ 方位</span>
+        <input id="in-phi" type="range" min="0" max="360" step="1" value="0" />
+        <output id="out-phi">0°</output>
+      </label>
+      <label><span>布洛赫长度 |r|</span>
+        <input id="in-r" type="range" min="0" max="1" step="0.01" value="1" />
+        <output id="out-r">1.00</output>
+      </label>
+    </div>
+    <div class="preset-row" id="presets"></div>
+    <p class="setup-note" id="setup-note">|r| 是布洛赫矢量长度：1 为纯态，调小即混合态；相干性 |ρ₀₁| 会随 θ 和 |r| 一起变。</p>
+  </aside>
+  </div>
+
+  <div class="cq-main">
+  <section class="panel library-panel">
+    <div class="panel-head">
+      <h2>门库</h2>
+      <span class="hint" id="hint-library">点击预览单门，拖入电路才加入</span>
+    </div>
+    <div id="library"></div>
+  </section>
+
+  <section class="panel circuit-panel">
+    <div class="panel-head">
+      <h2>量子电路</h2>
+      <div class="circuit-actions">
+        <button id="btn-play" class="ghost-btn">播放</button>
+        <button id="btn-exit-preview" class="ghost-btn" hidden>退出预览</button>
+        <button id="btn-add-preview" class="ghost-btn" hidden>加入电路</button>
+        <button id="btn-clear" class="ghost-btn">清空</button>
+        <span class="chip" id="circuit-count">0 门</span>
+      </div>
+    </div>
+    <div class="circuit-scroll">
+      <div class="circuit" id="circuit"></div>
+    </div>
+    <p class="circuit-note" id="circuit-note">电路中的门可以拖动重排，× 移除；角度门可直接改角度。</p>
+  </section>
+
+  <section class="panel relax-lab" id="relax-panel">
+    <div class="panel-head">
+      <h2>弛豫实验台</h2>
+      <span class="hint">独立播放，或把等待加入电路 · 横轴固定 0–500 μs</span>
+    </div>
+    <div class="relax-lab-body">
+      <div class="relax-chart"><canvas id="relax-curve" aria-label="布居数与相干衰减曲线"></canvas></div>
+      <div class="relax-side">
+        <div class="relax-tabs" id="relax-tabs">
+          <button data-demo="t1" class="active">T₁ 布居</button>
+          <button data-demo="t2">T₂ 相干</button>
+        </div>
+        <div class="relax-visual">
+          <div class="relax-ball"><canvas id="relax-ball" aria-label="弛豫演示布洛赫球"></canvas></div>
+          <div class="relax-matrix" id="relax-matrix"></div>
+        </div>
+        <div class="relax-state" id="relax-state"></div>
+      </div>
+    </div>
+    <div class="relax-controls">
+      <label class="rl-field">T₁
+        <input id="rl-t1" type="number" min="10" max="200" step="1" value="75" />
+        <span class="unit">μs</span>
+        <input id="rl-t1-range" type="range" min="10" max="200" step="1" value="75" />
+      </label>
+      <label class="rl-field">T₂
+        <input id="rl-t2" type="number" min="5" max="150" step="0.1" value="42.9" />
+        <span class="unit">μs</span>
+        <input id="rl-t2-range" type="range" min="5" max="150" step="0.1" value="42.9" />
+      </label>
+      <label class="rl-field" title="这段等待会作为一个弛豫模块加入电路">电路等待 τ
+        <input id="rl-tau" type="number" min="0" max="500" step="1" value="50" />
+        <span class="unit">μs</span>
+        <input id="rl-tau-range" type="range" min="0" max="500" step="1" value="50" />
+      </label>
+      <div class="rl-actions">
+        <button id="rl-play" class="ghost-btn">播放</button>
+        <button id="rl-add-t1" class="ghost-btn">加入 T₁</button>
+        <button id="rl-add-t2" class="ghost-btn">加入 T₂</button>
+      </div>
+    </div>
+    <div class="relax-report" id="relax-report"></div>
+  </section>
+
+  <section class="panel steps-panel">
+    <div class="panel-head">
+      <h2 id="steps-title">每一步的结果</h2>
+      <span class="hint">点击卡片，球会跳到该步</span>
+    </div>
+    <div class="steps" id="steps"></div>
+  </section>
+  </div>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="engine/qmath.js"></script>
+<script src="ui/bloch.js"></script>
+<script src="engine/qcircuit.js"></script>
+<script src="ui/circuit.js"></script>
+<script src="ui/platform-bridge.js"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+

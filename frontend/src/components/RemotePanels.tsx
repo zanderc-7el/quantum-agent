@@ -15,6 +15,7 @@ import { WorkingPointScope } from "./WorkflowCoverage";
 import { abortedNodePresentation } from "../lib/abortedNodePresentation";
 import { formatAxisTick } from "../lib/axisTicks";
 import { createNodeDetailSync, nodeDetailBoundary } from "../lib/nodeDetailSync";
+import type {BlueprintDetailSnapshot} from '../lib/blueprintLiveFeed';
 import type { NodeDetailSync } from "../lib/nodeDetailSync";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
@@ -139,7 +140,7 @@ function MeasurementResultPanel({ result, compact = false }: { result?: Measurem
   return <div className={`rp-result ${compact ? "compact" : ""}`}><SupplementalQuality receipt={result.supplementalQuality} /><div className="rp-result-meta"><span className={`rp-quality ${result.quality?.status ?? "unverified"}`}>{qualityLabels[result.quality?.status ?? "unverified"]}</span><span>{result.dataKind === "historical" ? "历史实测数据" : "真实采集记录"}</span>{result.methodLabel && <span className="rp-method-label">当前方法：{result.methodLabel}</span>}{result.acquiredAt && <time>{new Date(result.acquiredAt).toLocaleString("zh-CN")}</time>}</div>{!!result.quality?.reasons?.length && <ul className="rp-quality-reasons">{result.quality.reasons.map((reason, index) => <li key={index}>{qualityExplanation(reason)}</li>)}</ul>}{!!metrics.length && <div className="rp-real-metrics">{metrics.map(([name, value]) => <div key={name}><span>{qualityMetricLabel(name)}</span><strong>{typeof value === "number" ? Number(value.toPrecision(7)) : value}<small>{result.units?.[name] ?? ""}</small></strong></div>)}</div>}{!!images.length && <div className="rp-images">{images.map(image => <figure key={image.id}><a href={artifactUrl(image.id)} target="_blank" rel="noreferrer"><img src={artifactUrl(image.id)} loading="lazy" alt={image.name} onError={event => { event.currentTarget.classList.add("rp-image-failed"); }} /></a><figcaption><span>{image.name}</span><a href={artifactUrl(image.id)} download={image.name}><Download size={14} />原图</a></figcaption></figure>)}</div>}{result.series?.map((series, index) => <SeriesChart key={`${series.name}-${index}`} series={series} />)}{!images.length && !result.series?.length && <p className="rp-muted">暂无图像或曲线</p>}{!!others.length && <details className="rp-provenance"><summary>采集文件与诊断 <ChevronDown size={13} /></summary><div className="rp-artifact-links">{others.map(artifact => <a key={artifact.id} href={artifactUrl(artifact.id)} download={artifact.name}><FileText size={15} />{artifact.name}<Download size={13} /></a>)}</div></details>}<details className="rp-provenance"><summary>数据来源与方法 <ChevronDown size={13} /></summary><pre>{jsonText({ sourceRunId: result.sourceRunId, acquiredAt: result.acquiredAt, method: result.methodLabel, parameters: result.parameters, provenance: result.provenance, executionSummary: result.executionSummary, technicalDetails: result.technicalDetails, originalQuality: result.quality, metrics: result.metrics, units: result.units, artifacts: result.artifacts?.map(item => ({ id: item.id, name: item.name, sha256: item.sha256, sourcePath: item.sourcePath })) })}</pre></details></div>;
 }
 
-export function RealNodeInspector({ gateway, workflow, node, onAction, onParameterDirty, busy, hardware, catalog, onBusy, onCompareResult }: { gateway: RemoteGateway; workflow: Workflow; node: ExperimentNode; onAction: (action: RemoteAction, targetNodeId?: string) => Promise<void>; onParameterDirty: (value: boolean) => void; busy: boolean; hardware?: unknown; catalog?: Catalog; onBusy: (value: boolean) => void; onCompareResult?: (source: ResultComparisonSource) => void }) {
+export function RealNodeInspector({ gateway, workflow, node, onAction, onParameterDirty, busy, hardware, catalog, onBusy, onCompareResult,onDetail }: { gateway: RemoteGateway; workflow: Workflow; node: ExperimentNode; onAction: (action: RemoteAction, targetNodeId?: string) => Promise<void>; onParameterDirty: (value: boolean) => void; busy: boolean; hardware?: unknown; catalog?: Catalog; onBusy: (value: boolean) => void; onCompareResult?: (source: ResultComparisonSource) => void;onDetail?:(snapshot:BlueprintDetailSnapshot)=>void }) {
   const detailKey = JSON.stringify([workflow.id, node.id]);
   const detailBoundary = nodeDetailBoundary(workflow, node);
   const [detailSnapshot, setDetailSnapshot] = useState<{ key: string; value: NodeDetail }>();
@@ -147,12 +148,13 @@ export function RealNodeInspector({ gateway, workflow, node, onAction, onParamet
   const detail = detailSnapshot?.key === detailKey ? detailSnapshot.value : undefined;
   const error = errorSnapshot?.key === detailKey ? errorSnapshot.message : "";
   const detailSync = useRef<NodeDetailSync | undefined>(undefined);
+  const detailCallback=useRef(onDetail);detailCallback.current=onDetail;
   const [tab, setTab] = useState("parameters");
   const [target, setTarget] = useState("");
   useEffect(() => {
     setErrorSnapshot(undefined); setDetailSnapshot(undefined);
     const sync = createNodeDetailSync({ read: () => gateway.node(workflow.id, node.id),
-      onValue: value => { setDetailSnapshot({ key: detailKey, value }); setErrorSnapshot(undefined); },
+      onValue: value => { setDetailSnapshot({ key: detailKey, value }); setErrorSnapshot(undefined);detailCallback.current?.({workflowId:workflow.id,nodeId:node.id,value}); },
       onError: message => setErrorSnapshot({ key: detailKey, message }) });
     detailSync.current = sync;
     return () => { sync.dispose(); if (detailSync.current === sync) detailSync.current = undefined; };

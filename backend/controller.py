@@ -13,6 +13,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from .evidence_paths import evidence_path
 from .common import APIError, ROOT, checked_path, digest, dumps, file_hash, ident, now, number
 from .chat_acquisition_context import read_chat_snapshot, acquisition_context, bound_chat_observations
 from .curve_context import attach_curve_summary
@@ -76,7 +77,8 @@ def configured_adapter(root):
     local = root / 'config' / 'runtime.local.json'
     settings = json.loads(local.read_text(encoding='utf-8-sig')) if local.is_file() else {}
     selected = settings.get('adapter', DEFAULT_ADAPTER)
-    profiles = {'arclight-native-cy8': 'adapters/arclight_profile.json', 'f8-native-cy8': 'adapters/f8_profile.json',
+    profiles = {'arclight-native-cy8': 'adapters/arclight_profile.json', 'f8-native-cy8': 'adapters/f8_bundled_profile.json',
+                'arclight-native-cy8-site': 'config/arclight-site.local.json',
                 'science-v3': 'config/science-v3.local.json','science-v3-irb':'config/science-v3-irb.local.json',
                 'science-flux':'config/science-flux.local.json','science-shape-repeat5':'config/science-shape-repeat5.local.json'}
     if not isinstance(selected, str) or selected not in profiles:
@@ -89,8 +91,20 @@ def configured_adapter(root):
     profile = checked_path(root / profile_value, parent=root)
     if not profile.is_file():
         raise APIError('ADAPTER_PROFILE_MISSING', '执行器配置尚未准备完成：' + profile.name, 503)
+    if selected == 'arclight-native-cy8-site':
+        from adapters.arclight import ArcLightAdapter
+        from adapters.arclight_site_v3.profile import site_profile, SITE_SETTINGS
+        if profile != checked_path(root / SITE_SETTINGS, parent=root):
+            raise APIError('INVALID_ADAPTER_PROFILE', '异址机台配置请使用 ' + SITE_SETTINGS)
+        return ArcLightAdapter(root, site_profile(root))
     if selected == 'arclight-native-cy8':
         from adapters.arclight import ArcLightAdapter
+        frozen_path = root / 'adapters/arclight_profile_v3.json'
+        if profile != frozen_path and frozen_path.is_file():
+            candidate = json.loads(profile.read_text(encoding='utf-8-sig'))
+            if (candidate.get('id') == 'arclight-private-f8-q11-v3'
+                    and candidate != json.loads(frozen_path.read_text(encoding='utf-8-sig'))):
+                raise APIError('INVALID_ADAPTER_PROFILE', '本机 Python 或共享锁路径变更，请选择 arclight-native-cy8-site 配置')
         return ArcLightAdapter(root, profile)
     if selected=='science-flux':
         from adapters.science_flux_adapter import ScienceFluxAdapter
@@ -118,8 +132,8 @@ def configured_adapter(root):
             return ScienceIRBAdapter(root,value)
         if value.get('scienceIRBPolicy'):raise APIError('INVALID_ADAPTER_PROFILE','IRB 配置必须显式选择对应执行器')
         return ScienceV3Adapter(root, value)
-    from adapters.f8 import F8Adapter
-    return F8Adapter(root, profile)
+    from adapters.bundled_f8 import BundledF8Adapter
+    return BundledF8Adapter(root, profile)
 
 class Controller(ManualSteps):
     def __init__(self, root=ROOT, *, adapter=None, db_path=None, start_worker=True, brain_url='http://127.0.0.1:8766'):
@@ -148,7 +162,7 @@ class Controller(ManualSteps):
             raise APIError('ADAPTER_ID_REQUIRED', '物理执行器必须有稳定的配置编号')
         self.adapter_profile_hash = self._adapter_fingerprint()
         self._ownership_cache = None
-        self.experience = ExperienceLedger(parameter_bounds=self._bounds())
+        self.experience = ExperienceLedger(parameter_bounds=self._bounds(), root=self.root)
         with self.store.transaction() as rt:
             self.experience.ensure_schema(rt)
         self.history = self.catalog.history()
@@ -454,21 +468,31 @@ class Controller(ManualSteps):
 
     def _register_imports(self):
         with self.store.transaction() as rt:
+            registered = {}
             for record in self.records:
                 for artifact in record.get('result', {}).get('artifacts', []):
+                    self._artifact(rt, artifact, verify=False)
+                    registered[artifact['id']] = artifact['sha256']
+            # Some files (e.g. the original plot index) belong to the archive as
+            # a whole, without an individual measurement record.
+            for artifact in self.history.get('artifacts', []):
+                if registered.get(artifact['id']) != artifact['sha256']:
                     self._artifact(rt, artifact, verify=False)
 
     def _artifact(self, rt, artifact, verify=True):
         path_value = artifact.get('localPath') or artifact.get('sourcePath')
+        # An imported replay result may still carry its original laboratory filename.
+        # Reuse its registered content-addressed copy when only provenance was serialized.
+        if not artifact.get('localPath') and str(artifact.get('id', '')).startswith('history-'):
+            saved = rt.db.execute('SELECT path,sha256 FROM platform_artifacts WHERE id=?', (artifact['id'],)).fetchone()
+            if saved and saved['sha256'] == artifact.get('sha256'):
+                path_value = saved['path']
         if not path_value:
             registered = rt.db.execute('SELECT path,sha256 FROM platform_artifacts WHERE id=?', (artifact.get('id'),)).fetchone()
             if not registered or registered['sha256'] != artifact.get('sha256'):
                 raise APIError('MISSING_ARTIFACT', '产物未提供实际文件路径且尚未登记')
             path_value = registered['path']
-        path = checked_path(path_value)
-        permitted = path.is_relative_to(self.root.resolve()) or str(path).replace('\\', '/').lower().startswith('d:/总体-8号机测试/')
-        if not permitted:
-            raise APIError('ARTIFACT_OUTSIDE_SOURCE', '产物不属于平台或已登记实验档案', 403)
+        path = evidence_path(self.root, path_value)
         if not path.is_file():
             raise APIError('MISSING_ARTIFACT', f'产物不存在：{path.name}')
         expected = artifact.get('sha256')
@@ -1521,7 +1545,7 @@ class Controller(ManualSteps):
                 if not row or row['sha256'] != item.get('sha256'):
                     raise APIError('SUPPLEMENTAL_EVIDENCE_BINDING', '分析产物没有匹配的已登记 SHA256')
                 metadata = json.loads(row['payload'])
-                artifacts.append((metadata, checked_path(row['path'], parent=directory)))
+                artifacts.append((metadata, evidence_path(root, row['path'], parent=directory)))
 
         def registered(name, parent=None):
             matches = [(a, p) for a, p in artifacts if a.get('name') == name and (parent is None or p.parent == parent)]
@@ -2067,7 +2091,7 @@ class Controller(ManualSteps):
             row = rt.db.execute('SELECT * FROM platform_artifacts WHERE id=?', (artifact_id,)).fetchone()
         if not row:
             raise APIError('NOT_FOUND', '产物未登记', 404)
-        path = checked_path(row['path'])
+        path = evidence_path(self.root, row['path'])
         if not path.is_file() or file_hash(path) != row['sha256']:
             raise APIError('ARTIFACT_HASH_MISMATCH', '产物已丢失或内容变化', 409)
         return path, json.loads(row['payload'])
@@ -3625,7 +3649,7 @@ class Controller(ManualSteps):
                             registered_payload = json.loads(registered['payload'])
                             if not isinstance(registered_payload, dict) or registered_payload.get('kind') != artifact['kind']:
                                 raise ValueError('artifact_kind_mismatch')
-                            path = checked_path(artifact['sourcePath'], parent=op_root)
+                            path = evidence_path(root, artifact['sourcePath'], parent=op_root)
                             size = path.stat().st_size
                             if size > remaining_bytes or (artifact['kind'] != 'raw' and size > 2 * 1024**2):
                                 raise ValueError('archive_read_budget')

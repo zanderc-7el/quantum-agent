@@ -1,8 +1,13 @@
 # Python 3.12: python -m pip install --target .document_deps -r requirements-documents.txt
-# Python 3.13: D:/Python313/python.exe -m pip install --target .document_deps_py313 -r requirements-documents.txt
+# Python 3.13: py -3.13 -m pip install --target .document_deps_py313 -r requirements-documents-py313.lock.txt
+# With Python 3.13 also run: py -3.13 scripts/prepare_ocr_models.py
 pypdf==7.1.1
 openpyxl==3.1.5
 PyMuPDF==1.26.6
 rapidocr-onnxruntime==1.4.4; python_version < "3.13"
 rapidocr==3.10.0; python_version >= "3.13"
 onnxruntime==1.20.1
+python-pptx==1.0.2
+lxml==6.0.2
+XlsxWriter==3.2.9
+typing_extensions==4.15.0

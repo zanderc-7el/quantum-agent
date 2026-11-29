@@ -1,0 +1,32 @@
+.chip-body{height:auto;overflow:auto;font-size:15px}
+.bench-links{display:flex;flex-wrap:wrap;gap:5px}
+#projection-text,#point-text{font-weight:normal}
+.controls .legacy-guide p{font-size:12px;color:#acc0d4}
+.controls .legacy-guide h3{font-size:13px}
+.bench-head,.chip-main{max-width:1390px;margin:auto;padding:15px clamp(14px,3vw,44px)}
+.bench-head{display:flex;gap:14px;align-items:center;border-bottom:1px solid var(--line)}
+.bench-head b{font-size:20px}.bench-head span,.physics-card p,.settings p,.transport p{color:#a4b8cf}
+.bench-head a{margin-left:auto}.bench-head a,.chip-link{color:var(--cyan);text-decoration:none}
+.chip-link{display:inline-block;padding:5px 10px;background:#163238;border:1px solid #2e5558;border-radius:6px}
+#scene-nav{display:flex;gap:12px 24px;flex-wrap:wrap;margin:0 0 17px}
+#scene-nav div{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#scene-nav small{font-size:13px;color:#9aaec7;margin-right:4px}
+.chip-body button,.chip-body select{color:#dae7f4;background:#121f32;border:1px solid #2a4059;border-radius:6px;padding:6px 10px;cursor:pointer;font:inherit;font-size:14px}
+.chip-body button[aria-pressed=true]{color:#7df3df;border-color:#34716f;background:#123938}
+.chip-grid{display:grid;grid-template-columns:minmax(235px,.46fr) minmax(0,1fr);gap:15px}
+.chip-side,.chip-work{display:flex;flex-direction:column;gap:13px}.chip-body .panel,.physics-card{padding:15px 18px}
+.chip-body h2,.physics-card h3{margin:0 0 9px;font-size:17px}.settings label{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;margin:13px 0}
+.settings input{width:100%}.chip-body input{accent-color:var(--cyan)}.settings output,.scene-title output{color:var(--cyan);font-family:var(--mono)}
+.physics-card img{display:block;width:100%;max-height:155px}.physics-card p,.settings p,.transport p{font-size:14px;line-height:1.62;margin:8px 0}
+.chip-equation{background:#122b36;color:#97f0e4;padding:10px;border-left:2px solid var(--cyan);line-height:1.6;font:16px/1.6 Cambria,"Microsoft YaHei",serif}
+.scene-title{display:flex;align-items:center;justify-content:space-between;gap:8px}.scene-title h2{margin:0}.scene-title span,#curve-legend{color:#abc1d8;font-size:13px}
+.spheres{display:flex;justify-content:space-around}.spheres figure{flex:1;min-width:0;margin:0;text-align:center}.spheres canvas{width:100%;height:clamp(180px,25vh,288px);display:block;cursor:grab;touch-action:none}
+figcaption,#entangle{color:#a8bdd3;font:13px/1.5 var(--mono);margin:0 0 8px}
+#amplitudes{display:flex;gap:8px;flex-wrap:wrap}#amplitudes span{flex:1;min-width:96px;padding:6px 9px;background:#101f32;border-radius:5px;font:13px/1.5 var(--mono)}#amplitudes small{display:block;color:#a8bdd3}
+#entangle{margin:8px 0 0}#curve{width:100%;height:auto;max-height:200px;cursor:crosshair;display:block}#curve-legend{display:flex;gap:14px;flex-wrap:wrap}
+#sequence{display:flex;margin:14px 0 8px;position:relative;background:#132033;min-height:34px}#sequence span{display:grid;place-items:center;overflow:hidden;color:#bdf8ea;background:#1a4847;border-right:1px solid #080e19;white-space:nowrap;font-size:13px}
+#sequence span:last-of-type{background:#37304f;color:#ddceff}#sequence i{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff}
+.playback{display:flex;align-items:center;gap:8px}.playback input{flex:1;min-width:35px}.legacy-guide{margin-top:12px}.legacy-guide summary{cursor:pointer;color:var(--cyan)}.legacy-guide .physics-card{padding:8px 0}
+@media(max-width:800px){.chip-grid{grid-template-columns:1fr}.chip-side{display:grid;grid-template-columns:1fr 1fr}.bench-head span{display:none}}
+@media(max-width:580px){.chip-side{display:flex}.chip-body .panel{padding:12px}.spheres canvas{height:168px}.chip-grid{gap:10px}}
+

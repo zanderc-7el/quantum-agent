@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const {chromium}=require(process.env.QCAL_PLAYWRIGHT_ROOT||'C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1112-611-0_26.1112.611.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules/playwright');
+const {chromium}=require(process.env.QCAL_PLAYWRIGHT_ROOT||'playwright-core');
 const dir=path.resolve(__dirname,'../qa-artifacts/r10-test-only'),server=JSON.parse(fs.readFileSync(path.join(dir,'server.json'),'utf8'));
 const base=new URL(server.url).origin,result={mode:'TEST_ONLY synthetic input; current candidate dist and actual read-only report backend; no instrument/controller execution',tests:[],pageErrors:[],externalRequests:[]};
 let browser,page;

@@ -1,0 +1,9 @@
+{
+  "instrumentEndpoint": "10.100.16.105:7110",
+  "python": "C:/QCal/arc-venv/Scripts/python.exe",
+  "hardwareLocks": [
+    "C:/QCal/shared-locks/arclight_chassis_10_100_16_105.lock",
+    "C:/QCal/shared-locks/ADC_Agent.lock"
+  ],
+  "sharedLocksConfirmed": false
+}

@@ -21,7 +21,14 @@ function Assert-ApiAgentPort($Health, [int]$Expected) {
     if (-not $numeric -or $actual -ne $Expected) { throw "API agentPort does not match configured port $Expected; no service was stopped or reused." }
 }
 $agentPort = Get-ConfiguredAgentPort $projectRoot
-$pythonPath = 'D:\Python313\python.exe'
+$pythonPath = $env:QCAL_API_PYTHON
+if (-not $pythonPath) {
+    if (Test-Path -LiteralPath 'D:\Python313\python.exe' -PathType Leaf) {
+        $pythonPath = 'D:\Python313\python.exe'
+    } else {
+        $pythonPath = (Get-Command python.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+    }
+}
 $nodePath = (Get-Command node.exe).Source
 $logRoot = Join-Path $projectRoot 'logs'
 New-Item -ItemType Directory -Path $logRoot -Force | Out-Null

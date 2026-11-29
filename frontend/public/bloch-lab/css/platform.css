@@ -1,0 +1,14 @@
+[hidden] { display: none !important; }
+:root { color-scheme:dark; font-family:"Segoe UI","Microsoft YaHei",sans-serif; }
+.embedded-lab .lab-head,.embedded-lab .cq-head .back,.embedded-lab .cq-head .brand {display:none}
+.embedded-lab .cq-head {min-height:34px;padding:3px 16px;justify-content:flex-end}
+.embedded-lab .lab-shell {max-width:none;padding:14px;gap:16px}
+.embedded-lab .lab-title h1 {font-size:23px}
+#platform-record {margin:12px 14px;border:1px solid #3f646b;border-radius:10px;background:#10252e;color:#e5f2f4;padding:12px 18px}
+#platform-record h2 {font-size:16px;margin:0 0 5px}
+#platform-record p,#platform-record label,#platform-record details {font-size:13px;margin:5px 0}
+#platform-record svg {display:block;width:100%;height:150px}
+#platform-record select {background:#152c3b;color:#e7f2f7;border:1px solid #516877;border-radius:5px;padding:3px 8px}
+.lab-head a {color:#69e5ce;margin-left:auto}
+.format-example {display:inline-block;margin:5px 0;color:#81d9ce;font-size:12px}
+@media (max-width:740px){.embedded-lab .lab-shell{padding:8px}.lab-title h1{font-size:19px}}

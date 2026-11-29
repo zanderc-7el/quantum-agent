@@ -7,7 +7,7 @@ from pathlib import Path
 POLICY = 'native_offline_segmented_gaussian_cos_drag_v1'
 NATIVE = 'adapters/arclight_configurable_runtime'
 FROZEN = {'adapters/arclight_runtime/source_manifest.json': '1531ee2cd78774e6c6a5e089be54c3f35a98d8c0fdf03aa0547169106527a322',
-          NATIVE+'/source_manifest.json': '47140c511810a155add2c6bb93615fdc122efdc3e4226d228ab1d5a6a47b4f7f'}
+          NATIVE+'/source_manifest.json': '62a0870c30edec3432613f645c4de7e063e1132ba510b71f7a71fd431ed83f2a'}
 MAX_SAMPLES = 650000
 TIMEOUT = 25
 

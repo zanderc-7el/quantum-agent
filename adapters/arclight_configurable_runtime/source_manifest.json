@@ -97,7 +97,7 @@
   },
   {
     "path": "adapters/arclight_configurable_runtime/upstream_manifest.json",
-    "sha256": "b10e4cc7b2d62e47c27429ae8ab26f51fafa0871750a02a1ea0b8bad7f6471af"
+    "sha256": "0f34f851a762216dfc82530c46b217dcc2fc85690ae99c4a1e3854676c383ccf"
   },
   {
     "path": "adapters/arclight_configurable_runtime/validated_short_half_compat.py",
@@ -169,7 +169,7 @@
   },
   {
     "path": "adapters/arclight_configurable_runtime/work/server/core/exp_utliz.py",
-    "sha256": "68df19eaa8b059635ad74cbd0e7970643cdbac83f3a238e2581961f41b81933e"
+    "sha256": "394eaa26afe556acdd015ea06cd45e0628879d8a91ed1142092a176f7327b6ed"
   },
   {
     "path": "adapters/arclight_configurable_runtime/work/server/core/experiment/__init__.py",
@@ -426,5 +426,9 @@
   {
     "path": "adapters/arclight_runtime/native_allxy_spec.py",
     "sha256": "3a04ac4f53ce6175cbbbc178548d0bd01507f71d9de3233de811b49513e1f3ca"
+  },
+  {
+    "path": "adapters/progress_delivery.py",
+    "sha256": "0e7fbef4c6651d41c3c7dc70a3b4bb7580aa4b974da23c899b3c9c40d3411c1b"
   }
 ]

@@ -1,9 +1,11 @@
 {
   "frontend": {
+    "bundledArchive": "vendor/source-archives/frontend-v1.3.1.zip",
     "source": "C:\\Users\\o\\Downloads\\超导量子自进化测控平台_前端源码_v1.3.1_20261117.zip",
     "sha256": "66b45c2d3986fdacdca76bb500b6d2f4d667bc7ce3c9cb9ecc7d06157501e3f5"
   },
   "experience": {
+    "bundledDirectory": "vendor/experience",
     "source": "C:\\Users\\o\\Downloads\\量子测控智能体工程包_原流程15步版_20261024\\量子测控智能体工程包_原流程15步版_20261024",
     "files": {
       "MANIFEST.json": "4c2d02d202bde748fb006bd79d05f4a8a81995ce41f05a345df27bd94e4eb42c",

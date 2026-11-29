@@ -5,7 +5,7 @@ import json
 import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = Path('C:/Users/o/Downloads/量子测控智能体工程包_原流程15步版_20261024/量子测控智能体工程包_原流程15步版_20261024')
+SOURCE = ROOT / 'vendor' / 'experience'
 
 
 def build():
@@ -16,7 +16,7 @@ def build():
         source = SOURCE / name
         dest = target / 'sources' / source.name
         shutil.copyfile(source, dest)
-        refs[source.stem] = {'sourcePath': str(source), 'localPath': str(dest.relative_to(ROOT)), 'sha256': hashlib.sha256(source.read_bytes()).hexdigest()}
+        refs[source.stem] = {'sourcePath': str(source.relative_to(ROOT)), 'localPath': str(dest.relative_to(ROOT)), 'sha256': hashlib.sha256(source.read_bytes()).hexdigest()}
     definitions = [
         ('capture_limit', ['s01_readout_frequency','s02_qubit_frequency','s03_rabi_amplitude','s04_readout_fidelity','s05_readout_optimization','s06_t1','s07_t2','s08_single_qubit_rb'],
          '按本机有效采集段数分批', '本机 CY 硬 IQ 请求 shots > 2000，或尾段为复零', 'reject_and_split_capture', '每次 capture ≤ 2000，独立重复并检查逐段有效性；不把上限泛化到其他设备', 'field_case_20261117_q11', {'field':'shots','operator':'gt','value':2000}),
