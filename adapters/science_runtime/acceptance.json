@@ -1,0 +1,82 @@
+{
+  "batch": "native-offline-v1",
+  "dataKind": "compiled",
+  "hardwareConnected": false,
+  "liveCalibrationComplete": false,
+  "tests": {
+    "newPassed": 16,
+    "legacyPassed": 26,
+    "totalPassed": 42
+  },
+  "sources": {
+    "adapters/arclight_runtime/source_manifest.json": {
+      "sha256": "1531ee2cd78774e6c6a5e089be54c3f35a98d8c0fdf03aa0547169106527a322",
+      "fileCount": 99
+    },
+    "adapters/arclight_configurable_runtime/source_manifest.json": {
+      "sha256": "cd7bbd9192aca7f578c6e05afd90b8f8aa7734e1b0ed4bf6306488ce68ceb06e",
+      "fileCount": 107
+    },
+    "adapters/science_runtime/source_manifest.json": {
+      "sha256": "25783036348a095968a3c8ef585a8401c35012243cc6492048d627bfb1cf9a0c",
+      "fileCount": 6
+    }
+  },
+  "records": [
+    {
+      "kind": "drag",
+      "folder": "D:\\豆包\\量子\\quantum-control-platform\\reports\\upgrade-1125\\candidate\\data\\science_compiles\\native-acceptance-drag-9b933eb490264ffb88a5fdbdcad6e71f",
+      "sourceHash": "1f6f885eb4b2626905f8ee148170de23a909bbed09da36f7ea0e21601097d199",
+      "requestHash": "5eceace5c8b3f876c53d5173a8cc61e485c6083259096f5494059a790f445345",
+      "resultSha256": "8ef3e42b046ad274c9b301e0c0922045874a0b2a50d12d1603a63690f4e30bd2",
+      "artifacts": [
+        {
+          "kind": "compiled_arrays",
+          "name": "waveforms.npz",
+          "sha256": "103a460e254ebf9941459fc49b7cca15c3284304fe8a2461ef51a55d0a651cbe"
+        },
+        {
+          "kind": "compiled_config",
+          "name": "native_config.json",
+          "sha256": "eb8bd63bea1f676e5942df3ed672bbcc44f0d787ef1711ec440048259855cb23"
+        },
+        {
+          "kind": "compiled_request",
+          "name": "request.json",
+          "sha256": "58520b3795a10b658284c6b65c3552f1133d77497259d2fb68047da495218784"
+        }
+      ],
+      "segmentFrequenciesHz": [
+        4860000000.0
+      ]
+    },
+    {
+      "kind": "shelve",
+      "folder": "D:\\豆包\\量子\\quantum-control-platform\\reports\\upgrade-1125\\candidate\\data\\science_compiles\\native-acceptance-shelve-bd3769c12ef14a8e9dbda190d068dc01",
+      "sourceHash": "1f6f885eb4b2626905f8ee148170de23a909bbed09da36f7ea0e21601097d199",
+      "requestHash": "ab41ecff43bec430a06e7d385ca958de728a6a04c2c939e2294b49d0f380715b",
+      "resultSha256": "ca00c4e5a2bf8192b9f3fc1def46c186ec0ed1a721039ca52f32f939bcc87e6b",
+      "artifacts": [
+        {
+          "kind": "compiled_arrays",
+          "name": "waveforms.npz",
+          "sha256": "a13fdccb0743888e0b3e75a32a5f5e8392d1ea8ce27dfb7611bf80cf6ea78890"
+        },
+        {
+          "kind": "compiled_config",
+          "name": "native_config.json",
+          "sha256": "eb8bd63bea1f676e5942df3ed672bbcc44f0d787ef1711ec440048259855cb23"
+        },
+        {
+          "kind": "compiled_request",
+          "name": "request.json",
+          "sha256": "bf0bf946dc40d7ff9c429b51951050949111f82eccaf4f11e6250556178afb5a"
+        }
+      ],
+      "segmentFrequenciesHz": [
+        4860000000.0,
+        4660000000.0
+      ]
+    }
+  ]
+}

@@ -1,9 +1,17 @@
-interface ScrollViewport { scrollTop: number; scrollHeight: number; clientHeight: number }
-export interface AgentScrollContext { session: string; ready: boolean; active: boolean }
+interface ScrollViewport {
+  scrollTop: number;
+  scrollHeight: number;
+  clientHeight: number;
+}
+export interface AgentScrollContext {
+  session: string;
+  ready: boolean;
+  active: boolean;
+}
 
 /** Track the reader's intent before content changes, never infer it from the new height. */
 export function createAgentMessageScroll(viewport: () => ScrollViewport | null) {
-  let session = '';
+  let session = "";
   let active = false;
   let ready = false;
   let initialized = false;
@@ -16,7 +24,9 @@ export function createAgentMessageScroll(viewport: () => ScrollViewport | null) 
     if (element && active && ready) element.scrollTop = readingTop = bottom(element);
   };
   return {
-    get showLatest() { return !following; },
+    get showLatest() {
+      return !following;
+    },
     followLatest,
     onScroll() {
       const element = viewport();
@@ -46,6 +56,12 @@ export function shouldSendAgentMessage(
   event: { key: string; shiftKey: boolean; repeat?: boolean; isComposing?: boolean; keyCode?: number },
   composing = false,
 ) {
-  return event.key === 'Enter' && !event.shiftKey && !event.repeat
-    && !event.isComposing && !composing && event.keyCode !== 229;
+  return (
+    event.key === "Enter" &&
+    !event.shiftKey &&
+    !event.repeat &&
+    !event.isComposing &&
+    !composing &&
+    event.keyCode !== 229
+  );
 }

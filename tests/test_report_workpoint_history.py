@@ -40,7 +40,6 @@ def fixture():
 
 
 class WorkpointHistoryTests(unittest.TestCase):
-    @unittest.skipUnless((Path(__file__).parent/'fixtures/report-rabi-workpoint.json').is_file(), 'Private report fixture is not included in the source export')
     def test_recorded_failed_rabi_and_old_readout_context_remain_distinct(self):
         report=json.loads((Path(__file__).parent/'fixtures/report-rabi-workpoint.json').read_text('utf-8'))
         before=deepcopy(report);model=reader_model(report)

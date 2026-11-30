@@ -18,7 +18,7 @@ ARCHIVE = ROOT / 'knowledge/working_points/q11_20261118'
 FIXTURES = ROOT / 'tests/fixtures/archived_analysis'
 
 
-@unittest.skipIf(np is None or not ARCHIVE.is_dir() or not FIXTURES.is_dir(), 'Requires NumPy/SciPy and local archived-analysis fixtures')
+@unittest.skipIf(np is None, 'Requires analysis interpreter with NumPy/SciPy')
 class ArcLightAnalysis(unittest.TestCase):
     def test_full_readout_analysis_uses_archived_copy_and_produces_heldout_plot(self):
         archive=FIXTURES/'arclight-readout'

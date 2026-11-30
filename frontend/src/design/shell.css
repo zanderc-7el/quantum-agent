@@ -1,0 +1,764 @@
+/*
+ * Shell and shared controls. Loaded after the legacy stylesheets so equal-specificity rules here win.
+ * Rules: no gradients, no glow. Actions are ink. Colour means state. Numbers are tabular mono.
+ */
+:root {
+  font-size: var(--fs-3);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+body {
+  background: var(--canvas);
+  color: var(--ink);
+}
+:is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--r-1);
+}
+button:not(:disabled):hover {
+  filter: none;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+:is(code, pre, kbd, .num) {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sidebar */
+.sidebar {
+  width: 216px;
+  padding: 16px 12px 0;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+.main-shell {
+  margin-left: 216px;
+  width: calc(100% - 216px);
+}
+.brand {
+  gap: 10px;
+  padding: 4px 6px;
+  margin-bottom: 14px;
+  border-radius: var(--r-2);
+}
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: var(--ink);
+  color: var(--ink-inverse);
+  box-shadow: none;
+}
+.brand-mark svg {
+  width: 18px;
+  height: 18px;
+}
+.brand strong {
+  font-size: var(--fs-3);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.lab-select {
+  padding: 7px 8px;
+  margin-bottom: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+}
+.lab-select strong {
+  font-size: var(--fs-2);
+}
+.lab-green,
+.rp-live.live i,
+.live-label i,
+.app-footer i {
+  box-shadow: none;
+}
+.nav-label {
+  padding: 0 8px;
+  margin: 0 0 6px;
+  font-size: var(--fs-1);
+  letter-spacing: 0;
+  color: var(--ink-3);
+}
+.main-nav {
+  gap: 1px;
+}
+.main-nav > button {
+  height: 34px;
+  padding: 0 8px;
+  gap: 10px;
+  border: 0;
+  border-radius: var(--r-2);
+  color: var(--ink-2);
+}
+.main-nav > button svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+}
+.main-nav strong {
+  font-size: var(--fs-3);
+  font-weight: 400;
+}
+.main-nav > button:hover {
+  background: var(--surface-raised);
+}
+.main-nav > button.active {
+  background: var(--surface-sunken);
+  border: 0;
+  color: var(--ink);
+}
+.main-nav > button.active strong {
+  font-weight: 600;
+}
+.main-nav > button.active svg {
+  color: var(--ink);
+}
+.main-nav > button.active:before {
+  left: -12px;
+  width: 3px;
+  height: 18px;
+  background: var(--ink);
+  border-radius: 0 2px 2px 0;
+}
+.sidebar-divider {
+  margin: 16px 8px 14px;
+}
+.recent-list {
+  gap: 1px;
+}
+.recent-list button {
+  height: 30px;
+  padding: 0 8px;
+  color: var(--ink-2);
+}
+.recent-list button:hover,
+.recent-list button.chosen {
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+.sandbox-card {
+  margin: 16px 0 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: none;
+  color: var(--ink-2);
+}
+.sandbox-card > svg {
+  display: none;
+}
+.sandbox-card strong {
+  display: block;
+  color: var(--ink);
+}
+.sandbox-card p {
+  margin: 2px 0 6px;
+  line-height: 1.5;
+  font-family: var(--font-mono);
+}
+.sandbox-card button {
+  margin-top: 4px;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rp-membership-entry {
+  margin: 0 0 4px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: none;
+}
+.rp-membership-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-2);
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.rp-membership-entry em {
+  color: var(--warn);
+}
+.settings-link {
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--r-2);
+  color: var(--ink-2);
+}
+.settings-link:hover {
+  background: var(--surface-raised);
+}
+.profile {
+  margin-top: 8px;
+  padding: 12px 6px;
+}
+.avatar {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-raised);
+  color: var(--ink-2);
+  font-size: var(--fs-1);
+}
+
+/* Top bar and footer */
+.global-bar {
+  height: 48px;
+  padding: 0 24px;
+  background: var(--surface);
+}
+.breadcrumb {
+  gap: 8px;
+}
+.bar-actions {
+  gap: 10px;
+}
+.rp-live {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink-2);
+}
+.rp-live.live {
+  color: var(--ink-2);
+}
+.icon-button {
+  height: 30px;
+  min-width: 30px;
+}
+.icon-button:hover {
+  background: var(--surface-raised);
+}
+.app-footer {
+  height: 32px;
+  min-height: 32px;
+  padding: 0 24px;
+}
+.app-footer b {
+  font: 400 var(--fs-1) var(--font-mono);
+}
+
+/* Buttons */
+:is(.primary, .secondary, .danger, .danger-outline) {
+  height: 32px;
+  padding: 0 12px;
+  gap: 6px;
+  border-radius: var(--r-2);
+  font-size: var(--fs-3);
+  font-weight: 500;
+  box-shadow: none;
+}
+.primary {
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  color: var(--ink-inverse);
+}
+.primary:not(:disabled):hover {
+  background: var(--ink-2);
+  border-color: var(--ink-2);
+}
+.secondary {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+}
+.secondary:not(:disabled):hover {
+  background: var(--surface-raised);
+}
+.danger {
+  background: var(--danger-fill);
+  border: 1px solid var(--danger-fill);
+  color: var(--on-fill);
+}
+.rp-link-button {
+  color: var(--ink);
+}
+
+/* Status and provenance marks: a dot and a word, no pill */
+.status {
+  padding: 0;
+  gap: 6px;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font-size: var(--fs-2);
+  white-space: nowrap;
+}
+.status i {
+  width: 7px;
+  height: 7px;
+  background: var(--ink-3);
+}
+.status-running {
+  color: var(--teal);
+}
+.status-running i {
+  background: var(--teal);
+}
+.status-completed {
+  color: var(--ok);
+}
+.status-completed i {
+  background: var(--ok);
+}
+:is(.status-attention, .status-paused, .status-queued) {
+  color: var(--warn);
+}
+:is(.status-attention, .status-paused, .status-queued) i {
+  background: var(--warn);
+}
+:is(.status-failed, .status-aborted) {
+  color: var(--danger);
+}
+:is(.status-failed, .status-aborted) i {
+  background: var(--danger);
+}
+.rp-mode,
+.rp-mode.real {
+  padding: 1px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--ink-2);
+  font-size: var(--fs-1);
+  white-space: nowrap;
+}
+.rp-mode.real {
+  border-color: var(--teal-line);
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+
+/* Task list page */
+.rp-dashboard,
+.rp-chat-page {
+  padding: 20px 24px 32px;
+}
+.wc-task-tabs {
+  gap: 0;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.wc-task-tabs > button {
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--ink-3);
+  font-weight: 500;
+}
+.wc-task-tabs > button[aria-selected="true"] {
+  border-bottom-color: var(--ink);
+  background: none;
+  color: var(--ink);
+}
+.wc-task-tabs > button:not(:disabled):hover {
+  background: none;
+  color: var(--ink);
+}
+.page-heading {
+  margin-bottom: 16px;
+}
+.page-heading h1,
+.rp-dashboard .page-heading h1 {
+  margin: 0;
+  font-size: var(--fs-6);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.rp-overview {
+  gap: 0;
+  margin: 0 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--surface);
+}
+.rp-stat {
+  padding: 12px 16px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+.rp-stat:first-child {
+  border-left: 0;
+}
+.rp-stat > span {
+  font-size: var(--fs-2);
+}
+.rp-stat > span svg {
+  display: none;
+}
+.rp-stat strong {
+  margin: 4px 0 0;
+  font: 500 var(--fs-6) / 1.2 var(--font-mono);
+  letter-spacing: 0;
+}
+.rp-stat.is-zero strong {
+  color: var(--ink-3);
+}
+.rp-workflow-list,
+.rp-selected-result,
+.rp-stage-summary {
+  border-radius: var(--r-3);
+}
+.rp-section-heading {
+  padding: 10px 16px;
+}
+.rp-search {
+  background: var(--surface);
+  border-color: var(--line-strong);
+}
+.rp-search:focus-within {
+  border-color: var(--info);
+}
+.rp-search input {
+  padding: 6px 0;
+  width: 220px;
+}
+.rp-search input:focus-visible {
+  box-shadow: none;
+}
+.rp-table {
+  font-variant-numeric: tabular-nums;
+}
+.rp-table th {
+  padding: 8px 16px;
+  background: none;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-1);
+  font-weight: 500;
+}
+.rp-table td {
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+}
+.rp-table tbody tr:first-child td {
+  border-top: 0;
+}
+.rp-table tr:hover td {
+  background: var(--surface-raised);
+}
+.rp-task-link {
+  color: var(--ink);
+}
+.rp-task-link:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rp-table td > small {
+  margin-top: 2px;
+  font-family: var(--font-mono);
+}
+.rp-progress {
+  height: 4px;
+  margin-top: 5px;
+  border-radius: 2px;
+  background: var(--surface-sunken);
+}
+.rp-progress i {
+  background: var(--ink-3);
+}
+.rp-empty {
+  min-height: 200px;
+}
+.rp-empty > svg {
+  display: none;
+}
+.rp-empty h3 {
+  font-size: var(--fs-4);
+  font-weight: 600;
+}
+.rp-error {
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.main-shell > .rp-error {
+  margin: 12px 24px 0;
+}
+
+/* Dialogs */
+.rp-modal-backdrop {
+  background: var(--overlay);
+  backdrop-filter: none;
+}
+.rp-modal {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-3);
+  box-shadow: var(--shadow-2);
+}
+.rp-modal h2 {
+  font-size: var(--fs-6);
+  font-weight: 600;
+}
+.rp-eyebrow {
+  display: none;
+}
+
+/* Flow canvas: flat nodes, no glow */
+.fc-node,
+.fc-node:hover,
+.fc-node--success,
+.fc-node--running,
+.fc-node--attention,
+.fc-node--pending,
+.fc-node--selected,
+.rp-flow-node {
+  background: var(--surface);
+  box-shadow: none;
+}
+.fc-node--selected {
+  border: 1.5px solid var(--info);
+  box-shadow: 0 0 0 2px var(--info-soft);
+}
+.fc-node--selected:hover {
+  box-shadow: 0 0 0 2px var(--info-soft);
+}
+.rp-flow-node.running {
+  border-color: var(--teal-line);
+  box-shadow: none;
+}
+.rp-flow-node.selected {
+  outline: 2px solid var(--info);
+  outline-offset: 2px;
+}
+.fc-viewport {
+  background-image: none;
+  background-color: var(--canvas);
+}
+
+/* Blueprint header: flat */
+.blueprint-header {
+  background: var(--surface);
+}
+
+/* Node inspector panel: sticky on wide, stacked on narrow */
+.blueprint-body > .ni-inspector {
+  background: var(--surface);
+}
+
+/* Floating orb */
+.workflow-discussion-orb .brand-mark {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-1);
+}
+.workflow-discussion-orb:hover .brand-mark {
+  box-shadow: var(--shadow-1);
+}
+
+/* Task list: the four counts double as status filters */
+button.rp-stat {
+  display: block;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  position: relative;
+}
+button.rp-stat:hover {
+  background: var(--surface-raised);
+}
+button.rp-stat:first-child {
+  border-radius: var(--r-3) 0 0 var(--r-3);
+}
+button.rp-stat:last-child {
+  border-radius: 0 var(--r-3) var(--r-3) 0;
+}
+button.rp-stat[aria-pressed="true"] {
+  background: var(--surface-raised);
+}
+button.rp-stat[aria-pressed="true"]:after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: -1px;
+  height: 2px;
+  background: var(--ink);
+}
+button.rp-stat[aria-pressed="true"] > span {
+  color: var(--ink);
+}
+button.rp-stat:focus-visible {
+  z-index: 1;
+}
+.rp-row {
+  cursor: pointer;
+}
+.rp-row .icon-button {
+  color: var(--ink-3);
+}
+.rp-row:hover .icon-button {
+  color: var(--ink);
+}
+.rp-search kbd {
+  flex-shrink: 0;
+  min-width: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-1);
+  font: 500 var(--fs-1) / 16px var(--font-mono);
+  color: var(--ink-3);
+  text-align: center;
+}
+.rp-search:focus-within kbd {
+  visibility: hidden;
+}
+.rp-modal:focus,
+.rp-modal:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-2);
+  border-radius: var(--r-3);
+}
+
+/* Blueprint page: the inspector follows its grid column, and panels get a page gutter */
+.remote-app .blueprint-body > .ni-inspector {
+  width: auto;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+}
+.remote-app .blueprint-page > :not(.blueprint-header) {
+  margin-left: 24px;
+  margin-right: 24px;
+}
+.remote-app .blueprint-page {
+  padding-bottom: 24px;
+}
+.remote-app .blueprint-main {
+  border-right: 0;
+}
+@media (max-width: 700px) {
+  .remote-app .blueprint-page > :not(.blueprint-header) {
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+}
+
+/* Narrow windows: the sidebar collapses to an icon rail, then to a top strip */
+@media (max-width: 1080px) {
+  .sidebar {
+    width: 74px;
+    padding: 16px 10px 0;
+  }
+  .main-shell {
+    margin-left: 74px;
+    width: calc(100% - 74px);
+  }
+  .brand {
+    padding: 0;
+    justify-content: center;
+    margin-bottom: 18px;
+  }
+  .main-nav > button {
+    justify-content: center;
+    padding: 0;
+  }
+  .main-nav > button.active:before {
+    left: -10px;
+  }
+  .settings-link {
+    justify-content: center;
+    padding: 0;
+  }
+  .profile {
+    justify-content: center;
+    padding: 12px 0;
+  }
+  .global-bar {
+    padding: 0 16px;
+  }
+}
+@media (max-width: 700px) {
+  .sidebar {
+    width: auto;
+    padding: 8px 12px;
+    border-right: 0;
+  }
+  .main-shell {
+    margin-left: 0;
+    width: 100%;
+  }
+  .brand {
+    margin: 0;
+  }
+  .main-nav > button {
+    flex: 1;
+    height: auto;
+    padding: 6px 4px;
+  }
+  .main-nav strong {
+    font-size: var(--fs-1);
+  }
+  .global-bar {
+    padding: 0 12px;
+  }
+  .bar-actions {
+    gap: 6px;
+  }
+}
+
+/* Recent workflows: long names truncate inside the sidebar instead of pushing the status dot out */
+.recent-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+.recent-list button {
+  min-width: 0;
+}
+.rp-search input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Two-column counts on narrow windows: dividers and corners follow the 2 x 2 grid */
+@media (max-width: 800px) {
+  .rp-stat:nth-child(odd) {
+    border-left: 0;
+  }
+  .rp-stat:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+  button.rp-stat:first-child {
+    border-radius: var(--r-3) 0 0 0;
+  }
+  button.rp-stat:nth-child(2) {
+    border-radius: 0 var(--r-3) 0 0;
+  }
+  button.rp-stat:nth-child(3) {
+    border-radius: 0 0 0 var(--r-3);
+  }
+  button.rp-stat:last-child {
+    border-radius: 0 0 var(--r-3) 0;
+  }
+  /* The task table scrolls sideways rather than wrapping names one character per line */
+  .rp-table {
+    min-width: 640px;
+  }
+}
+
+/* Top strip: labels stay on one line and the strip scrolls sideways */
+@media (max-width: 700px) {
+  .main-nav {
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .main-nav > button {
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    white-space: nowrap;
+  }
+}

@@ -19,12 +19,7 @@ import {
   Square,
   TriangleAlert,
 } from "lucide-react";
-import type {
-  ExperimentNode,
-  Policy,
-  Workflow,
-  WorkflowAction,
-} from "../types";
+import type { ExperimentNode, Policy, Workflow, WorkflowAction } from "../types";
 import { decaySamples, nodeMeasurements } from "../lib/measurements";
 
 import "./node-inspector.css";
@@ -39,13 +34,7 @@ interface NodeInspectorProps {
   canEditPolicy?: boolean;
   onOpenParameters: () => void;
 }
-type InspectorTab =
-  | "goal"
-  | "inputs"
-  | "observations"
-  | "fit"
-  | "decision"
-  | "evidence";
+type InspectorTab = "goal" | "inputs" | "observations" | "fit" | "decision" | "evidence";
 const tabs: { key: InspectorTab; label: string }[] = [
   { key: "goal", label: "目标" },
   { key: "inputs", label: "参数" },
@@ -80,11 +69,9 @@ function getModel(node: ExperimentNode, workflow: Workflow) {
   const isSpectrum = /ReadoutFreqDip|Spectroscopy/.test(node.name);
   const measurement = nodeMeasurements(workflow, node);
   const { anomaly, fidelity, tau } = measurement;
-  const seed = node.id
-    .split("")
-    .reduce((total, character) => total + character.charCodeAt(0), 0);
+  const seed = node.id.split("").reduce((total, character) => total + character.charCodeAt(0), 0);
   const points = isDecay
-    ? decaySamples(measurement.qubit, tau).map((point) => ({
+    ? decaySamples(measurement.qubit, tau).map(point => ({
         x: point.time,
         value: point.measured,
         fit: point.fitted,
@@ -108,10 +95,7 @@ function getModel(node: ExperimentNode, workflow: Workflow) {
               : isSpectrum
                 ? (node.name === "ReadoutFreqDip" ? 6.66 : 4.9) + t * 0.16
                 : t,
-          value: Math.max(
-            0,
-            Math.min(1, curve + Math.sin(index * 1.73 + seed) * 0.011),
-          ),
+          value: Math.max(0, Math.min(1, curve + Math.sin(index * 1.73 + seed) * 0.011)),
           fit: curve,
         };
       });
@@ -125,13 +109,7 @@ function getModel(node: ExperimentNode, workflow: Workflow) {
     fidelity,
     tau,
     points,
-    xLabel: isDecay
-      ? "延迟时间 (μs)"
-      : isXEB
-        ? "电路深度"
-        : isSpectrum
-          ? "扫描频率 (GHz)"
-          : "归一化扫描参数",
+    xLabel: isDecay ? "延迟时间 (μs)" : isXEB ? "电路深度" : isSpectrum ? "扫描频率 (GHz)" : "归一化扫描参数",
     model: isDecay
       ? "P(t) = A · exp(−t / τ) + B"
       : isRabi
@@ -144,17 +122,8 @@ function getModel(node: ExperimentNode, workflow: Workflow) {
   };
 }
 
-function MiniCurve({
-  model,
-  fraction,
-}: {
-  model: ReturnType<typeof getModel>;
-  fraction: number;
-}) {
-  const visiblePoints = model.points.slice(
-    0,
-    Math.max(1, Math.ceil(model.points.length * fraction)),
-  );
+function MiniCurve({ model, fraction }: { model: ReturnType<typeof getModel>; fraction: number }) {
+  const visiblePoints = model.points.slice(0, Math.max(1, Math.ceil(model.points.length * fraction)));
   const x = (index: number) => 35 + (index / (model.points.length - 1)) * 258;
   const y = (value: number) => 157 - value * 125;
   return (
@@ -164,7 +133,7 @@ function MiniCurve({
       role="img"
       aria-label={`${model.xLabel}与模拟测量值的关系，当前显示 ${visiblePoints.length} 个演示采样点`}
     >
-      {[0, 0.5, 1].map((value) => (
+      {[0, 0.5, 1].map(value => (
         <g key={value}>
           <line
             x1="35"
@@ -180,26 +149,15 @@ function MiniCurve({
           </text>
         </g>
       ))}
-      {[
-        0,
-        Math.floor((model.points.length - 1) / 2),
-        model.points.length - 1,
-      ].map((index) => (
+      {[0, Math.floor((model.points.length - 1) / 2), model.points.length - 1].map(index => (
         <text key={index} x={x(index)} y="172" textAnchor="middle">
           {model.isSpectrum
             ? model.points[index].x.toFixed(2)
-            : model.points[index].x.toFixed(
-                model.isDecay || model.isXEB ? 0 : 1,
-              )}
+            : model.points[index].x.toFixed(model.isDecay || model.isXEB ? 0 : 1)}
         </text>
       ))}
       <path
-        d={visiblePoints
-          .map(
-            (point, index) =>
-              `${index === 0 ? "M" : "L"}${x(index)},${y(point.fit)}`,
-          )
-          .join(" ")}
+        d={visiblePoints.map((point, index) => `${index === 0 ? "M" : "L"}${x(index)},${y(point.fit)}`).join(" ")}
         stroke="#4bc7bb"
         fill="none"
         strokeWidth="1.5"
@@ -225,13 +183,7 @@ function MiniCurve({
   );
 }
 
-function IQScatter({
-  fraction,
-  anomaly,
-}: {
-  fraction: number;
-  anomaly: boolean;
-}) {
+function IQScatter({ fraction, anomaly }: { fraction: number; anomaly: boolean }) {
   const count = Math.max(1, Math.floor(44 * fraction));
   return (
     <svg
@@ -240,7 +192,7 @@ function IQScatter({
       role="img"
       aria-label={`模拟 IQ 散点图，显示 ${count * 2} 个代表性演示点，两组分别对应零态与一态`}
     >
-      {[-1, 0, 1].map((tick) => (
+      {[-1, 0, 1].map(tick => (
         <g key={tick}>
           <line
             x1={166 + tick * 112}
@@ -268,13 +220,11 @@ function IQScatter({
           </text>
         </g>
       ))}
-      {[0, 1].flatMap((state) =>
+      {[0, 1].flatMap(state =>
         Array.from({ length: count }, (_, i) => {
           const radius = Math.sqrt(((i * 19) % 43) / 43);
           const angle = i * 2.39996;
-          const cx =
-            (state === 0 ? 107 : anomaly ? 186 : 220) +
-            Math.cos(angle) * radius * (anomaly ? 45 : 30);
+          const cx = (state === 0 ? 107 : anomaly ? 186 : 220) + Math.cos(angle) * radius * (anomaly ? 45 : 30);
           const cy = (state === 0 ? 113 : 64) + Math.sin(angle) * radius * 21;
           return (
             <circle
@@ -288,15 +238,7 @@ function IQScatter({
           );
         }),
       )}
-      <line
-        x1="157"
-        y1="28"
-        x2="181"
-        y2="151"
-        stroke="#c49c62"
-        opacity=".5"
-        strokeDasharray="4 4"
-      />
+      <line x1="157" y1="28" x2="181" y2="151" stroke="#c49c62" opacity=".5" strokeDasharray="4 4" />
       <text x="166" y="189" textAnchor="middle">
         I 分量 (a.u.)
       </text>
@@ -321,34 +263,22 @@ export default function NodeInspector({
   useEffect(() => {
     setTab("observations");
   }, [workflow.id]);
-  const model = useMemo(
-    () => getModel(node, workflow),
-    [node, workflow],
-  );
+  const model = useMemo(() => getModel(node, workflow), [node, workflow]);
   const ready = node.status === "success" || node.status === "attention";
-  const hasData =
-    ready ||
-    ((node.status === "running" || node.status === "abandoned") &&
-      node.progress > 0);
+  const hasData = ready || ((node.status === "running" || node.status === "abandoned") && node.progress > 0);
   const fraction = ready ? 1 : Math.max(0, Math.min(1, node.progress / 100));
   const currentNode =
-    workflow.nodes.find((item) => item.status === "attention") ||
-    workflow.nodes.find((item) => item.status === "running");
-  const repeatedName =
-    workflow.nodes.filter((item) => item.name === node.name).length > 1;
+    workflow.nodes.find(item => item.status === "attention") || workflow.nodes.find(item => item.status === "running");
+  const repeatedName = workflow.nodes.filter(item => item.name === node.name).length > 1;
   const nodeEvents = workflow.events
-    .filter((event) =>
-      repeatedName
-        ? node.id !== node.name && event.message.includes(node.id)
-        : event.message.includes(node.name),
+    .filter(event =>
+      repeatedName ? node.id !== node.name && event.message.includes(node.id) : event.message.includes(node.name),
     )
     .slice(-5);
   const selectedIsCurrent = currentNode?.id === node.id;
   const terminal = ["completed", "failed", "aborted"].includes(workflow.status);
-  const canAbort = ["queued", "running", "paused", "attention"].includes(
-    workflow.status,
-  );
-  const nodeIndex = workflow.nodes.findIndex((item) => item.id === node.id);
+  const canAbort = ["queued", "running", "paused", "attention"].includes(workflow.status);
+  const nodeIndex = workflow.nodes.findIndex(item => item.id === node.id);
   const metric =
     model.isIQ || model.isXEB
       ? `${model.fidelity.toFixed(2)}%`
@@ -386,20 +316,12 @@ export default function NodeInspector({
         ["|0⟩ · Q 均值", "−0.360", "a.u."],
         ["|1⟩ · I 均值", model.anomaly ? "0.180" : "0.480", "a.u."],
         ["|1⟩ · Q 均值", "+0.420", "a.u."],
-        [
-          "代表性散点",
-          String(Math.max(1, Math.floor(44 * fraction)) * 2),
-          "点",
-        ],
+        ["代表性散点", String(Math.max(1, Math.floor(44 * fraction)) * 2), "点"],
       ]
     : model.points
         .slice(0, Math.max(1, Math.ceil(model.points.length * fraction)))
         .filter((_, index) => index % 4 === 0)
-        .map((point) => [
-          point.x.toFixed(model.isSpectrum ? 3 : 2),
-          point.value.toFixed(4),
-          "a.u.",
-        ]);
+        .map(point => [point.x.toFixed(model.isSpectrum ? 3 : 2), point.value.toFixed(4), "a.u."]);
 
   function renderEmpty() {
     return (
@@ -407,11 +329,7 @@ export default function NodeInspector({
         <div>
           <Database size={25} />
         </div>
-        <strong>
-          {node.status === "abandoned"
-            ? "本节点未产生观测数据"
-            : "等待节点开始采样"}
-        </strong>
+        <strong>{node.status === "abandoned" ? "本节点未产生观测数据" : "等待节点开始采样"}</strong>
         <p>
           {node.status === "pending"
             ? "此节点尚未执行。开始当前流程并运行到该节点后，才会显示对应模拟观测。"
@@ -436,14 +354,11 @@ export default function NodeInspector({
       <div className="ni-node-intro">
         <div className="ni-node-kicker">
           <span>
-            节点 {String(nodeIndex + 1).padStart(2, "0")} /{" "}
-            {workflow.nodes.length}
+            节点 {String(nodeIndex + 1).padStart(2, "0")} / {workflow.nodes.length}
           </span>
           <span className={`ni-node-status ni-node-status-${node.status}`}>
             <i />
-            {workflow.status === "paused" && node.status === "running"
-              ? "已暂停"
-              : nodeStatusLabels[node.status]}
+            {workflow.status === "paused" && node.status === "running" ? "已暂停" : nodeStatusLabels[node.status]}
           </span>
         </div>
         <h2>{node.label}</h2>
@@ -457,13 +372,11 @@ export default function NodeInspector({
           <span>第 {node.attempt || "—"} 轮</span>
         </div>
         <div className="ni-progress-line">
-          <i
-            style={{ width: `${Math.max(0, Math.min(100, node.progress))}%` }}
-          />
+          <i style={{ width: `${Math.max(0, Math.min(100, node.progress))}%` }} />
         </div>
       </div>
       <div className="ni-tabs" role="tablist" aria-label="节点详情分类">
-        {tabs.map((item) => (
+        {tabs.map(item => (
           <button
             key={item.key}
             type="button"
@@ -472,24 +385,24 @@ export default function NodeInspector({
             aria-selected={item.key === "inputs" ? undefined : tab === item.key}
             aria-controls={item.key === "inputs" ? "parameter-drawer" : `ni-panel-${node.id}`}
             className={tab === item.key ? "ni-tab-active" : ""}
-            onClick={() => item.key === "inputs" ? onOpenParameters() : setTab(item.key)}
+            onClick={() => (item.key === "inputs" ? onOpenParameters() : setTab(item.key))}
           >
             {item.label}
           </button>
         ))}
       </div>
       <div className="ni-content" role="tabpanel" id={`ni-panel-${node.id}`}>
-        <button className="ni-open-parameters" onClick={onOpenParameters}><SlidersHorizontal size={15}/><span>在侧栏查看实时参数</span><ChevronRight size={14}/></button>
+        <button className="ni-open-parameters" onClick={onOpenParameters}>
+          <SlidersHorizontal size={15} />
+          <span>在侧栏查看实时参数</span>
+          <ChevronRight size={14} />
+        </button>
         {!selectedIsCurrent && currentNode && (
           <div className="ni-history-note">
             <Clock3 size={12} />
             <span>
               正在查看
-              {node.status === "success"
-                ? "已完成"
-                : node.status === "pending"
-                  ? "尚未执行"
-                  : "其他"}
+              {node.status === "success" ? "已完成" : node.status === "pending" ? "尚未执行" : "其他"}
               节点。当前流程节点：<strong>{currentNode.name}</strong>
             </span>
           </div>
@@ -510,11 +423,7 @@ export default function NodeInspector({
               </div>
               <div>
                 <span>实验类型</span>
-                <strong>
-                  {workflow.experiment === "two"
-                    ? "双比特 CZ 校准"
-                    : "单比特校准"}
-                </strong>
+                <strong>{workflow.experiment === "two" ? "双比特 CZ 校准" : "单比特校准"}</strong>
               </div>
               <div>
                 <span>流程位置</span>
@@ -524,17 +433,11 @@ export default function NodeInspector({
               </div>
               <div>
                 <span>前置依赖</span>
-                <strong>
-                  {nodeIndex > 0
-                    ? workflow.nodes[nodeIndex - 1].name
-                    : "无 · 流程入口"}
-                </strong>
+                <strong>{nodeIndex > 0 ? workflow.nodes[nodeIndex - 1].name : "无 · 流程入口"}</strong>
               </div>
               <div>
                 <span>后续节点</span>
-                <strong>
-                  {workflow.nodes[nodeIndex + 1]?.name || "流程完成"}
-                </strong>
+                <strong>{workflow.nodes[nodeIndex + 1]?.name || "流程完成"}</strong>
               </div>
             </div>
             <div className="ni-info-box">
@@ -546,7 +449,7 @@ export default function NodeInspector({
             </div>
           </>
         )}
-        
+
         {tab === "observations" && (
           <>
             {!hasData ? (
@@ -587,11 +490,7 @@ export default function NodeInspector({
                     {ready ? metric : "采样中"}
                     {ready && <small>模拟</small>}
                   </strong>
-                  <span
-                    className={isFailedThreshold ? "ni-warning" : "ni-teal"}
-                  >
-                    {qualityLabel}
-                  </span>
+                  <span className={isFailedThreshold ? "ni-warning" : "ni-teal"}>{qualityLabel}</span>
                 </div>
                 <div className="ni-section-title ni-section-title-small">
                   <h3>数据摘录</h3>
@@ -647,9 +546,7 @@ export default function NodeInspector({
                   <h3>{model.isIQ ? "概率判别参数" : "模拟拟合参数"}</h3>
                   <span className="ni-demo">展示值</span>
                 </div>
-                <div className="ni-formula">
-                  {model.isIQ ? "P(state | I, Q) · 二分类判别" : model.model}
-                </div>
+                <div className="ni-formula">{model.isIQ ? "P(state | I, Q) · 二分类判别" : model.model}</div>
                 <div className="ni-definition-list">
                   <div>
                     <span>{metricLabel}</span>
@@ -711,9 +608,7 @@ export default function NodeInspector({
                 </div>
                 <div className="ni-info-box">
                   <CircleHelp size={14} />
-                  <p>
-                    此处参数是预设演示值，没有运行数值拟合或机器学习服务。展示误差和拟合优度不得用于真实设备判断。
-                  </p>
+                  <p>此处参数是预设演示值，没有运行数值拟合或机器学习服务。展示误差和拟合优度不得用于真实设备判断。</p>
                 </div>
               </>
             )}
@@ -725,16 +620,8 @@ export default function NodeInspector({
               <ShieldCheck size={14} />
               <h3>所选节点判定</h3>
             </div>
-            <div
-              className={`ni-decision-card ${isFailedThreshold ? "ni-decision-warning" : ""}`}
-            >
-              {!hasData ? (
-                <Clock3 size={20} />
-              ) : isFailedThreshold ? (
-                <TriangleAlert size={20} />
-              ) : (
-                <Check size={20} />
-              )}
+            <div className={`ni-decision-card ${isFailedThreshold ? "ni-decision-warning" : ""}`}>
+              {!hasData ? <Clock3 size={20} /> : isFailedThreshold ? <TriangleAlert size={20} /> : <Check size={20} />}
               <strong>{qualityLabel}</strong>
               <p>
                 {!hasData
@@ -743,9 +630,7 @@ export default function NodeInspector({
                     ? "模拟采样进行中，最终判定将在节点完成后产生。"
                     : model.anomaly
                       ? "模拟保真度 94.2% 低于 98% 演示阈值。请复核当前流程节点后选择批准或重试。"
-                      : workflow.policy === "strict" &&
-                          selectedIsCurrent &&
-                          node.status === "attention"
+                      : workflow.policy === "strict" && selectedIsCurrent && node.status === "attention"
                         ? "当前采用严格审批策略，需要人工确认后继续。"
                         : "所选节点的演示结果满足当前预设条件。"}
               </p>
@@ -758,11 +643,7 @@ export default function NodeInspector({
               <div>
                 <span>比对基准</span>
                 <strong>
-                  {model.isIQ || model.isXEB
-                    ? "保真度 ≥ 98%"
-                    : model.isDecay
-                      ? "相干时间 ≥ 30 μs"
-                      : "固定演示质量检查"}
+                  {model.isIQ || model.isXEB ? "保真度 ≥ 98%" : model.isDecay ? "相干时间 ≥ 30 μs" : "固定演示质量检查"}
                 </strong>
               </div>
               <div>
@@ -820,9 +701,7 @@ export default function NodeInspector({
             </div>
             <div className="ni-info-box">
               <Database size={14} />
-              <p>
-                实验数据来自确定性前端规则，状态来自当前工作流。重试和复测使用独立执行轮次；没有真实硬件测量记录。
-              </p>
+              <p>实验数据来自确定性前端规则，状态来自当前工作流。重试和复测使用独立执行轮次；没有真实硬件测量记录。</p>
             </div>
           </>
         )}
@@ -837,7 +716,9 @@ export default function NodeInspector({
           value={workflow.policy}
           disabled={terminal || !canEditPolicy}
           title={!canEditPolicy ? "需团队负责人设置审批策略" : undefined}
-          onChange={(event) => { if (canEditPolicy) onPolicy(event.target.value as Policy); }}
+          onChange={event => {
+            if (canEditPolicy) onPolicy(event.target.value as Policy);
+          }}
         >
           <option value="strict">严格审批 · 每步确认</option>
           <option value="threshold">阈值审批 · 异常确认</option>
@@ -859,47 +740,74 @@ export default function NodeInspector({
                 className="ni-primary"
                 disabled={!canAction("approve")}
                 title={!canAction("approve") ? "需团队负责人审批" : undefined}
-                onClick={() => { if (canAction("approve")) onAction("approve"); }}
+                onClick={() => {
+                  if (canAction("approve")) onAction("approve");
+                }}
               >
                 <Check size={14} />
                 批准并继续
               </button>
-              <button className="ni-retry" disabled={!canAction("retry")}
+              <button
+                className="ni-retry"
+                disabled={!canAction("retry")}
                 title={!canAction("retry") ? "需团队负责人审批或退回重试" : undefined}
-                onClick={() => { if (canAction("retry")) onAction("retry"); }}>
+                onClick={() => {
+                  if (canAction("retry")) onAction("retry");
+                }}
+              >
                 <RotateCcw size={13} />
                 拒绝并重试
               </button>
             </>
           )}
           {workflow.status === "failed" && (
-            <button className="ni-primary" disabled={!canAction("retry")}
-                title={!canAction("retry") ? "仅可操作本人任务，或联系团队负责人" : undefined}
-                onClick={() => { if (canAction("retry")) onAction("retry"); }}>
+            <button
+              className="ni-primary"
+              disabled={!canAction("retry")}
+              title={!canAction("retry") ? "仅可操作本人任务，或联系团队负责人" : undefined}
+              onClick={() => {
+                if (canAction("retry")) onAction("retry");
+              }}
+            >
               <RotateCcw size={14} />
               重试当前失败节点
             </button>
           )}
           {workflow.status === "running" && (
-            <button className="ni-primary" disabled={!canAction("pause")}
-                title={!canAction("pause") ? "仅可操作本人任务，或联系团队负责人" : undefined}
-                onClick={() => { if (canAction("pause")) onAction("pause"); }}>
+            <button
+              className="ni-primary"
+              disabled={!canAction("pause")}
+              title={!canAction("pause") ? "仅可操作本人任务，或联系团队负责人" : undefined}
+              onClick={() => {
+                if (canAction("pause")) onAction("pause");
+              }}
+            >
               <Pause size={14} />
               暂停当前流程
             </button>
           )}
           {workflow.status === "paused" && (
-            <button className="ni-primary" disabled={!canAction("resume")}
-                title={!canAction("resume") ? "仅可操作本人任务，或联系团队负责人" : undefined}
-                onClick={() => { if (canAction("resume")) onAction("resume"); }}>
+            <button
+              className="ni-primary"
+              disabled={!canAction("resume")}
+              title={!canAction("resume") ? "仅可操作本人任务，或联系团队负责人" : undefined}
+              onClick={() => {
+                if (canAction("resume")) onAction("resume");
+              }}
+            >
               <Play size={14} />
               恢复当前流程
             </button>
           )}
           {["draft", "queued"].includes(workflow.status) && (
-            <button className="ni-primary" disabled={!canAction("start")}
-                title={!canAction("start") ? "仅可操作本人任务，或联系团队负责人" : undefined}
-                onClick={() => { if (canAction("start")) onAction("start"); }}>
+            <button
+              className="ni-primary"
+              disabled={!canAction("start")}
+              title={!canAction("start") ? "仅可操作本人任务，或联系团队负责人" : undefined}
+              onClick={() => {
+                if (canAction("start")) onAction("start");
+              }}
+            >
               <Play size={14} />
               启动模拟流程
             </button>
@@ -921,16 +829,29 @@ export default function NodeInspector({
               className="ni-stop"
               aria-label="终止当前流程"
               disabled={!canAction("abort")}
-                title={!canAction("abort") ? "仅可操作本人任务，或联系团队负责人" : undefined}
-                onClick={() => { if (canAction("abort")) onAction("abort"); }}
+              title={!canAction("abort") ? "仅可操作本人任务，或联系团队负责人" : undefined}
+              onClick={() => {
+                if (canAction("abort")) onAction("abort");
+              }}
             >
               <Square size={12} />
               终止
             </button>
           )}
         </div>
-        {workflow.status === "attention" && !canAction("approve") && <p className="ni-permission-note">需团队负责人审批；当前节点仍可查看参数与记录。</p>}
-        {!['completed', 'aborted', 'attention'].includes(workflow.status) && !canAction(workflow.status === 'running' ? 'pause' : workflow.status === 'paused' ? 'resume' : workflow.status === 'failed' ? 'retry' : 'start') && <p className="ni-permission-note">仅可操作本人任务，或联系团队负责人。</p>}
+        {workflow.status === "attention" && !canAction("approve") && (
+          <p className="ni-permission-note">需团队负责人审批；当前节点仍可查看参数与记录。</p>
+        )}
+        {!["completed", "aborted", "attention"].includes(workflow.status) &&
+          !canAction(
+            workflow.status === "running"
+              ? "pause"
+              : workflow.status === "paused"
+                ? "resume"
+                : workflow.status === "failed"
+                  ? "retry"
+                  : "start",
+          ) && <p className="ni-permission-note">仅可操作本人任务，或联系团队负责人。</p>}
         <button className="ni-chat-action" onClick={onChat}>
           <MessageSquare size={13} />
           <span>打开任务对话</span>

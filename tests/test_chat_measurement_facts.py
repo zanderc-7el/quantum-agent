@@ -16,7 +16,6 @@ from tests.test_controller import make_fixture
 
 FIXTURE=Path(__file__).resolve().parent/'fixtures/chat-cavity-roles.json'
 
-@unittest.skipUnless(FIXTURE.is_file(), 'Requires the local chat-measurement fixture excluded from the source export')
 class ChatMeasurementFacts(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory(prefix='qcal-chat-facts-')

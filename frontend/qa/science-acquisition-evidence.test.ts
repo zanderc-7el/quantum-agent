@@ -19,8 +19,6 @@ const all=(tree:any):any[]=>tree?.props?[tree,...[tree.props.children].flat(Infi
 const text=(tree:any):string=>typeof tree==='string'||typeof tree==='number'?String(tree):tree?.props?[tree.props.children].flat(Infinity).map(text).join(''):'';
 const button=(tree:any,label:string)=>{const found=all(tree).find(n=>n.type==='button'&&text(n)===label);assert.ok(found,`missing ${label}`);return found.props;};
 const record={id:'irb',kind:'measurement',scope:{resourceId:'Q11'},input:{},result:{procedureId:'sq_drag_irb',gateCharacterization:{sourceReferences:[{role:'drag',recordId:'scan / 1'}]}}};
-const contractFixtureUrl=new URL('../qa-artifacts/r19-p102-contract-fixture.json',import.meta.url);
-const contractFixtureOptions={skip:!existsSync(contractFixtureUrl)&&'Generated QA artifact excluded from source release'};
 
 test('saved IRB has a direct read-only link to its independent coefficient scan',async()=>{
  const view=harness(),calls:string[]=[];
@@ -82,8 +80,8 @@ test('an old record with no compiled row can show its missing-evidence reason wi
  assert.match(text(tree),/未保存载频前/);assert.equal(all(tree).some(n=>n.props['aria-label']==='脉冲分段'),false);
 });
 
-test('the actual backend fixture response renders without remapping archive samples',contractFixtureOptions,async()=>{
- const response=JSON.parse(readFileSync(contractFixtureUrl,'utf8'));
+test('the actual backend fixture response renders without remapping archive samples',async()=>{
+ const response=JSON.parse(readFileSync(new URL('../qa-artifacts/r19-p102-contract-fixture.json',import.meta.url),'utf8'));
  assert.equal(response.testFixtureOnly,true);
  const view=harness(),Plot=()=>null,props={record:{...record,id:response.recordId},gateway:{get:async()=>response},renderResult:()=>null,Plot};
  let tree=view.render(props);await button(tree,'查看脉冲样点').onClick();tree=view.render(props);

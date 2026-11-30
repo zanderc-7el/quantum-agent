@@ -1,0 +1,116 @@
+/*
+ * Design tokens. Every colour, type size and radius in the app resolves to one of these.
+ *
+ * Colour carries state and data provenance only. Actions use ink; the seven hues below each have one meaning:
+ *   info   main flow, links, selection      teal   live acquisition, instrument activity
+ *   ok     independently verified           warn   waiting for a person
+ *   danger failed, destructive              violet cross-step dependency
+ *   orange rollback
+ * Each hue has four tones: the plain name for text, icons and strong borders, -fill for filled controls that
+ * carry --on-fill text, -line for tinted borders, -soft for tinted surfaces.
+ */
+:root {
+  color-scheme: dark;
+
+  --canvas: #15191c;
+  --surface: #1c2125;
+  --surface-raised: #242a2f;
+  --surface-sunken: #101315;
+  --line: #323a40;
+  --line-strong: #46505a;
+  --ink: #e8ecee;
+  --ink-2: #b4bec4;
+  --ink-3: #8a959d;
+  --ink-inverse: #151a1e;
+  --paper: #ffffff;
+  --paper-ink: #151a1e;
+  --on-fill: #ffffff;
+  --shadow-color: #000000;
+
+  --info: #7ba7ff;
+  --info-fill: #3767d6;
+  --teal: #4fcbd0;
+  --teal-fill: #0f7f86;
+  --ok: #5ccb8f;
+  --ok-fill: #1f8a55;
+  --warn: #e5b454;
+  --warn-fill: #9a6200;
+  --danger: #f0776c;
+  --danger-fill: #c0352b;
+  --violet: #b79cf0;
+  --violet-fill: #6c47b8;
+  --orange: #f0a35e;
+  --orange-fill: #b5561a;
+
+  --font-sans: "IBM Plex Sans", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", "Cascadia Mono", Consolas, "Microsoft YaHei", monospace;
+  --fs-1: 11px;
+  --fs-2: 12px;
+  --fs-3: 13px;
+  --fs-4: 14px;
+  --fs-5: 16px;
+  --fs-6: 20px;
+  --fs-7: 26px;
+
+  --r-1: 4px;
+  --r-2: 6px;
+  --r-3: 10px;
+
+  --focus-ring: 0 0 0 2px var(--canvas), 0 0 0 4px var(--info);
+  --shadow-1: 0 1px 2px color-mix(in srgb, var(--shadow-color) 28%, transparent);
+  --shadow-2: 0 12px 32px color-mix(in srgb, var(--shadow-color) 42%, transparent);
+  --overlay: color-mix(in srgb, var(--shadow-color) 58%, transparent);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --canvas: #eef0f1;
+  --surface: #ffffff;
+  --surface-raised: #f6f7f8;
+  --surface-sunken: #e6e9eb;
+  --line: #d2d7db;
+  --line-strong: #aeb6bc;
+  --ink: #151a1e;
+  --ink-2: #3f4a52;
+  --ink-3: #66727b;
+  --ink-inverse: #ffffff;
+  --shadow-color: #1a2227;
+
+  --info: #1f5fd1;
+  --info-fill: #1f5fd1;
+  --teal: #0b7a80;
+  --teal-fill: #0b7a80;
+  --ok: #1b7f4d;
+  --ok-fill: #1b7f4d;
+  --warn: #8f5a00;
+  --warn-fill: #9a6200;
+  --danger: #c0352b;
+  --danger-fill: #c0352b;
+  --violet: #6c47b8;
+  --violet-fill: #6c47b8;
+  --orange: #a84e15;
+  --orange-fill: #b5561a;
+
+  --shadow-1: 0 1px 2px color-mix(in srgb, var(--shadow-color) 10%, transparent);
+  --shadow-2: 0 12px 32px color-mix(in srgb, var(--shadow-color) 16%, transparent);
+  --overlay: color-mix(in srgb, var(--shadow-color) 38%, transparent);
+}
+
+/* Tinted tones derive from the hue and the current surface, so they follow the theme without a second table. */
+:root {
+  --info-line: color-mix(in srgb, var(--info) 42%, var(--surface));
+  --info-soft: color-mix(in srgb, var(--info) 13%, var(--surface));
+  --teal-line: color-mix(in srgb, var(--teal) 42%, var(--surface));
+  --teal-soft: color-mix(in srgb, var(--teal) 13%, var(--surface));
+  --ok-line: color-mix(in srgb, var(--ok) 42%, var(--surface));
+  --ok-soft: color-mix(in srgb, var(--ok) 13%, var(--surface));
+  --warn-line: color-mix(in srgb, var(--warn) 42%, var(--surface));
+  --warn-soft: color-mix(in srgb, var(--warn) 13%, var(--surface));
+  --danger-line: color-mix(in srgb, var(--danger) 42%, var(--surface));
+  --danger-soft: color-mix(in srgb, var(--danger) 13%, var(--surface));
+  --violet-line: color-mix(in srgb, var(--violet) 42%, var(--surface));
+  --violet-soft: color-mix(in srgb, var(--violet) 13%, var(--surface));
+  --orange-line: color-mix(in srgb, var(--orange) 42%, var(--surface));
+  --orange-soft: color-mix(in srgb, var(--orange) 13%, var(--surface));
+}

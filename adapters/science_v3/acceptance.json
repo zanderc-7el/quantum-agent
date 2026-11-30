@@ -1,0 +1,42 @@
+{
+  "schema": "science-v3-software-acceptance/1",
+  "verifiedAt": "2026-11-26",
+  "hardwareConnected": false,
+  "enabledByDefault": false,
+  "tests": {
+    "outerCount": 79,
+    "nestedNativeCount": 7,
+    "distinctNativeCircuitCases": 28,
+    "durationSeconds": 21.414,
+    "result": "passed"
+  },
+  "sources": {
+    "adapters/science_v3/source_manifest.json": "389c96135dac8bbc6f47f3975fbc9a458256a6cf709bdb0cd32c648a2aab5c78",
+    "adapters/science_runtime/source_manifest.json": "51205d928e0161f6194019313b732727c245959005419a73b40b25911a01056d",
+    "adapters/arclight_configurable_runtime/source_manifest.json": "45278b474941a05f0db0585efaeeb538b7bbe46f8125e7b8191c50e296f4811b"
+  },
+  "testsSha256": {
+    "tests/test_science_v3.py": "da9daa9ef28d9c5f8959a8958fa6b4128a615bbd5a4d7fdee69353289180d3b1",
+    "tests/test_science_v3_analysis.py": "24a48ca01f9a230856ecf3a38163197b999ef138db601edbdf91019e793ede02",
+    "tests/test_science_v3_controller.py": "a5f50f0eaa82e0d59cacf021c71adbf1414e3e005bdc52536d7060e22bff6354",
+    "tests/test_science_v3_controller_http.py": "a785eda7f75347e2258a60661289904ca19e18d25b6913e2831224439ad69088",
+    "tests/test_science_v3_evidence.py": "cb770e269e3252501c311596178a426b2b25d3eb3c8b5684bd262ba7c711c62c",
+    "tests/test_science_v3_native.py": "ee5658971032e5a8a38d0676fa186754519bb06125e8d3efe05f791727e6bd01"
+  },
+  "remaining": [
+    "physical calibration acceptance",
+    "independent DRAG IRB",
+    "three-state population or transfer characterization",
+    "published f12 passband for SHELVE",
+    "LF routing/readback/restoration"
+  ],
+  "subsequentVerification": {
+    "reason": "bootstrap creates empty results before worker entry",
+    "sourceManifestSha256": "6eaa77f2365dc5064607cccd87e5c2b556adce7f0089d0fd0da9b86f4cd013e1",
+    "offlineSourceManifestSha256": "7ad82b2b016481fde5bbec5d1e5f87276f254b863ac82bd5d5fbcaf0c740cb41",
+    "tests": 17,
+    "durationSeconds": 10.023,
+    "result": "passed",
+    "hardwareConnected": false
+  }
+}

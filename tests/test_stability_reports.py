@@ -211,7 +211,6 @@ class StabilityReports(unittest.TestCase):
         for label in ('八号机芯片甲','接线核对版','历史工作点标定'):self.assertIn(label,html)
         self.assertIn('<details><summary>报告来源与快照摘要</summary>',html)
 
-    @unittest.skipUnless((Path(__file__).parent/'fixtures/stability_actual_operation_projection.json').is_file(), 'Private stability fixture is not included in the source export')
     def test_actual_archived_attempt_operation_schema_is_accepted_without_alias(self):
         m=self.module()
         actual=json.loads((Path(__file__).parent/'fixtures/stability_actual_operation_projection.json').read_text(encoding='utf-8'))

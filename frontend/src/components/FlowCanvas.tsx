@@ -1,13 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import {
-  Check,
-  ChevronRight,
-  Expand,
-  GitBranch,
-  Minus,
-  Plus,
-  RotateCcw,
-} from "lucide-react";
+import { Check, ChevronRight, Expand, GitBranch, Minus, Plus, RotateCcw } from "lucide-react";
 import type { ExperimentNode, NodeStatus, Workflow } from "../types";
 import "./flow-canvas.css";
 
@@ -120,8 +112,7 @@ function NodeCard({
   paused: boolean;
   onSelect: () => void;
 }) {
-  const statusLabel =
-    paused && node.status === "running" ? "已暂停" : STATUS_LABEL[node.status];
+  const statusLabel = paused && node.status === "running" ? "已暂停" : STATUS_LABEL[node.status];
   return (
     <button
       type="button"
@@ -138,15 +129,9 @@ function NodeCard({
       title={`${node.name}\n${node.detail}`}
     >
       <span className="fc-node-topline">
-        <span className="fc-node-number">
-          {String(index + 1).padStart(2, "0")}
-        </span>
+        <span className="fc-node-number">{String(index + 1).padStart(2, "0")}</span>
         <span className="fc-node-status">
-          <span className="fc-status-dot">
-            {node.status === "success" ? (
-              <Check size={9} strokeWidth={3} />
-            ) : null}
-          </span>
+          <span className="fc-status-dot">{node.status === "success" ? <Check size={9} strokeWidth={3} /> : null}</span>
           {statusLabel}
         </span>
       </span>
@@ -155,26 +140,18 @@ function NodeCard({
       <span className="fc-node-meta">
         <span title={node.qubits}>{node.qubits}</span>
         <span>
-          {node.attempt > 1
-            ? `重试 ${node.attempt - 1}`
-            : `尝试 ${node.attempt}`}
+          {node.attempt > 1 ? `重试 ${node.attempt - 1}` : `尝试 ${node.attempt}`}
           <span className="fc-node-percent">{Math.round(node.progress)}%</span>
         </span>
       </span>
       <span className="fc-node-progress">
-        <span
-          style={{ width: `${Math.max(0, Math.min(100, node.progress))}%` }}
-        />
+        <span style={{ width: `${Math.max(0, Math.min(100, node.progress))}%` }} />
       </span>
     </button>
   );
 }
 
-export default function FlowCanvas({
-  workflow,
-  selectedNodeId,
-  onSelectNode,
-}: FlowCanvasProps) {
+export default function FlowCanvas({ workflow, selectedNodeId, onSelectNode }: FlowCanvasProps) {
   const [stage, setStage] = useState<Stage>(() =>
     workflow.experiment === "two" ? stageFor(selectedNodeId) : "single",
   );
@@ -184,30 +161,20 @@ export default function FlowCanvas({
   const markerId = `fc-arrow-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const isTwo = workflow.experiment === "two";
   const visibleStage = isTwo ? stage : "single";
-  const nodes = workflow.nodes.filter(
-    (node) => (visibleStage === "single") === SINGLE_IDS.has(node.id),
-  );
+  const nodes = workflow.nodes.filter(node => (visibleStage === "single") === SINGLE_IDS.has(node.id));
   const positions = visibleStage === "single" ? SINGLE_POSITIONS : CZ_POSITIONS;
-  const connections =
-    visibleStage === "single" ? SINGLE_CONNECTIONS : CZ_CONNECTIONS;
-  const completed = nodes.filter((node) => node.status === "success").length;
+  const connections = visibleStage === "single" ? SINGLE_CONNECTIONS : CZ_CONNECTIONS;
+  const completed = nodes.filter(node => node.status === "success").length;
   const frameHeight = Math.max(380, HEIGHT * zoom);
 
   useEffect(() => {
-    setStage(
-      isTwo && workflow.nodes.some((node) => node.id === selectedNodeId)
-        ? stageFor(selectedNodeId)
-        : "single",
-    );
+    setStage(isTwo && workflow.nodes.some(node => node.id === selectedNodeId) ? stageFor(selectedNodeId) : "single");
   }, [isTwo, workflow.id, selectedNodeId]);
 
   useEffect(() => {
     const element = viewportRef.current;
     if (!element || !fitToWidth) return;
-    const resize = () =>
-      setZoom(
-        Math.min(1, Math.max(MIN_ZOOM, (element.clientWidth - 32) / WIDTH)),
-      );
+    const resize = () => setZoom(Math.min(1, Math.max(MIN_ZOOM, (element.clientWidth - 32) / WIDTH)));
     resize();
     const observer = new ResizeObserver(resize);
     observer.observe(element);
@@ -216,25 +183,15 @@ export default function FlowCanvas({
 
   function chooseStage(nextStage: Stage) {
     setStage(nextStage);
-    const stageNodes = workflow.nodes.filter(
-      (node) => (nextStage === "single") === SINGLE_IDS.has(node.id),
-    );
-    const nextNode =
-      stageNodes.find(
-        (node) => node.status === "attention" || node.status === "running",
-      ) ?? stageNodes[0];
+    const stageNodes = workflow.nodes.filter(node => (nextStage === "single") === SINGLE_IDS.has(node.id));
+    const nextNode = stageNodes.find(node => node.status === "attention" || node.status === "running") ?? stageNodes[0];
     if (nextNode) onSelectNode(nextNode.id);
     viewportRef.current?.scrollTo({ top: 0, left: 0 });
   }
 
   function changeZoom(delta: number) {
     setFitToWidth(false);
-    setZoom((current) =>
-      Math.min(
-        1.6,
-        Math.max(MIN_ZOOM, Math.round((current + delta) * 100) / 100),
-      ),
-    );
+    setZoom(current => Math.min(1.6, Math.max(MIN_ZOOM, Math.round((current + delta) * 100) / 100)));
   }
 
   function fit() {
@@ -299,26 +256,13 @@ export default function FlowCanvas({
             <Plus size={15} />
           </button>
           <span className="fc-control-divider" />
-          <button
-            type="button"
-            onClick={fit}
-            title="适应画布宽度"
-            aria-label="适应画布宽度"
-          >
+          <button type="button" onClick={fit} title="适应画布宽度" aria-label="适应画布宽度">
             <Expand size={15} />
           </button>
         </div>
       </div>
-      <div
-        className="fc-viewport"
-        ref={viewportRef}
-        tabIndex={0}
-        aria-label="可滚动工作流画布"
-      >
-        <div
-          className="fc-scale-space"
-          style={{ width: WIDTH * zoom, height: frameHeight }}
-        >
+      <div className="fc-viewport" ref={viewportRef} tabIndex={0} aria-label="可滚动工作流画布">
+        <div className="fc-scale-space" style={{ width: WIDTH * zoom, height: frameHeight }}>
           <div
             className="fc-canvas"
             style={{
@@ -369,16 +313,12 @@ export default function FlowCanvas({
                   <path d="M0 0 L8 4 L0 8 Z" fill="context-stroke" />
                 </marker>
               </defs>
-              {connections.map((connection) => {
+              {connections.map(connection => {
                 const source = nodes[connection.from];
                 const destination = nodes[connection.to];
                 if (!source || !destination) return null;
-                const complete =
-                  source.status === "success" &&
-                  destination.status === "success";
-                const active =
-                  source.status === "success" &&
-                  ["running", "attention"].includes(destination.status);
+                const complete = source.status === "success" && destination.status === "success";
+                const active = source.status === "success" && ["running", "attention"].includes(destination.status);
                 return (
                   <path
                     key={`${connection.from}-${connection.to}`}
@@ -389,9 +329,7 @@ export default function FlowCanvas({
                 );
               })}
             </svg>
-            <div
-              className={`fc-loop-note${visibleStage === "cz" ? " fc-loop-note--cz" : ""}`}
-            >
+            <div className={`fc-loop-note${visibleStage === "cz" ? " fc-loop-note--cz" : ""}`}>
               <RotateCcw size={11} />
               优化后复测
             </div>
@@ -403,9 +341,7 @@ export default function FlowCanvas({
                   position={positions[index]}
                   selected={node.id === selectedNodeId}
                   paused={workflow.status === "paused"}
-                  index={workflow.nodes.findIndex(
-                    (item) => item.id === node.id,
-                  )}
+                  index={workflow.nodes.findIndex(item => item.id === node.id)}
                   onSelect={() => onSelectNode(node.id)}
                 />
               ) : null,

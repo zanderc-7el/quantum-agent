@@ -12,8 +12,20 @@ export interface DemoAccount extends User {
 }
 
 export const DEMO_ACCOUNTS: readonly Readonly<DemoAccount>[] = Object.freeze([
-  Object.freeze({ id: "leader", username: "leader", displayName: "团队负责人", role: "leader" as const, password: "Leader123!" }),
-  Object.freeze({ id: "operator", username: "operator", displayName: "实验工作人员", role: "operator" as const, password: "Operator123!" }),
+  Object.freeze({
+    id: "leader",
+    username: "leader",
+    displayName: "团队负责人",
+    role: "leader" as const,
+    password: "Leader123!",
+  }),
+  Object.freeze({
+    id: "operator",
+    username: "operator",
+    displayName: "实验工作人员",
+    role: "operator" as const,
+    password: "Operator123!",
+  }),
 ]);
 export const ROLE_LABELS: Readonly<Record<UserRole, string>> = Object.freeze({
   leader: "团队负责人",
@@ -39,7 +51,7 @@ function browserStorage(): SessionStorage | undefined {
 }
 
 export function getUserById(id: string): User | null {
-  const account = DEMO_ACCOUNTS.find((candidate) => candidate.id === id);
+  const account = DEMO_ACCOUNTS.find(candidate => candidate.id === id);
   if (!account) return null;
   return { id: account.id, username: account.username, displayName: account.displayName, role: account.role };
 }
@@ -54,7 +66,7 @@ export function isKnownUser(user: User | null | undefined): user is User {
 export function authenticate(username: string, password: string): User | null {
   if (typeof username !== "string" || typeof password !== "string") return null;
   const account = DEMO_ACCOUNTS.find(
-    (candidate) => candidate.username === username.trim() && candidate.password === password,
+    candidate => candidate.username === username.trim() && candidate.password === password,
   );
   return account ? getUserById(account.id) : null;
 }
@@ -86,10 +98,7 @@ export function saveSession(
   }
 }
 
-export function readSession(
-  now = Date.now(),
-  storage: SessionStorage | undefined = browserStorage(),
-): User | null {
+export function readSession(now = Date.now(), storage: SessionStorage | undefined = browserStorage()): User | null {
   if (!storage || invalidatedStores.has(storage)) return null;
   try {
     const raw = storage.getItem(SESSION_KEY);
@@ -102,10 +111,13 @@ export function readSession(
       Object.keys(session).length !== 2 ||
       typeof session.userId !== "string" ||
       typeof session.loggedInAt !== "number" ||
-      !Number.isSafeInteger(session.loggedInAt) || session.loggedInAt < 0 ||
-      !Number.isSafeInteger(now) || now < session.loggedInAt ||
+      !Number.isSafeInteger(session.loggedInAt) ||
+      session.loggedInAt < 0 ||
+      !Number.isSafeInteger(now) ||
+      now < session.loggedInAt ||
       now - session.loggedInAt >= SESSION_TTL_MS
-    ) throw new Error("Expired or invalid session");
+    )
+      throw new Error("Expired or invalid session");
     const user = getUserById(session.userId);
     if (!user) throw new Error("Unknown account");
     return user;

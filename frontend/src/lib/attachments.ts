@@ -16,9 +16,7 @@ export interface LocalAttachment {
   previewTruncated: boolean;
 }
 
-export function attachmentFingerprint(
-  file: Pick<File, "name" | "size" | "lastModified">,
-): string {
+export function attachmentFingerprint(file: Pick<File, "name" | "size" | "lastModified">): string {
   return JSON.stringify([file.name, file.size, file.lastModified]);
 }
 
@@ -30,32 +28,20 @@ export function formatAttachmentSize(bytes: number): string {
       : `${bytes} B`;
 }
 
-export function validateAttachment(
-  file: File,
-  existing: readonly LocalAttachment[] = [],
-): string | null {
+export function validateAttachment(file: File, existing: readonly LocalAttachment[] = []): string | null {
   const extension = file.name.split(".").at(-1)?.toLowerCase();
   if (!extension || !["pdf", "txt", "md", "csv", "json"].includes(extension))
     return "仅支持 PDF、TXT、MD、CSV、JSON 文件。";
   if (file.size === 0) return "文件为空，请选择有内容的文件。";
   if (file.size > ATTACHMENT_MAX_BYTES) return "单个附件不能超过 10 MB。";
-  if (
-    existing.some(
-      (attachment) =>
-        attachmentFingerprint(attachment.file) === attachmentFingerprint(file),
-    )
-  )
+  if (existing.some(attachment => attachmentFingerprint(attachment.file) === attachmentFingerprint(file)))
     return "该文件已在待发送附件中。";
-  if (existing.length >= ATTACHMENT_MAX_COUNT)
-    return "每条消息最多附加 5 个文件，请先发送或移除附件。";
+  if (existing.length >= ATTACHMENT_MAX_COUNT) return "每条消息最多附加 5 个文件，请先发送或移除附件。";
   return null;
 }
 
 /** Reads only a bounded prefix. Text is returned as plain text and must never become HTML. */
-export async function prepareLocalAttachments(
-  files: readonly File[],
-  existing: readonly LocalAttachment[] = [],
-) {
+export async function prepareLocalAttachments(files: readonly File[], existing: readonly LocalAttachment[] = []) {
   const accepted: LocalAttachment[] = [];
   const errors: string[] = [];
   for (const file of files) {
@@ -64,30 +50,21 @@ export async function prepareLocalAttachments(
       errors.push(`${file.name}：${validation}`);
       continue;
     }
-    const extension = file.name
-      .split(".")
-      .at(-1)!
-      .toLowerCase() as AttachmentExtension;
+    const extension = file.name.split(".").at(-1)!.toLowerCase() as AttachmentExtension;
     try {
       let preview: string | null = null;
       let previewTruncated = false;
       if (extension === "pdf") {
         const header = new Uint8Array(await file.slice(0, 5).arrayBuffer());
-        if (String.fromCharCode(...header) !== "%PDF-")
-          throw new Error("文件内容不是有效的 PDF 文件头。");
+        if (String.fromCharCode(...header) !== "%PDF-") throw new Error("文件内容不是有效的 PDF 文件头。");
       } else {
-        const prefix = new Uint8Array(
-          await file.slice(0, ATTACHMENT_PREVIEW_BYTES).arrayBuffer(),
-        );
+        const prefix = new Uint8Array(await file.slice(0, ATTACHMENT_PREVIEW_BYTES).arrayBuffer());
         const text = new TextDecoder("utf-8", { fatal: true }).decode(prefix, {
           stream: file.size > ATTACHMENT_PREVIEW_BYTES,
         });
-        if (text.includes("\0"))
-          throw new Error("检测到二进制或非 UTF-8 内容，请转换为 UTF-8 文本。");
+        if (text.includes("\0")) throw new Error("检测到二进制或非 UTF-8 内容，请转换为 UTF-8 文本。");
         preview = text.slice(0, ATTACHMENT_PREVIEW_CHARACTERS);
-        previewTruncated =
-          text.length > ATTACHMENT_PREVIEW_CHARACTERS ||
-          file.size > ATTACHMENT_PREVIEW_BYTES;
+        previewTruncated = text.length > ATTACHMENT_PREVIEW_CHARACTERS || file.size > ATTACHMENT_PREVIEW_BYTES;
       }
       accepted.push({
         id:

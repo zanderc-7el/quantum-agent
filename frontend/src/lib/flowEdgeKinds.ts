@@ -15,7 +15,8 @@ export function classifyFlowEdges(nodes: { id: string }[], edges: FlowEdge[]): M
     if (!isRollback(edge) && ids.has(edge.from) && ids.has(edge.to)) forward.get(edge.from)!.add(edge.to);
   }
   function reachable(from: string, to: string, omit?: FlowEdge): boolean {
-    const pending = [from], seen = new Set<string>();
+    const pending = [from],
+      seen = new Set<string>();
     while (pending.length) {
       const current = pending.pop()!;
       if (seen.has(current)) continue;
@@ -28,10 +29,18 @@ export function classifyFlowEdges(nodes: { id: string }[], edges: FlowEdge[]): M
     }
     return false;
   }
-  return new Map(edges.map(edge => {
-    const kind: FlowEdgeKind = isRollback(edge) ? "rollback"
-      : !ids.has(edge.from) || !ids.has(edge.to) || edge.from === edge.to
-        || reachable(edge.to, edge.from) || reachable(edge.from, edge.to, edge) ? "dependency" : "main";
-    return [edge, kind];
-  }));
+  return new Map(
+    edges.map(edge => {
+      const kind: FlowEdgeKind = isRollback(edge)
+        ? "rollback"
+        : !ids.has(edge.from) ||
+            !ids.has(edge.to) ||
+            edge.from === edge.to ||
+            reachable(edge.to, edge.from) ||
+            reachable(edge.from, edge.to, edge)
+          ? "dependency"
+          : "main";
+      return [edge, kind];
+    }),
+  );
 }

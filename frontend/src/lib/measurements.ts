@@ -8,8 +8,7 @@ export const DEMO_CZ_WIDTH_NS = 60;
 export type MeasurementStage = "preview" | "partial" | "ready" | "interrupted";
 
 export function measurementStage(node?: ExperimentNode): MeasurementStage {
-  if (!node || node.status === "pending" || node.attempt === 0)
-    return "preview";
+  if (!node || node.status === "pending" || node.attempt === 0) return "preview";
   if (node.status === "success" || node.status === "attention") return "ready";
   if (node.status === "abandoned") return "interrupted";
   return "partial";
@@ -41,8 +40,7 @@ export function decaySamples(qubit: string, tau = qubitMeasurements(qubit).t1) {
   return Array.from({ length: 21 }, (_, i) => {
     const time = i * 8;
     const fitted = 0.96 * Math.exp(-time / tau) + 0.02;
-    const noise =
-      Math.sin((i + 1) * (seed + 3) * 1.73) * 0.009 + Math.cos(i * 2.1) * 0.003;
+    const noise = Math.sin((i + 1) * (seed + 3) * 1.73) * 0.009 + Math.cos(i * 2.1) * 0.003;
     return { time, fitted, measured: Math.min(1, Math.max(0, fitted + noise)) };
   });
 }
@@ -51,14 +49,12 @@ export function decaySamples(qubit: string, tau = qubitMeasurements(qubit).t1) {
 export function nodeMeasurements(workflow: Workflow, node: ExperimentNode) {
   const qubit = (node.qubits || workflow.target).match(/Q\d+/i)?.[0] || "Q12";
   const base = qubitMeasurements(qubit);
-  const anomalyId =
-    workflow.experiment === "two" ? "CZXEBCal" : "ReadoutParaSweepByIQProb";
+  const anomalyId = workflow.experiment === "two" ? "CZXEBCal" : "ReadoutParaSweepByIQProb";
   const stage = measurementStage(node);
   const anomaly =
     node.attempt === 1 &&
     stage !== "preview" &&
-    (node.detail.includes("94.2%") ||
-      (workflow.scenario === "anomaly" && node.id === anomalyId));
+    (node.detail.includes("94.2%") || (workflow.scenario === "anomaly" && node.id === anomalyId));
   const fidelity = anomaly
     ? 94.2
     : /RB1QCal/.test(node.name)
@@ -77,40 +73,24 @@ export function nodeMeasurements(workflow: Workflow, node: ExperimentNode) {
 }
 
 function latestObservedNode(workflow: Workflow, first: string, retest: string) {
-  const later = workflow.nodes.find((node) => node.id === retest);
-  return later && measurementStage(later) === "ready"
-    ? later
-    : workflow.nodes.find((node) => node.id === first);
+  const later = workflow.nodes.find(node => node.id === retest);
+  return later && measurementStage(later) === "ready" ? later : workflow.nodes.find(node => node.id === first);
 }
 
 export function reportMeasurements(workflow: Workflow) {
-  const t1Node = workflow.nodes.find((node) => node.id === "T1Idle");
-  const t2Node = workflow.nodes.find((node) => node.id === "T2CPMG");
-  const rbNode = workflow.nodes.find((node) => node.id === "RB1QCal");
-  const readoutNode = latestObservedNode(
-    workflow,
-    "ReadoutParaSweepByIQProb",
-    "IqToProbabilityRetest",
-  );
+  const t1Node = workflow.nodes.find(node => node.id === "T1Idle");
+  const t2Node = workflow.nodes.find(node => node.id === "T2CPMG");
+  const rbNode = workflow.nodes.find(node => node.id === "RB1QCal");
+  const readoutNode = latestObservedNode(workflow, "ReadoutParaSweepByIQProb", "IqToProbabilityRetest");
   const czNode = latestObservedNode(workflow, "CZXEBCal", "CZXEBCalRetest");
-  const readout = readoutNode
-    ? nodeMeasurements(workflow, readoutNode).fidelity
-    : 98.9;
+  const readout = readoutNode ? nodeMeasurements(workflow, readoutNode).fidelity : 98.9;
   const cz = czNode ? nodeMeasurements(workflow, czNode).fidelity : 99.12;
   const preview = workflow.status === "draft" || workflow.status === "queued";
   const completed = workflow.status === "completed";
-  const label = preview
-    ? "示例预览·尚未执行"
-    : completed
-      ? "模拟完成报告"
-      : "阶段报告·流程未完成";
-  const failingReadout =
-    measurementStage(readoutNode) === "ready" &&
-    readout < DEMO_THRESHOLDS.fidelityPercent;
+  const label = preview ? "示例预览·尚未执行" : completed ? "模拟完成报告" : "阶段报告·流程未完成";
+  const failingReadout = measurementStage(readoutNode) === "ready" && readout < DEMO_THRESHOLDS.fidelityPercent;
   const failingCZ =
-    workflow.experiment === "two" &&
-    measurementStage(czNode) === "ready" &&
-    cz < DEMO_THRESHOLDS.fidelityPercent;
+    workflow.experiment === "two" && measurementStage(czNode) === "ready" && cz < DEMO_THRESHOLDS.fidelityPercent;
   const qualityFailed = failingReadout || failingCZ;
   const conclusion = preview
     ? "当前流程尚未执行，图表及数值均为示例预览，不能作为已执行结果。"

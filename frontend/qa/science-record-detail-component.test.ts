@@ -1,4 +1,4 @@
-import {existsSync,readFileSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -16,15 +16,9 @@ function harness(){
 }
 function all(tree:any):any[]{return tree&&typeof tree==='object'&&tree.props?[tree,...[tree.props.children].flat(Infinity).flatMap(all)]:[];}
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
-const blochHistoricalUrl=new URL('./fixtures/bloch-historical-records.json',import.meta.url);
-const contractFixtureUrl=new URL('../qa-artifacts/r19-p102-contract-fixture.json',import.meta.url);
-const sixRecordsUrl=new URL('./fixtures/science-historical-six-records.json',import.meta.url);
-const blochHistoricalOptions={skip:!existsSync(blochHistoricalUrl)&&'Private regression fixture excluded from source release'};
-const contractFixtureOptions={skip:!existsSync(contractFixtureUrl)&&'Generated QA artifact excluded from source release'};
-const sixRecordsOptions={skip:!existsSync(sixRecordsUrl)&&'Private regression fixture excluded from source release'};
 
-test('Bloch normal entry imports historical CPMG N2 and native phase without adopting its failed fit',blochHistoricalOptions,async()=>{
- const records=JSON.parse(readFileSync(blochHistoricalUrl,'utf8')).records;
+test('Bloch normal entry imports historical CPMG N2 and native phase without adopting its failed fit',async()=>{
+ const records=JSON.parse(readFileSync(new URL('./fixtures/bloch-historical-records.json',import.meta.url),'utf8')).records;
  records.push({id:'model-not-acquired',kind:'predistortion',dataKind:'simulation',scope:{},input:{},result:{source:'model'}});
  records.push({id:'fixture-not-real',kind:'measurement',dataKind:'fixture',scope:{},input:{},result:{source:'fixture'}});
  const cpmg=records.find((r:any)=>r.result.procedureId==='sq_cpmg'),t1=records.find((r:any)=>r.result.procedureId==='sq_t1');
@@ -52,8 +46,8 @@ test('Bloch normal entry imports historical CPMG N2 and native phase without ado
  assert.equal(JSON.stringify(records),original);
 });
 
-test('normal signal entry reads actual compiled samples on demand and keeps ADC and missing target separate',contractFixtureOptions,async()=>{
- const response=JSON.parse(readFileSync(contractFixtureUrl,'utf8'));
+test('normal signal entry reads actual compiled samples on demand and keeps ADC and missing target separate',async()=>{
+ const response=JSON.parse(readFileSync(new URL('../qa-artifacts/r19-p102-contract-fixture.json',import.meta.url),'utf8'));
  const record={id:response.recordId,kind:'measurement',source:'acquisition',reference:{workflowId:response.workflowId,attemptId:response.attemptId},scope:{workflowId:response.workflowId,resourceId:'Q11'},input:{},
   result:{procedureId:'sq_rabi_time',source:'acquisition',dataKind:'real',parameters:{drive_amp:.3},acquiredAt:'2026-11-18T12:26:27Z',
    sourceSeries:[{id:'adc',label:'ADC projection',quantity:'iq_amplitude',unit:'ADC',x:[0,1e-6],xUnit:'s',values:[.1,.5]}]}};
@@ -251,8 +245,8 @@ test('R09 calibration import preserves file bytes and comparison mask can restor
 });
 
 
-test('production six historical summaries distinguish actual method before loading details',sixRecordsOptions,async()=>{
- const records=JSON.parse(readFileSync(sixRecordsUrl,'utf8'));
+test('production six historical summaries distinguish actual method before loading details',async()=>{
+ const records=JSON.parse(readFileSync(new URL('./fixtures/science-historical-six-records.json',import.meta.url),'utf8'));
  const expected=['CPMG · T₂(N)','Spin Echo · T₂','幅度 Rabi','Ramsey · T₂*','T₁ 能量弛豫','时间 Rabi'];
  const calls:string[]=[];const props={gateway:{get:async(path:string)=>{calls.push(path);return path.includes('/overview')?{}:{records,hasMore:false};}}};
  const view=harness();view.render(props);await tick();let tree=view.render(props);

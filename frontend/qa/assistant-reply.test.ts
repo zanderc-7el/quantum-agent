@@ -42,10 +42,14 @@ test('preserves scientific values, unmatched markers, code and indented list con
 });
 
 test('only model text is formatted in the global and workflow chats', () => {
-  const read = (name: string) => readFileSync(new URL(name, components), 'utf8');
-  assert.match(read('WorkspaceControl.tsx'), /m\.role==='assistant' \? <AssistantReply text=\{m\.content\} technical=\{technicalReplyRequested\(history, index\)\}\/\> : <div>\{m\.content\}<\/div>/);
-  assert.match(read('WorkspaceControl.tsx'), /<AssistantReply text=\{m\.analysisMessage\} technical=\{technicalReplyRequested\(history, index\)\}\/\>/);
+  // Layout-independent: whitespace is removed before matching, and the parentheses a formatter
+  // puts around multi-line JSX branches are optional. The asserted structure is unchanged.
+  const read = (name: string) => readFileSync(new URL(name, components), 'utf8').replace(/\s+/g, '');
+  const reply = (text: string) => `<AssistantReplytext=\\{${text}\\}technical=\\{technicalReplyRequested\\(history,index\\)\\}/>`;
+  const assistant = (subject: string) => `${subject}\\.role===["']assistant["']\\?\\(?`;
+  assert.match(read('WorkspaceControl.tsx'), new RegExp(`${assistant('m')}${reply('m\\.content')}\\)?:\\(?<div>\\{m\\.content\\}</div>`));
+  assert.match(read('WorkspaceControl.tsx'), new RegExp(reply('m\\.analysisMessage')));
   for (const name of ['WorkflowFloatingChat.tsx', 'RemotePanels.tsx']) {
-    assert.match(read(name), /message\.role === "assistant" \? <AssistantReply text=\{message\.(?:content|text)\} technical=\{technicalReplyRequested\(history, index\)\}\/\> : <(?:div|p)>/);
+    assert.match(read(name), new RegExp(`${assistant('message')}${reply('message\\.(?:content|text)')}\\)?:\\(?<(?:div|p)>`));
   }
 });

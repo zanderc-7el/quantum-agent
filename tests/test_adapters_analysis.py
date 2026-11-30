@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'tests/fixtures/archived_analysis/f8-jobs.json'
 
 
-@unittest.skipUnless(AVAILABLE and SOURCE.is_file(), 'Requires the local archived-analysis fixture and F8 Python312 interpreter')
+@unittest.skipUnless(AVAILABLE, 'Use the F8 Python312 interpreter for offline math tests')
 class ArchivedAnalysis(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

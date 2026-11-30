@@ -1,5 +1,5 @@
-import type { CreateWorkflowInput, Workflow } from '../types.ts';
-import { isManualWorkflow } from './workflowControls.ts';
+import type { CreateWorkflowInput, Workflow } from "../types.ts";
+import { isManualWorkflow } from "./workflowControls.ts";
 
 export const manualSelectionKey = (projectId: string) => `qcal:manual-workspace:${projectId}`;
 
@@ -9,5 +9,5 @@ export function selectedManualWorkflow(workflows: Workflow[], selectedId?: strin
 }
 
 export function manualDraftInput(input: CreateWorkflowInput): CreateWorkflowInput {
-  return { ...input, mode: 'real', policy: 'strict', experiment: 'single', coverage: 'full', qubits: 1 };
+  return { ...input, mode: "real", policy: "strict", experiment: "single", coverage: "full", qubits: 1 };
 }

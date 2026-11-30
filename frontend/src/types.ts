@@ -1,18 +1,6 @@
 export type WorkflowStatus =
-  | "draft"
-  | "queued"
-  | "running"
-  | "attention"
-  | "paused"
-  | "completed"
-  | "failed"
-  | "aborted";
-export type NodeStatus =
-  | "success"
-  | "running"
-  | "pending"
-  | "attention"
-  | "abandoned";
+  "draft" | "queued" | "running" | "attention" | "paused" | "completed" | "failed" | "aborted";
+export type NodeStatus = "success" | "running" | "pending" | "attention" | "abandoned";
 export type Policy = "strict" | "threshold" | "autopilot";
 export type Scenario = "normal" | "anomaly";
 export type WorkflowCoverage = "main" | "full" | "working_point";
@@ -35,22 +23,43 @@ export interface WorkingPointCoverage {
   label: string;
 }
 export interface ReadoutRevalidation {
-  id: string; state: string; resourceId: string; sourceAttemptId: string;
-  optimizerNodeId: string; rabiNodeId: string; origin?: string;
-  validationStatus?: string; withdrawalOperationId?: string; lastFixedAttemptId?: string; endedAt?: string;
+  id: string;
+  state: string;
+  resourceId: string;
+  sourceAttemptId: string;
+  optimizerNodeId: string;
+  rabiNodeId: string;
+  origin?: string;
+  validationStatus?: string;
+  withdrawalOperationId?: string;
+  lastFixedAttemptId?: string;
+  endedAt?: string;
   values: { readout_hz: number; readout_amp: number };
   parameterVersions: Record<string, number>;
 }
 export interface ReadoutWithdrawal {
-  ruleVersion: string; operationId: string; source: 'operator_withdrawal';
-  validationStatus: string; revalidationId: string; reason: string; createdAt: string;
-  before: Pick<ReadoutRevalidation, 'values' | 'parameterVersions'>;
-  after: Pick<ReadoutRevalidation, 'values' | 'parameterVersions'>;
-  sourceEvidence: { optimizerAttemptId: string; baselineIqAttemptId: string; operations: { operationId: string; rawSha256: string[]; receiptSha256?: string }[] };
+  ruleVersion: string;
+  operationId: string;
+  source: "operator_withdrawal";
+  validationStatus: string;
+  revalidationId: string;
+  reason: string;
+  createdAt: string;
+  before: Pick<ReadoutRevalidation, "values" | "parameterVersions">;
+  after: Pick<ReadoutRevalidation, "values" | "parameterVersions">;
+  sourceEvidence: {
+    optimizerAttemptId: string;
+    baselineIqAttemptId: string;
+    operations: { operationId: string; rawSha256: string[]; receiptSha256?: string }[];
+  };
   invalidatedNodes: string[];
 }
 export interface ReadoutWithdrawalRequest {
-  operationId: string; expectedRevision: number; revalidationId: string; sourceAttemptId: string; reason: string;
+  operationId: string;
+  expectedRevision: number;
+  revalidationId: string;
+  sourceAttemptId: string;
+  reason: string;
 }
 export interface ExperimentNode {
   id: string;
@@ -73,7 +82,20 @@ export interface ExperimentNode {
   latestAttemptId?: string;
   rules?: Rule[];
   dependsOn?: string[];
-  telemetry?: { rowNumber?: number; completedRows?: number; totalRows?: number; jobIndex?: number; jobCount?: number; jobProgress?: number; progress?: number; progressBasis?: string; message?: string; prob_hz?: number; drive_hz?: number; [key: string]: unknown };
+  telemetry?: {
+    rowNumber?: number;
+    completedRows?: number;
+    totalRows?: number;
+    jobIndex?: number;
+    jobCount?: number;
+    jobProgress?: number;
+    progress?: number;
+    progressBasis?: string;
+    message?: string;
+    prob_hz?: number;
+    drive_hz?: number;
+    [key: string]: unknown;
+  };
   editableParameterKeys?: string[];
 }
 export interface Workflow {
@@ -100,14 +122,28 @@ export interface Workflow {
   resultSummary?: unknown;
   maxAttemptsPerNode?: number | null;
   maxWorkflowAttempts?: number | null;
-  supplementalAcceptance?: { policyVersion: string; policyHash: string; installedAt: string; reason: string; applicableProcedures: string[] };
+  supplementalAcceptance?: {
+    policyVersion: string;
+    policyHash: string;
+    installedAt: string;
+    reason: string;
+    applicableProcedures: string[];
+  };
   readoutRevalidations?: Record<string, ReadoutRevalidation>;
   rbDiagnostic?: RbDiagnosticMarker;
   lastReadoutWithdrawal?: ReadoutWithdrawal;
   maxTotalShots?: number | null;
   reservedShots?: number;
   budget?: { mode?: "accounting_only"; [key: string]: unknown };
-  shotAccounting?: { confirmedShots: number; operations: number; unresolvedOperations: number; unattributedReservedShots: number; reservedShots: number; attempts: number; scienceChildren: number };
+  shotAccounting?: {
+    confirmedShots: number;
+    operations: number;
+    unresolvedOperations: number;
+    unattributedReservedShots: number;
+    reservedShots: number;
+    attempts: number;
+    scienceChildren: number;
+  };
   adapterId?: string;
   adapterProfileHash?: string;
   adapter?: AdapterIdentity;
@@ -139,18 +175,36 @@ export interface Workflow {
   }[];
   approved: boolean;
 }
-export interface BiasStartRequirement {resourceId:string;nodeId:string;lineId:string;routeSha256:string;startSettingV:number;endSettingV:number;unit:'V'}
-export interface BiasStartCommand {operationId:string;expectedRevision:number;biasStartConfirmation:{confirmed:true;routeSha256:string;startSettingV:number;endSettingV:number}}
-export interface BiasStartIntent {workflowId:string;nodeId:string;operationId:string;expectedRevision:number;requirement:BiasStartRequirement}
+export interface BiasStartRequirement {
+  resourceId: string;
+  nodeId: string;
+  lineId: string;
+  routeSha256: string;
+  startSettingV: number;
+  endSettingV: number;
+  unit: "V";
+}
+export interface BiasStartCommand {
+  operationId: string;
+  expectedRevision: number;
+  biasStartConfirmation: { confirmed: true; routeSha256: string; startSettingV: number; endSettingV: number };
+}
+export interface BiasStartIntent {
+  workflowId: string;
+  nodeId: string;
+  operationId: string;
+  expectedRevision: number;
+  requirement: BiasStartRequirement;
+}
 export interface CreateWorkflowInput {
   operationId?: string;
   manualProcedureId?: string;
   manualParameters?: Record<string, number | string | number[]>;
-  executionProfile?: 'science-v3' | 'science-v3-irb' | 'science-shape-repeat5' | 'science-flux';
+  executionProfile?: "science-v3" | "science-v3-irb" | "science-shape-repeat5" | "science-flux";
   manualWorkingPointId?: string;
   sourceWorkflowId?: string;
   biasDeploymentVersionId?: string;
-  manualScienceReferences?: {role: string; recordId: string}[];
+  manualScienceReferences?: { role: string; recordId: string }[];
   chipVersionId?: string;
   deploymentVersionId?: string;
   mode?: "replay" | "real";
@@ -170,74 +224,291 @@ export interface AppState {
   workflows: Workflow[];
   seq?: number;
 }
-export interface Artifact { id: string; name: string; kind: "image" | "raw" | "json" | "text"; url: string; sha256: string; sourcePath?: string; }
+export interface Artifact {
+  id: string;
+  name: string;
+  kind: "image" | "raw" | "json" | "text";
+  url: string;
+  sha256: string;
+  sourcePath?: string;
+}
 export interface SupplementalQuality {
-  policyVersion: string; policyHash: string; accepted: boolean;
-  receipts: Partial<Record<'selection' | 'verification' | 'cross', { status: 'passed' | 'failed' | 'unverified'; accepted: boolean; reasons: string[]; checks: unknown[]; evidenceHash: string; registeredEvidence?: unknown }>>;
+  policyVersion: string;
+  policyHash: string;
+  accepted: boolean;
+  receipts: Partial<
+    Record<
+      "selection" | "verification" | "cross",
+      {
+        status: "passed" | "failed" | "unverified";
+        accepted: boolean;
+        reasons: string[];
+        checks: unknown[];
+        evidenceHash: string;
+        registeredEvidence?: unknown;
+      }
+    >
+  >;
 }
 export interface MeasurementResult {
   technicalDetails?: Record<string, unknown>;
-  executionSummary?: { version: number; reason: string; measurementData: "none" | "partial" | "unconfirmed"; rawDataAvailable: boolean; pointsCompleted: number | null; selectionRetained: boolean; message: string; receiptOperationIds?: string[] };
+  executionSummary?: {
+    version: number;
+    reason: string;
+    measurementData: "none" | "partial" | "unconfirmed";
+    rawDataAvailable: boolean;
+    pointsCompleted: number | null;
+    selectionRetained: boolean;
+    message: string;
+    receiptOperationIds?: string[];
+  };
   selectionResult?: MeasurementResult;
   supplementalQuality?: SupplementalQuality;
   stale?: boolean;
   partial?: boolean;
   verificationPending?: boolean;
   dataKind: "historical" | "real";
-  sourceRunId?: string; acquiredAt?: string;
-  metrics: Record<string, number | null>; units?: Record<string, string>;
+  sourceRunId?: string;
+  acquiredAt?: string;
+  metrics: Record<string, number | null>;
+  units?: Record<string, string>;
   quality: { status: "passed" | "failed" | "unverified"; reasons: string[] };
   artifacts: Artifact[];
   series?: { name: string; x: number[]; y: number[]; xUnit?: string; yUnit?: string; fit?: boolean }[];
-  parameters?: Record<string, unknown>; provenance?: unknown; methodLabel?: string;
+  parameters?: Record<string, unknown>;
+  provenance?: unknown;
+  methodLabel?: string;
 }
 export interface Rule {
-  id: string; version: string | number; title: string; scope: unknown;
-  trigger: unknown; action: unknown; verification: unknown; evidence: string[];
-  policyStatus?: string; publishedAt?: string; sourceSha256?: string;
+  id: string;
+  version: string | number;
+  title: string;
+  scope: unknown;
+  trigger: unknown;
+  action: unknown;
+  verification: unknown;
+  evidence: string[];
+  policyStatus?: string;
+  publishedAt?: string;
+  sourceSha256?: string;
 }
-export interface Attempt { id: string; nodeId: string; number: number; state: string; startedAt: string; endedAt?: string; parameters: Record<string, unknown>; parameterVersions: Record<string, number>; result?: MeasurementResult; error?: unknown; operationId: string; mode: string; procedureId?: string; executionBinding?:Record<string,unknown>;verificationOperationId?:string;verificationParameters?:Record<string,unknown>; }
+export interface Attempt {
+  id: string;
+  nodeId: string;
+  number: number;
+  state: string;
+  startedAt: string;
+  endedAt?: string;
+  parameters: Record<string, unknown>;
+  parameterVersions: Record<string, number>;
+  result?: MeasurementResult;
+  error?: unknown;
+  operationId: string;
+  mode: string;
+  procedureId?: string;
+  executionBinding?: Record<string, unknown>;
+  verificationOperationId?: string;
+  verificationParameters?: Record<string, unknown>;
+}
 export interface SelectionVerificationBudgetLookahead {
   version: "selection-verification-budget/1";
-  selectionShots: number; verificationShotsUpperBound: number; jointShots: number; remainingShotsAtCheck: number | null; budgetMode?: "accounting_only";
-  verificationBasis: "same_sampling_counts_after_calibration_only" | "arclight_single_setting_same_shots_captures_blocks";
-  reservation: false; candidateKnown: false; actualVerificationPlanRechecked: true;
+  selectionShots: number;
+  verificationShotsUpperBound: number;
+  jointShots: number;
+  remainingShotsAtCheck: number | null;
+  budgetMode?: "accounting_only";
+  verificationBasis:
+    "same_sampling_counts_after_calibration_only" | "arclight_single_setting_same_shots_captures_blocks";
+  reservation: false;
+  candidateKnown: false;
+  actualVerificationPlanRechecked: true;
 }
 export interface RbDiagnosticMarker {
-  id: string; commandOperationId: string; policyVersion: "rb-after-cpmg-diagnostic/1";
+  id: string;
+  commandOperationId: string;
+  policyVersion: "rb-after-cpmg-diagnostic/1";
   state: "queued" | "running" | "completed" | "failed" | "interrupted" | "invalidated";
-  sourceNodeId: string; sourceAttemptId: string; targetNodeId: string; attemptId: string | null;
-  sourceProofSha256: string; physicalParameterVersions: Record<string, number>;
-  requestedAt: string; finishedAt?: string; resultStatus?: string; publication: "disabled_diagnostic_only";
+  sourceNodeId: string;
+  sourceAttemptId: string;
+  targetNodeId: string;
+  attemptId: string | null;
+  sourceProofSha256: string;
+  physicalParameterVersions: Record<string, number>;
+  requestedAt: string;
+  finishedAt?: string;
+  resultStatus?: string;
+  publication: "disabled_diagnostic_only";
 }
 export interface RbDiagnosticInspection {
-  schema: "qcal-rb-diagnostic-inspection/1"; workflowId: string; revision: number;
-  policyVersion: "rb-after-cpmg-diagnostic/1"; eligible: boolean; reasons: { code: string; message: string }[];
-  sourceNodeId?: string; sourceAttemptId?: string; targetNodeId?: string; sourceProofSha256?: string;
-  physicalParameterVersions?: Record<string, number>; budgetLookahead?: SelectionVerificationBudgetLookahead;
+  schema: "qcal-rb-diagnostic-inspection/1";
+  workflowId: string;
+  revision: number;
+  policyVersion: "rb-after-cpmg-diagnostic/1";
+  eligible: boolean;
+  reasons: { code: string; message: string }[];
+  sourceNodeId?: string;
+  sourceAttemptId?: string;
+  targetNodeId?: string;
+  sourceProofSha256?: string;
+  physicalParameterVersions?: Record<string, number>;
+  budgetLookahead?: SelectionVerificationBudgetLookahead;
   marker: RbDiagnosticMarker | null;
 }
 export interface RbDiagnosticRequest {
-  action: "queue_rb_diagnostic"; operationId: string; expectedRevision: number; nodeId: string; attemptId: string;
-  policyVersion: "rb-after-cpmg-diagnostic/1"; sourceProofSha256: string;
+  action: "queue_rb_diagnostic";
+  operationId: string;
+  expectedRevision: number;
+  nodeId: string;
+  attemptId: string;
+  policyVersion: "rb-after-cpmg-diagnostic/1";
+  sourceProofSha256: string;
 }
-export interface Decision { budgetLookahead?: SelectionVerificationBudgetLookahead; id: string; nodeId: string; attemptId?: string; createdAt: string; source: "rule" | "model" | "operator"; action: string; reason: string; evidenceIds: string[]; ruleId?: string; parameterChanges?: Record<string, unknown>; targetNodeId?: string; invalidatedNodes?: string[]; status?: string; }
-export interface NodeDetail {executionVersionOptions?:{id:'rabi16-v1';label:string}[];attemptExecutionVersion?:{executionVersion:string;label:string;state:string;nextAttemptNumber:number;adapterId:string;adapterProfileHash:string;authorizationId:string;scope:string}|null;workflowRevision?:number;parameterVersions?:Record<string,number>; node: ExperimentNode; attempts: Attempt[]; decisions: Decision[]; rules: Rule[]; parameterBounds?: ParameterBounds; parameters?: Record<string, unknown>; executionDefaults?: Record<string, unknown>; executionDefaultsSource?: string; resolvedExecutionPlan?: {status:'ready'|'unavailable';source:string;parameters?:Record<string,unknown>;estimatedTotalShots?:number;totalRows?:number;adapterProfileHash?:string;scope?:unknown;reason?:string;code?:string}; }
-export interface Resource { id: string; label: string; engineKey?: string; [key: string]: unknown; }
-export interface AdapterIdentity { id?: string; name?: string }
-export interface ParameterBound { min: number; max: number; unit?: string; label?: string; integer?: boolean; enum?: number[]; type?:string;minItems?:number;maxItems?:number;strictlyIncreasing?:boolean }
-export interface ScienceParameterBound { min?: number; max?: number; unit?: string; label?: string; integer?: boolean; enum?: (number | string)[]; default?: number | string | number[]; type?: string; minItems?:number;maxItems?:number;strictlyIncreasing?:boolean;unique?:boolean;required?:boolean; }
-export interface ObservedResourceBinding { sourceWorkflowId: string; resourceId: string; sha256: string; physicalDesignId: null; identityClaim: string; }
-export interface ScienceExecutionScope { chipVersionId?: string | null; deploymentVersionId?: string | null; sourceWorkflowId?: string; biasDeploymentVersionId?:string; resourceId: string; }
-export interface ScienceExecutionMethod { procedureId: string; label: string; capability: string; reason?: string; executionProfile?: string; scienceSourceRoles: string[]; scienceSourceRolesByMode?: Record<string, string[]>; parameterKeysByMode?: Record<string, string[]>; scienceSourceMethods?: Record<string, string[]>; parameterBounds: Record<string, ScienceParameterBound>; parameterDefaults?: Record<string, number | string | number[]>; }
-export interface ScienceExecutionCatalog { executionProfile: string; configurationBinding: ScienceExecutionScope & {adapterProfileHash?: string;observedResourceBinding?:ObservedResourceBinding;identityLabel?:string}; observedResourceBinding?:ObservedResourceBinding; manualMethods: ScienceExecutionMethod[]; preflight?: {staticReady?: boolean; reason?: string;missingFields?:Record<string,string[]>}; capabilities?: {procedures?: Record<string, {available?: boolean; reason?: string; status?: string}>}; adapter?: AdapterIdentity; }
+export interface Decision {
+  budgetLookahead?: SelectionVerificationBudgetLookahead;
+  id: string;
+  nodeId: string;
+  attemptId?: string;
+  createdAt: string;
+  source: "rule" | "model" | "operator";
+  action: string;
+  reason: string;
+  evidenceIds: string[];
+  ruleId?: string;
+  parameterChanges?: Record<string, unknown>;
+  targetNodeId?: string;
+  invalidatedNodes?: string[];
+  status?: string;
+}
+export interface NodeDetail {
+  executionVersionOptions?: { id: "rabi16-v1"; label: string }[];
+  attemptExecutionVersion?: {
+    executionVersion: string;
+    label: string;
+    state: string;
+    nextAttemptNumber: number;
+    adapterId: string;
+    adapterProfileHash: string;
+    authorizationId: string;
+    scope: string;
+  } | null;
+  workflowRevision?: number;
+  parameterVersions?: Record<string, number>;
+  node: ExperimentNode;
+  attempts: Attempt[];
+  decisions: Decision[];
+  rules: Rule[];
+  parameterBounds?: ParameterBounds;
+  parameters?: Record<string, unknown>;
+  executionDefaults?: Record<string, unknown>;
+  executionDefaultsSource?: string;
+  resolvedExecutionPlan?: {
+    status: "ready" | "unavailable";
+    source: string;
+    parameters?: Record<string, unknown>;
+    estimatedTotalShots?: number;
+    totalRows?: number;
+    adapterProfileHash?: string;
+    scope?: unknown;
+    reason?: string;
+    code?: string;
+  };
+}
+export interface Resource {
+  id: string;
+  label: string;
+  engineKey?: string;
+  [key: string]: unknown;
+}
+export interface AdapterIdentity {
+  id?: string;
+  name?: string;
+}
+export interface ParameterBound {
+  min: number;
+  max: number;
+  unit?: string;
+  label?: string;
+  integer?: boolean;
+  enum?: number[];
+  type?: string;
+  minItems?: number;
+  maxItems?: number;
+  strictlyIncreasing?: boolean;
+}
+export interface ScienceParameterBound {
+  min?: number;
+  max?: number;
+  unit?: string;
+  label?: string;
+  integer?: boolean;
+  enum?: (number | string)[];
+  default?: number | string | number[];
+  type?: string;
+  minItems?: number;
+  maxItems?: number;
+  strictlyIncreasing?: boolean;
+  unique?: boolean;
+  required?: boolean;
+}
+export interface ObservedResourceBinding {
+  sourceWorkflowId: string;
+  resourceId: string;
+  sha256: string;
+  physicalDesignId: null;
+  identityClaim: string;
+}
+export interface ScienceExecutionScope {
+  chipVersionId?: string | null;
+  deploymentVersionId?: string | null;
+  sourceWorkflowId?: string;
+  biasDeploymentVersionId?: string;
+  resourceId: string;
+}
+export interface ScienceExecutionMethod {
+  procedureId: string;
+  label: string;
+  capability: string;
+  reason?: string;
+  executionProfile?: string;
+  scienceSourceRoles: string[];
+  scienceSourceRolesByMode?: Record<string, string[]>;
+  parameterKeysByMode?: Record<string, string[]>;
+  scienceSourceMethods?: Record<string, string[]>;
+  parameterBounds: Record<string, ScienceParameterBound>;
+  parameterDefaults?: Record<string, number | string | number[]>;
+}
+export interface ScienceExecutionCatalog {
+  executionProfile: string;
+  configurationBinding: ScienceExecutionScope & {
+    adapterProfileHash?: string;
+    observedResourceBinding?: ObservedResourceBinding;
+    identityLabel?: string;
+  };
+  observedResourceBinding?: ObservedResourceBinding;
+  manualMethods: ScienceExecutionMethod[];
+  preflight?: { staticReady?: boolean; reason?: string; missingFields?: Record<string, string[]> };
+  capabilities?: { procedures?: Record<string, { available?: boolean; reason?: string; status?: string }> };
+  adapter?: AdapterIdentity;
+}
 export type ParameterBounds = Record<string, ParameterBound>;
-export interface Catalog { blueprint: { version: string; nodes: ExperimentNode[]; edges: NonNullable<Workflow["edges"]> }; resources: Resource[]; rules: Rule[]; capabilities: unknown; adapter?: AdapterIdentity; parameterBounds?: ParameterBounds; coverage?: { realDefault?: WorkflowCoverage; main?: string; full?: string; working_point?: string }; workingPointCoverage?: WorkingPointCoverage; stages?: { id: string; label: string; capability?: string; reason?: string; requiresHardwareConfirmation?: boolean; blueprintVersion?: string; adapter?: AdapterIdentity }[]; }
+export interface Catalog {
+  blueprint: { version: string; nodes: ExperimentNode[]; edges: NonNullable<Workflow["edges"]> };
+  resources: Resource[];
+  rules: Rule[];
+  capabilities: unknown;
+  adapter?: AdapterIdentity;
+  parameterBounds?: ParameterBounds;
+  coverage?: { realDefault?: WorkflowCoverage; main?: string; full?: string; working_point?: string };
+  workingPointCoverage?: WorkingPointCoverage;
+  stages?: {
+    id: string;
+    label: string;
+    capability?: string;
+    reason?: string;
+    requiresHardwareConfirmation?: boolean;
+    blueprintVersion?: string;
+    adapter?: AdapterIdentity;
+  }[];
+}
 export type RemoteAction = WorkflowAction | "run_step" | "backtrack" | "confirm_hardware" | "reconcile" | "decide";
-export type WorkflowAction =
-  | "start"
-  | "pause"
-  | "resume"
-  | "approve"
-  | "retry"
-  | "abort";
+export type WorkflowAction = "start" | "pause" | "resume" | "approve" | "retry" | "abort";

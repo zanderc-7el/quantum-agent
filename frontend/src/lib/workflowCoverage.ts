@@ -3,7 +3,10 @@ import type { Catalog, CreateWorkflowInput, Workflow, WorkflowCoverage } from ".
 type CoverageContext = Pick<CreateWorkflowInput, "mode" | "experiment" | "resourceIds" | "coverage">;
 
 /** Display eligibility follows the backend catalog; the create endpoint revalidates the exact profile. */
-export function workingPointUnavailableReason(catalog: Catalog | undefined, input: CoverageContext): string | undefined {
+export function workingPointUnavailableReason(
+  catalog: Catalog | undefined,
+  input: CoverageContext,
+): string | undefined {
   if (input.mode !== "real") return "已有工作点复刻仅用于真实测量。";
   if (input.experiment !== "single") return "已有工作点复刻仅用于单比特流程。";
   const capability = catalog?.workingPointCoverage;
@@ -24,7 +27,8 @@ export function defaultCoverage(mode: CreateWorkflowInput["mode"]): WorkflowCove
 }
 
 export function coverageDescription(coverage: WorkflowCoverage): string {
-  if (coverage === "working_point") return "复用已审计 Q11 参考点作初值，不重做读出找腔、功率扫描和比特定频；从 Rabi 开始，10 项脉冲测量重新采集。历史结果不计本次通过。";
+  if (coverage === "working_point")
+    return "复用已审计 Q11 参考点作初值，不重做读出找腔、功率扫描和比特定频；从 Rabi 开始，10 项脉冲测量重新采集。历史结果不计本次通过。";
   if (coverage === "full") return "八个主步骤，以及功率扫描、时间 Rabi、AllXY、Ramsey、Echo 的独立采集。";
   return "执行原流程八个主步骤。";
 }

@@ -1,10 +1,4 @@
-import type {
-  AppState,
-  CreateWorkflowInput,
-  Policy,
-  Workflow,
-  WorkflowAction,
-} from "../types.ts";
+import type { AppState, CreateWorkflowInput, Policy, Workflow, WorkflowAction } from "../types.ts";
 import {
   applyAction,
   assertWorkspaceSize,
@@ -51,9 +45,7 @@ function copy<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
-export function createMockGateway(
-  dependencies: MockGatewayDependencies = {},
-): MockWorkflowGateway {
+export function createMockGateway(dependencies: MockGatewayDependencies = {}): MockWorkflowGateway {
   let state = copy((dependencies.load ?? loadState)());
   const persist = dependencies.save ?? persistWorkflowState;
   const listeners = new Set<(state: AppState) => void>();
@@ -67,7 +59,9 @@ export function createMockGateway(
         state = saved;
         for (const listener of listeners) listener(snapshot());
       }
-    } catch { /* Preserve the active snapshot when storage access is denied. */ }
+    } catch {
+      /* Preserve the active snapshot when storage access is denied. */
+    }
   };
   const commit = (next: AppState) => {
     assertWorkspaceSize(next);
@@ -77,7 +71,7 @@ export function createMockGateway(
   };
   const find = (id: string) => {
     synchronize();
-    const workflow = state.workflows.find((item) => item.id === id);
+    const workflow = state.workflows.find(item => item.id === id);
     if (!workflow) throw new Error(`未找到工作流 ${id}，请刷新列表后重试。`);
     return workflow;
   };
@@ -87,9 +81,7 @@ export function createMockGateway(
     if (workflow !== previous) {
       commit({
         ...state,
-        workflows: state.workflows.map((item) =>
-          item.id === id ? workflow : item,
-        ),
+        workflows: state.workflows.map(item => (item.id === id ? workflow : item)),
       });
     }
     return copy(workflow);
@@ -122,10 +114,10 @@ export function createMockGateway(
       return copy(workflow);
     },
     async act(id, action) {
-      return update(id, (workflow) => applyAction(workflow, action));
+      return update(id, workflow => applyAction(workflow, action));
     },
     async policy(id, policy) {
-      return update(id, (workflow) => setPolicy(workflow, policy));
+      return update(id, workflow => setPolicy(workflow, policy));
     },
     async importWorkflows(json) {
       synchronize();
@@ -137,7 +129,9 @@ export function createMockGateway(
     },
     subscribe(listener) {
       listeners.add(listener);
-      const onStorage = (event: StorageEvent) => { if (event.key === STORAGE_KEY) synchronize(); };
+      const onStorage = (event: StorageEvent) => {
+        if (event.key === STORAGE_KEY) synchronize();
+      };
       if (!dependencies.load && typeof window !== "undefined") window.addEventListener("storage", onStorage);
       return () => {
         listeners.delete(listener);
@@ -146,12 +140,8 @@ export function createMockGateway(
     },
     advance(seconds = 1) {
       synchronize();
-      const workflows = state.workflows.map((workflow) =>
-        tickWorkflow(workflow, seconds),
-      );
-      if (
-        workflows.some((workflow, index) => workflow !== state.workflows[index])
-      ) {
+      const workflows = state.workflows.map(workflow => tickWorkflow(workflow, seconds));
+      if (workflows.some((workflow, index) => workflow !== state.workflows[index])) {
         commit({ ...state, workflows });
       }
     },

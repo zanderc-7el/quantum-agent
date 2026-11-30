@@ -38,24 +38,29 @@ export function createAccountSnapshotSync(options: {
     // but retain one trailing refresh instead of dropping a recent recovery.
     const delay = force ? 0 : 1000 - (now() - lastStarted);
     if (delay > 0) {
-      if (scheduled === undefined) scheduled = schedule(() => {
-        scheduled = undefined;
-        void refresh(true);
-      }, delay);
+      if (scheduled === undefined)
+        scheduled = schedule(() => {
+          scheduled = undefined;
+          void refresh(true);
+        }, delay);
       return Promise.resolve();
     }
     clearScheduled();
     lastStarted = now();
     const requested = ++generation;
-    const task = Promise.resolve().then(() => {
-      if (!disposed && requested === generation) return options.readStatus();
-    }).then(status => {
-      if (!disposed && requested === generation && status) options.onStatus(status);
-    }).catch(() => {
-      if (!disposed && requested === generation) options.onUnavailable?.();
-    }).finally(() => {
-      if (flight === task) flight = undefined;
-    });
+    const task = Promise.resolve()
+      .then(() => {
+        if (!disposed && requested === generation) return options.readStatus();
+      })
+      .then(status => {
+        if (!disposed && requested === generation && status) options.onStatus(status);
+      })
+      .catch(() => {
+        if (!disposed && requested === generation) options.onUnavailable?.();
+      })
+      .finally(() => {
+        if (flight === task) flight = undefined;
+      });
     flight = task;
     return task;
   };
@@ -86,14 +91,19 @@ export function createAccountSnapshotSync(options: {
 }
 
 /** Only refreshes GET snapshots; never invokes account connect or inference. */
-export function bindAccountSnapshotRefresh(sync: AccountSnapshotSync, options: {
-  windowTarget: Pick<EventTarget, "addEventListener" | "removeEventListener">;
-  documentTarget: Pick<EventTarget, "addEventListener" | "removeEventListener">;
-  visible: () => boolean;
-  subscribeConnection: (listener: (state: ConnectionState) => void) => () => void;
-  onConnection: (state: ConnectionState) => void;
-}): () => void {
-  const refreshVisible = () => { if (options.visible()) void sync.refresh(); };
+export function bindAccountSnapshotRefresh(
+  sync: AccountSnapshotSync,
+  options: {
+    windowTarget: Pick<EventTarget, "addEventListener" | "removeEventListener">;
+    documentTarget: Pick<EventTarget, "addEventListener" | "removeEventListener">;
+    visible: () => boolean;
+    subscribeConnection: (listener: (state: ConnectionState) => void) => () => void;
+    onConnection: (state: ConnectionState) => void;
+  },
+): () => void {
+  const refreshVisible = () => {
+    if (options.visible()) void sync.refresh();
+  };
   options.windowTarget.addEventListener("focus", refreshVisible);
   options.documentTarget.addEventListener("visibilitychange", refreshVisible);
   const unsubscribe = options.subscribeConnection(state => {

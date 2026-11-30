@@ -1,11 +1,11 @@
 .fc-root {
-  --fc-surface: #0a111b;
-  --fc-border: #233344;
-  --fc-text: #e1eaf4;
-  --fc-muted: #73859b;
-  --fc-blue: #5b8cff;
-  --fc-green: #57cda7;
-  --fc-cyan: #4ed8e7;
+  --fc-surface: var(--canvas);
+  --fc-border: var(--line);
+  --fc-text: var(--ink);
+  --fc-muted: var(--ink-3);
+  --fc-blue: var(--info);
+  --fc-green: var(--ok);
+  --fc-cyan: var(--teal);
   position: relative;
   width: 100%;
   min-width: 0;
@@ -25,8 +25,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  border-bottom: 1px solid #192838;
-  background: #0b1420;
+  border-bottom: 1px solid var(--line);
+  background: var(--canvas);
 }
 .fc-stage-control {
   display: flex;
@@ -39,20 +39,20 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--fs-4);
   font-weight: 600;
   white-space: nowrap;
 }
 .fc-title svg {
-  color: #688ede;
+  color: var(--info);
 }
 .fc-stage-count {
-  font-size: 11px;
+  font-size: var(--fs-2);
   color: var(--fc-muted);
   white-space: nowrap;
 }
 .fc-stage-count > span {
-  color: #b7c7d8;
+  color: var(--ink-2);
 }
 .fc-stage-tabs {
   display: flex;
@@ -60,17 +60,17 @@
   gap: 6px;
 }
 .fc-stage-tabs > svg {
-  color: #42546c;
+  color: var(--ink-3);
   flex-shrink: 0;
 }
 .fc-stage-tabs button {
   border: 1px solid transparent;
-  color: #7e91aa;
+  color: var(--ink-3);
   background: transparent;
   padding: 7px 10px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-3);
   cursor: pointer;
   white-space: nowrap;
   display: flex;
@@ -78,30 +78,30 @@
   gap: 7px;
 }
 .fc-stage-tabs button > span {
-  color: #667c9c;
-  font-size: 10px;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: var(--ink-3);
+  font-size: var(--fs-2);
+  font-family: var(--font-mono);
 }
 .fc-stage-tabs button.fc-stage-active {
-  border-color: #355aa0;
-  background: #172b4a;
-  color: #dbe7ff;
+  border-color: var(--info);
+  background: var(--surface-raised);
+  color: var(--ink);
 }
 .fc-stage-tabs button.fc-stage-active > span {
-  color: #81a5ff;
+  color: var(--info);
 }
 .fc-stage-tabs button:hover {
-  background: #162336;
-  color: #dbe7ff;
+  background: var(--surface-raised);
+  color: var(--ink);
 }
 .fc-zoom-controls {
   display: flex;
   align-items: center;
   height: 32px;
   flex-shrink: 0;
-  border: 1px solid #2a3a50;
-  border-radius: 6px;
-  background: #0a111c;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-2);
+  background: var(--canvas);
   overflow: hidden;
 }
 .fc-zoom-controls button {
@@ -111,13 +111,13 @@
   height: 30px;
   border: 0;
   padding: 0;
-  color: #93a6be;
+  color: var(--ink-2);
   background: transparent;
   cursor: pointer;
 }
 .fc-zoom-controls button:hover {
-  background: #1d304d;
-  color: #dce8ff;
+  background: var(--line);
+  color: var(--ink);
 }
 .fc-zoom-controls button:disabled {
   opacity: 0.3;
@@ -131,17 +131,17 @@
     SFMono-Regular,
     Consolas,
     monospace;
-  color: #b3c3d7;
+  color: var(--ink-2);
 }
 .fc-control-divider {
   width: 1px;
   height: 15px;
-  background: #26364c;
+  background: var(--line);
   margin: 0 3px;
 }
 .fc-root button:focus-visible,
 .fc-viewport:focus-visible {
-  outline: 2px solid #75a0ff;
+  outline: 2px solid var(--info);
   outline-offset: 3px;
 }
 .fc-viewport {
@@ -151,10 +151,10 @@
   padding: 18px 16px 12px;
   overflow: auto;
   overscroll-behavior: contain;
-  background-color: #080f18;
-  background-image: radial-gradient(#27364a80 0.75px, transparent 0.75px);
+  background-color: var(--canvas);
+  background-image: radial-gradient(color-mix(in srgb, var(--line) 50%, transparent) 0.75px, transparent 0.75px);
   background-size: 18px 18px;
-  scrollbar-color: #34465f #0a121d;
+  scrollbar-color: var(--ink-3) var(--ink-3);
   scrollbar-width: thin;
 }
 .fc-scale-space {
@@ -171,19 +171,19 @@
 }
 .fc-group {
   position: absolute;
-  border: 1px solid #23354a66;
-  border-radius: 12px;
-  background: #0d182233;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 40%, transparent);
+  border-radius: var(--r-3);
+  background: color-mix(in srgb, var(--shadow-color) 20%, transparent);
   pointer-events: none;
 }
 .fc-group > span {
   position: absolute;
   top: -8px;
   left: 16px;
-  background: #0a121c;
+  background: var(--canvas);
   padding: 0 7px;
-  color: #526c86;
-  font-size: 10px;
+  color: var(--ink-3);
+  font-size: var(--fs-2);
   letter-spacing: 1.2px;
 }
 .fc-group--foundation {
@@ -202,8 +202,8 @@
   position: absolute;
   left: 872px;
   top: 1px;
-  color: #617b97;
-  font-size: 10px;
+  color: var(--ink-3);
+  font-size: var(--fs-2);
   letter-spacing: 1px;
 }
 .fc-group--cz-scan {
@@ -227,10 +227,10 @@
     SFMono-Regular,
     Consolas,
     monospace;
-  color: #778aa9;
-  background: #0a121c;
-  border: 1px solid #24354a;
-  border-radius: 4px;
+  color: var(--ink-3);
+  background: var(--canvas);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-1);
   padding: 5px 8px;
 }
 .fc-connections {
@@ -241,37 +241,38 @@
 }
 .fc-edge {
   fill: none;
-  stroke: #43536b;
+  stroke: var(--ink-3);
   stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .fc-edge--complete {
-  stroke: #438b79;
+  stroke: var(--teal);
 }
 .fc-edge--active {
-  stroke: #4ccadb;
-  filter: drop-shadow(0 0 3px #29b7c466);
+  stroke: var(--teal);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--teal) 40%, transparent));
 }
 .fc-edge--loop {
-  stroke: #627c9e;
+  stroke: var(--ink-3);
   stroke-dasharray: 5 5;
   stroke-width: 1.4;
 }
 /* Keep the live workflow's relationship colors independent of node/run status. */
 .fc-root.rp-dynamic-flow {
-  --fc-main-edge: #6b9dff;
-  --fc-dependency-edge: #b29ae7;
-  --fc-rollback-edge: #efa65d;
+  --fc-main-edge: var(--info);
+  --fc-dependency-edge: var(--violet);
+  --fc-rollback-edge: var(--orange);
 }
-:root[data-theme="light"] .fc-root.rp-dynamic-flow {
-  --fc-main-edge: #356dc5;
-  --fc-dependency-edge: #8455b5;
-  --fc-rollback-edge: #b96523;
+.rp-dynamic-flow .fc-link--main {
+  --fc-edge-color: var(--fc-main-edge);
 }
-.rp-dynamic-flow .fc-link--main { --fc-edge-color: var(--fc-main-edge); }
-.rp-dynamic-flow .fc-link--dependency { --fc-edge-color: var(--fc-dependency-edge); }
-.rp-dynamic-flow .fc-link--rollback { --fc-edge-color: var(--fc-rollback-edge); }
+.rp-dynamic-flow .fc-link--dependency {
+  --fc-edge-color: var(--fc-dependency-edge);
+}
+.rp-dynamic-flow .fc-link--rollback {
+  --fc-edge-color: var(--fc-rollback-edge);
+}
 .fc-root.rp-dynamic-flow .fc-link .fc-edge {
   stroke: var(--fc-edge-color);
 }
@@ -309,9 +310,9 @@
   align-items: center;
   gap: 5px;
   padding: 5px 8px;
-  color: #7e98ba;
-  background: #0a131e;
-  font-size: 10px;
+  color: var(--ink-2);
+  background: var(--canvas);
+  font-size: var(--fs-2);
   line-height: 12px;
 }
 .fc-loop-note--cz {
@@ -326,9 +327,9 @@
   justify-content: flex-start;
   gap: 0;
   padding: 10px 12px 8px;
-  border: 1px solid #314158;
-  border-radius: 9px;
-  background: linear-gradient(145deg, #111c29, #0b1420);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-3);
+  background: linear-gradient(145deg, var(--surface), var(--canvas));
   color: var(--fc-text);
   text-align: left;
   font: inherit;
@@ -338,47 +339,47 @@
     border-color 0.15s,
     box-shadow 0.15s,
     background 0.15s;
-  box-shadow: 0 6px 12px #0002;
+  box-shadow: 0 6px 12px color-mix(in srgb, var(--shadow-color) 13%, transparent);
 }
 .fc-node:hover {
-  border-color: #6881a3;
-  background: linear-gradient(145deg, #162539, #0d1928);
-  box-shadow: 0 7px 20px #0005;
+  border-color: var(--ink-3);
+  background: linear-gradient(145deg, var(--surface-raised), var(--surface));
+  box-shadow: 0 7px 20px color-mix(in srgb, var(--shadow-color) 33%, transparent);
 }
 .fc-node--success {
-  border-color: #315f53;
-  background: linear-gradient(145deg, #11231f, #0b171c);
+  border-color: var(--line-strong);
+  background: linear-gradient(145deg, var(--surface), var(--canvas));
 }
 .fc-node--running {
-  border-color: #3b95a7;
-  background: linear-gradient(145deg, #102936, #0c1728);
+  border-color: var(--teal);
+  background: linear-gradient(145deg, var(--surface-raised), var(--surface));
 }
 .fc-node--attention {
-  border-color: #987437;
-  background: linear-gradient(145deg, #2a2417, #181a1d);
+  border-color: var(--orange);
+  background: linear-gradient(145deg, var(--surface-raised), var(--surface));
 }
 .fc-node--pending {
   border-style: dashed;
-  color: #96a8bd;
-  background: linear-gradient(145deg, #101923, #0a111b);
+  color: var(--ink-2);
+  background: linear-gradient(145deg, var(--surface), var(--canvas));
 }
 .fc-node--abandoned {
-  border-color: #34404f;
-  background: #111821;
+  border-color: var(--line-strong);
+  background: var(--surface);
   opacity: 0.7;
 }
 .fc-node--selected {
-  border: 1.5px solid #6094ff;
+  border: 1.5px solid var(--info);
   box-shadow:
-    0 0 0 3px #325fbd29,
-    0 0 25px #3679ff38;
-  background: linear-gradient(145deg, #172e4a, #101c30);
+    0 0 0 3px color-mix(in srgb, var(--info) 16%, transparent),
+    0 0 25px color-mix(in srgb, var(--info) 22%, transparent);
+  background: linear-gradient(145deg, var(--surface-raised), var(--surface-raised));
 }
 .fc-node--selected:hover {
-  border-color: #87b0ff;
+  border-color: var(--info);
   box-shadow:
-    0 0 0 3px #325fbd33,
-    0 0 25px #3679ff48;
+    0 0 0 3px color-mix(in srgb, var(--info) 20%, transparent),
+    0 0 25px color-mix(in srgb, var(--info) 28%, transparent);
 }
 .fc-node-topline {
   display: flex;
@@ -390,7 +391,7 @@
   flex-shrink: 0;
 }
 .fc-node-number {
-  color: #657d96;
+  color: var(--ink-3);
   font:
     10px ui-monospace,
     SFMono-Regular,
@@ -402,8 +403,8 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  color: #7d90aa;
-  font-size: 10px;
+  color: var(--ink-3);
+  font-size: var(--fs-2);
   line-height: 12px;
   white-space: nowrap;
 }
@@ -421,28 +422,28 @@
 .fc-node--success .fc-status-dot {
   background: var(--fc-green);
   border-color: var(--fc-green);
-  color: #08221a;
+  color: var(--ink-3);
 }
 .fc-node--running .fc-node-status {
   color: var(--fc-cyan);
 }
 .fc-node--running .fc-status-dot {
-  border: 1.5px solid #4ed8e744;
+  border: 1.5px solid color-mix(in srgb, var(--teal) 27%, transparent);
   border-top-color: var(--fc-cyan);
   animation: fc-spin 1.4s linear infinite;
 }
 .fc-node--attention .fc-node-status {
-  color: #e3b55c;
+  color: var(--orange);
 }
 .fc-node--attention .fc-status-dot {
-  background: #e3b55c33;
-  border-color: #e3b55c;
+  background: color-mix(in srgb, var(--orange) 20%, transparent);
+  border-color: var(--orange);
 }
 .fc-node--abandoned .fc-node-status {
-  color: #7b8899;
+  color: var(--ink-3);
 }
 .fc-node-label {
-  font-size: 15px;
+  font-size: var(--fs-5);
   font-weight: 600;
   line-height: 20px;
   flex-shrink: 0;
@@ -450,10 +451,10 @@
   overflow-wrap: anywhere;
 }
 .fc-node-name {
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-2);
   line-height: 14px;
-  color: #7e95af;
+  color: var(--ink-3);
   overflow-wrap: anywhere;
   min-height: 28px;
   display: block;
@@ -461,16 +462,16 @@
   white-space: normal;
 }
 .fc-node--selected .fc-node-name {
-  color: #9bb4d7;
+  color: var(--ink-2);
 }
 .fc-node-meta {
   display: flex;
   justify-content: space-between;
   gap: 7px;
-  font-size: 10px;
+  font-size: var(--fs-2);
   line-height: 14px;
   flex-shrink: 0;
-  color: #6e86a2;
+  color: var(--ink-3);
   margin-top: auto;
   white-space: nowrap;
 }
@@ -487,7 +488,7 @@
   min-width: 28px;
   text-align: right;
   margin-left: 6px;
-  color: #9bb1ca;
+  color: var(--ink-2);
 }
 .fc-node-progress {
   position: absolute;
@@ -495,24 +496,24 @@
   right: 10px;
   bottom: -1px;
   height: 2px;
-  background: #21314680;
+  background: color-mix(in srgb, var(--line) 50%, transparent);
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: var(--r-1);
 }
 .fc-node-progress > span {
   display: block;
   height: 100%;
-  background: #55b69a;
+  background: var(--ok-fill);
   transition: width 0.4s ease;
 }
 .fc-node--running .fc-node-progress > span {
   background: var(--fc-cyan);
 }
 .fc-node--attention .fc-node-progress > span {
-  background: #e0b05a;
+  background: var(--orange-fill);
 }
 .fc-node--abandoned .fc-node-progress > span {
-  background: #60718b;
+  background: var(--line-strong);
 }
 .fc-footer {
   display: flex;
@@ -520,11 +521,11 @@
   justify-content: space-between;
   gap: 9px;
   padding: 11px 18px 12px;
-  border-top: 1px solid #1a2838;
-  color: #627891;
-  font-size: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: var(--fs-2);
   line-height: 16px;
-  background: #0b131f;
+  background: var(--canvas);
 }
 .fc-footer > span:first-child {
   display: flex;
@@ -540,7 +541,7 @@
   display: inline-block;
   width: 18px;
   height: 0;
-  border-top: 1px solid #59708d;
+  border-top: 1px solid var(--ink-3);
   margin-left: 8px;
 }
 .fc-legend-line:first-child {
@@ -558,7 +559,7 @@
   animation-play-state: paused;
 }
 .fc-node--running.fc-node--paused .fc-node-status {
-  color: #b0a3e8;
+  color: var(--violet);
 }
 @media (max-width: 650px) {
   .fc-toolbar {
@@ -574,10 +575,10 @@
   }
   .fc-stage-tabs button {
     padding: 6px 7px;
-    font-size: 11px;
+    font-size: var(--fs-2);
   }
   .fc-stage-count {
-    font-size: 10px;
+    font-size: var(--fs-2);
   }
   .fc-viewport {
     padding: 15px 10px 10px;
@@ -593,7 +594,7 @@
     text-align: left;
   }
   .fc-title {
-    font-size: 12px;
+    font-size: var(--fs-3);
   }
 }
 @media (prefers-reduced-motion: reduce) {

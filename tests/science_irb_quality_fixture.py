@@ -10,7 +10,7 @@ from backend.common import digest
 
 def result_fixture(test):
     from tests.test_science_v3_irb_timing import TimingContracts
-    envelope=json.loads((Path(__file__).resolve().parent/'fixtures/science_irb_quality_1126.json').read_text(encoding='utf8'))
+    envelope=json.loads((Path(__file__).resolve().parents[1]/'data/test_fixtures/science_irb_quality_1126.json').read_text(encoding='utf8'))
     test.assertTrue(envelope['fixtureOnly']);test.assertFalse(envelope['physicalAcceptanceEligible'])
     result=deepcopy(envelope['result']);timing=TimingContracts();timing.setUp();test.addCleanup(timing.doCleanups)
     ancestry,_,lineage=timing.lineage_fixture()

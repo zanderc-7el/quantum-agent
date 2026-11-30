@@ -1,12 +1,9 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {existsSync,readFileSync} from 'node:fs';
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import {BLOCH_BRIDGE_SCHEMA,blochRecordPayload,checkedLabState,readLabSnapshots,scopedBlochRecord,snapshotStorageKey,validLabMessage,writeLabSnapshots} from '../src/lib/blochLabBridge.ts';
 import type {LabScope,LocalBlochSnapshot} from '../src/lib/blochLabBridge.ts';
-const fixtureUrl=new URL('./fixtures/bloch-historical-records.json',import.meta.url);
-const fixtureAvailable=existsSync(fixtureUrl);
-const fixtureOptions={skip:!fixtureAvailable&&'Private regression fixture excluded from source release'};
-const records=fixtureAvailable?JSON.parse(readFileSync(fixtureUrl,'utf8')).records:[];
-const cpmg=records.find((r:any)=>r.result.procedureId==='sq_cpmg');const scope:LabScope={workflowId:cpmg?.scope?.workflowId??'fixture-workflow',resourceIds:['Q11']};
-test('actual failed CPMG source keeps exact ADC axes, native status, N2 and phase separate from model',fixtureOptions,()=>{
+const records=JSON.parse(readFileSync(new URL('./fixtures/bloch-historical-records.json',import.meta.url),'utf8')).records;
+const cpmg=records.find((r:any)=>r.result.procedureId==='sq_cpmg');const scope:LabScope={workflowId:cpmg.scope.workflowId,resourceIds:['Q11']};
+test('actual failed CPMG source keeps exact ADC axes, native status, N2 and phase separate from model',()=>{
  const before=JSON.stringify(cpmg),value=blochRecordPayload(cpmg,scope);
  assert.equal(value.source.type,'acquisition');assert.equal(value.source.quality.status,'failed');assert.equal(value.source.physicalAcceptance,false);
  assert.deepEqual(value.rawObservation.axis,cpmg.result.axes.x);assert.deepEqual(value.rawObservation.series,cpmg.result.sourceSeries??cpmg.result.series);
@@ -14,12 +11,12 @@ test('actual failed CPMG source keeps exact ADC axes, native status, N2 and phas
  assert.equal(value.source.probabilityCalibration,'not_provided');assert.ok(value.source.provenance.missingFields.some((s:string)=>s.includes('T₂')));
  assert.equal(value.modelInput.t2Ns,30000);assert.equal(JSON.stringify(cpmg),before);
 });
-test('scope, resource, incomplete source and reference cross-links fail before any frame message',fixtureOptions,()=>{
+test('scope, resource, incomplete source and reference cross-links fail before any frame message',()=>{
  for(const damage of [{scope:{...cpmg.scope,workflowId:'other'}},{scope:{...cpmg.scope,resourceId:'Q18'}},{summary:true},{reference:{...cpmg.reference,workflowId:'other'}}])assert.throws(()=>blochRecordPayload({...cpmg,...damage},scope));
  assert.equal(scopedBlochRecord({...cpmg,kind:'predistortion'},scope),false);
  const damaged={...cpmg,evidenceIntact:false};assert.equal(blochRecordPayload(damaged,scope).modelInput,null);
 });
-test('old saved bloch inputs and model result retain their own version and never become measured observations',fixtureOptions,()=>{
+test('old saved bloch inputs and model result retain their own version and never become measured observations',()=>{
  const record={id:'TEST_ONLY-old-model',kind:'bloch',scope:cpmg.scope,input:{sequence:'echo',durationNs:20000,detuningHz:25000},result:{modelVersion:'old-model',dataKind:'simulation',trajectory:[{t:0,x:1,y:0,z:0,p1:.5}],metrics:{foo:1}}};
  const value=blochRecordPayload(record,scope);assert.deepEqual(value.modelInput,record.input);assert.equal(value.modelResult.modelVersion,'old-model');assert.equal(value.source.type,'saved_model');assert.equal(value.rawObservation,undefined);
 });

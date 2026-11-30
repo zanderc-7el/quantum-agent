@@ -13,7 +13,11 @@ export function selectableResources(catalog: Catalog | undefined, mode: "replay"
   return catalog.resources.filter(resource => supported.has(resource.id));
 }
 
-export function adapterIdentity(catalog?: Catalog, workflow?: Workflow, health?: { adapter?: AdapterIdentity; capabilities?: unknown }): AdapterIdentity | undefined {
+export function adapterIdentity(
+  catalog?: Catalog,
+  workflow?: Workflow,
+  health?: { adapter?: AdapterIdentity; capabilities?: unknown },
+): AdapterIdentity | undefined {
   if (workflow?.mode === "replay") return workflow.adapter;
   const active = catalog?.adapter ?? health?.adapter;
   if (workflow?.mode === "real" && workflow.adapterId) {
@@ -34,13 +38,29 @@ export function pulseStageLabel(catalog: Catalog, workflow: Workflow) {
 
 export function displayedNodeParameters(workflow: Workflow, node: ExperimentNode, detail?: NodeDetail) {
   if (workflow.mode !== "replay") return detail?.parameters ?? node.parameters ?? {};
-  const candidates = [node.result?.parameters, node.parameters, detail?.node?.result?.parameters, detail?.node?.parameters];
+  const candidates = [
+    node.result?.parameters,
+    node.parameters,
+    detail?.node?.result?.parameters,
+    detail?.node?.parameters,
+  ];
   return candidates.find(value => value && Object.keys(value).length) ?? {};
 }
 
 export function workflowBudget(workflow: Workflow) {
-  const finite = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined;
-  const limit = finite(workflow.maxTotalShots), reserved = finite(workflow.reservedShots);
-  const attempts = finite(workflow.iterations), attemptLimit = finite(workflow.maxWorkflowAttempts), nodeLimit = finite(workflow.maxAttemptsPerNode);
-  return { limit, reserved, attempts, attemptLimit, nodeLimit, remaining: limit !== undefined && reserved !== undefined ? Math.max(0, limit - reserved) : undefined };
+  const finite = (value: unknown) =>
+    typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined;
+  const limit = finite(workflow.maxTotalShots),
+    reserved = finite(workflow.reservedShots);
+  const attempts = finite(workflow.iterations),
+    attemptLimit = finite(workflow.maxWorkflowAttempts),
+    nodeLimit = finite(workflow.maxAttemptsPerNode);
+  return {
+    limit,
+    reserved,
+    attempts,
+    attemptLimit,
+    nodeLimit,
+    remaining: limit !== undefined && reserved !== undefined ? Math.max(0, limit - reserved) : undefined,
+  };
 }

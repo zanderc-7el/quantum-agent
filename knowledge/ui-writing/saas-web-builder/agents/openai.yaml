@@ -1,0 +1,4 @@
+interface:
+  display_name: "SaaS 网页生成与迭代"
+  short_description: "将产品指令变成有业务内容、真实交互和验证证据的 SaaS 网页"
+  default_prompt: "使用 $saas-web-builder，按我的产品指令制作可运行的 SaaS 网页，结合用户任务决定设计，完成主要交互并验证交付，文案具体自然。"

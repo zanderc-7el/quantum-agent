@@ -1,6 +1,6 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { createAgentMessageScroll } from './agentMessageScroll';
-import type { AgentScrollContext } from './agentMessageScroll';
+import { useLayoutEffect, useRef, useState } from "react";
+import { createAgentMessageScroll } from "./agentMessageScroll";
+import type { AgentScrollContext } from "./agentMessageScroll";
 
 export function useAgentMessageScroll(context: AgentScrollContext, revision: unknown) {
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -18,7 +18,7 @@ export function useAgentMessageScroll(context: AgentScrollContext, revision: unk
   }, [context.session, context.active, context.ready, revision, controller]);
 
   useLayoutEffect(() => {
-    if (typeof ResizeObserver === 'undefined') return;
+    if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
       controller.update(contextRef.current);
       setShowLatest(controller.showLatest);
@@ -29,8 +29,16 @@ export function useAgentMessageScroll(context: AgentScrollContext, revision: unk
   }, [controller]);
 
   return {
-    viewportRef, contentRef, showLatest,
-    onScroll: () => { controller.onScroll(); setShowLatest(controller.showLatest); },
-    followLatest: () => { controller.followLatest(); setShowLatest(controller.showLatest); },
+    viewportRef,
+    contentRef,
+    showLatest,
+    onScroll: () => {
+      controller.onScroll();
+      setShowLatest(controller.showLatest);
+    },
+    followLatest: () => {
+      controller.followLatest();
+      setShowLatest(controller.showLatest);
+    },
   };
 }

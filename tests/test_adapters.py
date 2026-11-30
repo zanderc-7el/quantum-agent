@@ -21,7 +21,6 @@ class AdapterContracts(unittest.TestCase):
         self.request = {'runId':'offline', 'nodeId':'s03', 'attemptId':'a1', 'operationId':'offline-test', 'resourceId':'Q11',
                         'procedureId':'sq_rabi_time', 'parameters':{}, 'parameterVersions':{'drive_hz':1}, 'deadline':time.time()+60}
 
-    @unittest.skipUnless((ROOT/'data/imports/history.json').is_file(), 'Private historical import is not included in the source export')
     def test_every_historical_kind_has_owner_and_method(self):
         history=json.loads((ROOT/'data/imports/history.json').read_text(encoding='utf-8'))
         self.assertEqual({'Q11','Q18'}, {x['id'] for x in history['resources']})

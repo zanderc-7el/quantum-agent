@@ -43,20 +43,10 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import type {
-  CreateWorkflowInput,
-  Policy,
-  Workflow,
-  WorkflowAction,
-  WorkflowStatus,
-} from "./types";
+import type { CreateWorkflowInput, Policy, Workflow, WorkflowAction, WorkflowStatus } from "./types";
 import { useWorkflowStore } from "./lib/useWorkflowStore";
 import type { WorkflowGateway } from "./lib/gateway";
-import {
-  measurementStage,
-  qubitMeasurements,
-  reportMeasurements,
-} from "./lib/measurements";
+import { measurementStage, qubitMeasurements, reportMeasurements } from "./lib/measurements";
 import ChatReport, { clearLocalConversations } from "./components/ChatReport";
 import FlowCanvas from "./components/FlowCanvas";
 import NodeInspector from "./components/NodeInspector";
@@ -97,8 +87,7 @@ const viewLabels: Record<View, string> = {
   chat: "对话式 Agent",
 };
 const pad = (n: number) => String(n).padStart(2, "0");
-const elapsed = (n: number) =>
-  `${pad(Math.floor(n / 3600))}:${pad(Math.floor(n / 60) % 60)}:${pad(n % 60)}`;
+const elapsed = (n: number) => `${pad(Math.floor(n / 3600))}:${pad(Math.floor(n / 60) % 60)}:${pad(n % 60)}`;
 function Badge({ status }: { status: WorkflowStatus }) {
   return (
     <span className={`status status-${status}`}>
@@ -108,10 +97,9 @@ function Badge({ status }: { status: WorkflowStatus }) {
   );
 }
 function Sparkline({ index = 0 }: { index?: number }) {
-  const points = Array.from(
-    { length: 32 },
-    (_, i) => `${i * 4},${39 - i * 0.76 - Math.sin(i * 1.8 + index) * 4}`,
-  ).join(" ");
+  const points = Array.from({ length: 32 }, (_, i) => `${i * 4},${39 - i * 0.76 - Math.sin(i * 1.8 + index) * 4}`).join(
+    " ",
+  );
   return (
     <svg viewBox="0 0 124 48" className="sparkline">
       <defs>
@@ -121,12 +109,7 @@ function Sparkline({ index = 0 }: { index?: number }) {
         </linearGradient>
       </defs>
       <polygon points={`0,48 ${points} 124,48`} fill={`url(#area${index})`} />
-      <polyline
-        points={points}
-        fill="none"
-        stroke="#52c9c2"
-        strokeWidth="1.6"
-      />
+      <polyline points={points} fill="none" stroke="#52c9c2" strokeWidth="1.6" />
     </svg>
   );
 }
@@ -141,10 +124,15 @@ export default function App({ gateway }: { gateway?: WorkflowGateway } = {}) {
   }, [loginPreferences.theme]);
   useEffect(() => {
     if (!user) return;
-    const check = () => { if (readSession()?.id !== user.id) setUser(null); };
+    const check = () => {
+      if (readSession()?.id !== user.id) setUser(null);
+    };
     const timer = window.setInterval(check, 15000);
     window.addEventListener("focus", check);
-    return () => { clearInterval(timer); window.removeEventListener("focus", check); };
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", check);
+    };
   }, [user]);
   const logout = () => {
     const cleared = clearSession();
@@ -152,11 +140,41 @@ export default function App({ gateway }: { gateway?: WorkflowGateway } = {}) {
     setLogoutError(cleared ? "" : "已退出当前页面，但浏览器会话清理失败，请关闭此标签页。");
     setUser(null);
   };
-  if (!user) return <><LoginScreen theme={loginPreferences.theme} onLogin={(value) => { setLogoutError(""); setUser(value); }} onToggleTheme={() => {
-    const next = { ...loginPreferences, theme: loginPreferences.theme === "dark" ? "light" as const : "dark" as const };
-    persistPreferences(next); setLoginPreferences(next);
-  }} />{logoutError && <div className="toast" role="alert">{logoutError}</div>}</>;
-  return <><WorkspaceApp key={user.id} gateway={gateway} user={user} onLogout={logout} />{logoutError && <div className="toast" role="alert">{logoutError}</div>}</>;
+  if (!user)
+    return (
+      <>
+        <LoginScreen
+          theme={loginPreferences.theme}
+          onLogin={value => {
+            setLogoutError("");
+            setUser(value);
+          }}
+          onToggleTheme={() => {
+            const next = {
+              ...loginPreferences,
+              theme: loginPreferences.theme === "dark" ? ("light" as const) : ("dark" as const),
+            };
+            persistPreferences(next);
+            setLoginPreferences(next);
+          }}
+        />
+        {logoutError && (
+          <div className="toast" role="alert">
+            {logoutError}
+          </div>
+        )}
+      </>
+    );
+  return (
+    <>
+      <WorkspaceApp key={user.id} gateway={gateway} user={user} onLogout={logout} />
+      {logoutError && (
+        <div className="toast" role="alert">
+          {logoutError}
+        </div>
+      )}
+    </>
+  );
 }
 
 function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; user: User; onLogout: () => void }) {
@@ -164,7 +182,7 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
   const roleGateway = useMemo(() => createRoleGateway(user, gateway), [user, gateway]);
   const store = useWorkflowStore(roleGateway);
   const isLeader = canManageTeam(user);
-  const [parameterTarget, setParameterTarget] = useState<{workflowId: string; nodeId?: string} | null>(null);
+  const [parameterTarget, setParameterTarget] = useState<{ workflowId: string; nodeId?: string } | null>(null);
   const [settingsTab, setSettingsTab] = useState<"personal" | "data" | "team">("personal");
   const [scope, setScope] = useState(isLeader ? "all" : "mine");
   const { state } = store;
@@ -173,7 +191,9 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
     return ["chat", "blueprint"].includes(v) ? (v as View) : "dashboard";
   });
   const [selectedId, setSelectedId] = useState(
-    () => (isLeader ? state.workflows[0] : state.workflows.find((w) => w.ownerId === user.id) || state.workflows[0])?.id || "",
+    () =>
+      (isLeader ? state.workflows[0] : state.workflows.find(w => w.ownerId === user.id) || state.workflows[0])?.id ||
+      "",
   );
   const [selectedNodeId, setSelectedNodeId] = useState("");
   const [search, setSearch] = useState("");
@@ -183,9 +203,7 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
   const [page, setPage] = useState(1);
   const [sortNewest, setSortNewest] = useState(true);
   const [abortTarget, setAbortTarget] = useState<string>("");
-  const [modal, setModal] = useState<
-    "create" | "settings" | "help" | "reset" | "abort" | null
-  >(null);
+  const [modal, setModal] = useState<"create" | "settings" | "help" | "reset" | "abort" | null>(null);
   const creating = useRef(false);
   const [createBusy, setCreateBusy] = useState(false);
   const [menuId, setMenuId] = useState<string | null>(null);
@@ -203,37 +221,56 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
     experiment: "single",
   });
   const lastTick = useRef(performance.now());
-  const workflow =
-    state.workflows.find((w) => w.id === selectedId) || state.workflows[0];
+  const workflow = state.workflows.find(w => w.id === selectedId) || state.workflows[0];
   const node =
-    workflow?.nodes.find((n) => n.id === selectedNodeId) ||
-    workflow?.nodes.find(
-      (n) => n.status === "running" || n.status === "attention",
-    ) ||
+    workflow?.nodes.find(n => n.id === selectedNodeId) ||
+    workflow?.nodes.find(n => n.status === "running" || n.status === "attention") ||
     workflow?.nodes[0];
-  const parameterWorkflow = parameterTarget ? state.workflows.find((w) => w.id === parameterTarget.workflowId) : undefined;
-  const ownWorkflows = state.workflows.filter((w) => w.ownerId === user.id);
+  const parameterWorkflow = parameterTarget
+    ? state.workflows.find(w => w.id === parameterTarget.workflowId)
+    : undefined;
+  const ownWorkflows = state.workflows.filter(w => w.ownerId === user.id);
   const scopedWorkflows = scope === "mine" ? ownWorkflows : state.workflows;
-  const approvals = state.workflows.filter((w) => w.status === "attention");
+  const approvals = state.workflows.filter(w => w.status === "attention");
   const showParameters = (target: Workflow, nodeId?: string) => setParameterTarget({ workflowId: target.id, nodeId });
   const closeParameters = () => setParameterTarget(null);
-  const showSettings = (tab: "personal" | "data" | "team" = "personal") => { setSettingsTab(tab); setModal("settings"); setParameterTarget(null); };
+  const showSettings = (tab: "personal" | "data" | "team" = "personal") => {
+    setSettingsTab(tab);
+    setModal("settings");
+    setParameterTarget(null);
+  };
   const copyWorkflow = (w: Workflow) => {
-    setForm({ name: `${w.name} · 副本`, machine: w.machine, qubits: w.qubits, target: w.target, type: w.type, policy: isLeader ? w.policy : "threshold", scenario: w.scenario, experiment: w.experiment });
-    setModal("create"); setMenuId(null); setParameterTarget(null);
+    setForm({
+      name: `${w.name} · 副本`,
+      machine: w.machine,
+      qubits: w.qubits,
+      target: w.target,
+      type: w.type,
+      policy: isLeader ? w.policy : "threshold",
+      scenario: w.scenario,
+      experiment: w.experiment,
+    });
+    setModal("create");
+    setMenuId(null);
+    setParameterTarget(null);
   };
   const toast = (s: string) => setNotify(s);
   const savePreferences = (next: Preferences) => {
-    if (!isLeader) next = { ...next, workspaceName: preferences.workspaceName, autoDemo: preferences.autoDemo, provider: preferences.provider, model: preferences.model, endpoint: preferences.endpoint, defaultPolicy: "threshold" };
+    if (!isLeader)
+      next = {
+        ...next,
+        workspaceName: preferences.workspaceName,
+        autoDemo: preferences.autoDemo,
+        provider: preferences.provider,
+        model: preferences.model,
+        endpoint: preferences.endpoint,
+        defaultPolicy: "threshold",
+      };
     setPreferences(next);
-    toast(
-      persistPreferences(next)
-        ? "设置已保存"
-        : "设置已应用，但浏览器存储不可用，刷新后将恢复默认值",
-    );
+    toast(persistPreferences(next) ? "设置已保存" : "设置已应用，但浏览器存储不可用，刷新后将恢复默认值");
   };
   const openCreate = () => {
-    setForm((value) => ({
+    setForm(value => ({
       ...value,
       name: /^M\d+ (单比特完整校准|双比特 CZ 校准)$/.test(value.name)
         ? value.name.replace(/^M\d+/, preferences.defaultMachine)
@@ -271,7 +308,10 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
       const now = performance.now();
       const seconds = Math.min(1, Math.max(0, (now - lastTick.current) / 1000));
       lastTick.current = now;
-      if (readSession()?.id !== user.id) { onLogout(); return; }
+      if (readSession()?.id !== user.id) {
+        onLogout();
+        return;
+      }
       if (document.visibilityState === "visible") store.advance(seconds);
     }, 1000);
     return () => clearInterval(id);
@@ -295,23 +335,25 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
     setMenuId(null);
   };
   const action = async (a: WorkflowAction, id = workflow.id) => {
-    if (readSession()?.id !== user.id) { onLogout(); return; }
-    const target = state.workflows.find((w) => w.id === id);
-    if (!target || !canPerformAction(user, target, a)) { toast("此操作需要任务所有者或团队负责人权限；审批仅限负责人。"); return; }
+    if (readSession()?.id !== user.id) {
+      onLogout();
+      return;
+    }
+    const target = state.workflows.find(w => w.id === id);
+    if (!target || !canPerformAction(user, target, a)) {
+      toast("此操作需要任务所有者或团队负责人权限；审批仅限负责人。");
+      return;
+    }
     if (a === "abort") {
       setAbortTarget(id);
       setModal("abort");
       return;
     }
     try {
-      const before = state.workflows.find((w) => w.id === id);
+      const before = state.workflows.find(w => w.id === id);
       const updated = await store.act(id, a);
       setMenuId(null);
-      if (
-        before &&
-        before.status === updated.status &&
-        before.events.length === updated.events.length
-      ) {
+      if (before && before.status === updated.status && before.events.length === updated.events.length) {
         toast("任务状态已更新，此操作当前不适用");
         return;
       }
@@ -340,7 +382,10 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
     }
   };
   const create = async (input: CreateWorkflowInput) => {
-    if (readSession()?.id !== user.id) { onLogout(); return; }
+    if (readSession()?.id !== user.id) {
+      onLogout();
+      return;
+    }
     if (creating.current) return;
     creating.current = true;
     setCreateBusy(true);
@@ -369,7 +414,7 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
         ...panel.querySelectorAll<HTMLElement>(
           'button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]',
         ),
-      ].filter((item) => item.getClientRects().length > 0);
+      ].filter(item => item.getClientRects().length > 0);
       const first = controls[0],
         last = controls.at(-1);
       if (event.shiftKey && document.activeElement === first) {
@@ -389,11 +434,9 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
   const metrics = useMemo(
     () => ({
       total: scopedWorkflows.length,
-      running: scopedWorkflows.filter((w) => w.status === "running").length,
-      attention: scopedWorkflows.filter(
-        (w) => w.status === "attention" || w.status === "failed",
-      ).length,
-      completed: scopedWorkflows.filter((w) => w.status === "completed").length,
+      running: scopedWorkflows.filter(w => w.status === "running").length,
+      attention: scopedWorkflows.filter(w => w.status === "attention" || w.status === "failed").length,
+      completed: scopedWorkflows.filter(w => w.status === "completed").length,
     }),
     [state, scope, user.id],
   );
@@ -401,22 +444,16 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
     () =>
       state.workflows
         .filter(
-          (w) =>
+          w =>
             (scope === "all" || w.ownerId === user.id) &&
             (statusFilter === "all" ||
               w.status === statusFilter ||
               (statusFilter === "attention" && w.status === "failed")) &&
             (machineFilter === "all" || w.machine === machineFilter) &&
             (typeFilter === "all" || w.experiment === typeFilter) &&
-            `${w.name} ${w.target} ${w.machine}`
-              .toLowerCase()
-              .includes(search.toLowerCase()),
+            `${w.name} ${w.target} ${w.machine}`.toLowerCase().includes(search.toLowerCase()),
         )
-        .sort((a, b) =>
-          sortNewest
-            ? b.createdAt.localeCompare(a.createdAt)
-            : a.createdAt.localeCompare(b.createdAt),
-        ),
+        .sort((a, b) => (sortNewest ? b.createdAt.localeCompare(a.createdAt) : a.createdAt.localeCompare(b.createdAt))),
     [state, search, statusFilter, machineFilter, typeFilter, sortNewest, scope, user.id],
   );
   const totalPages = Math.max(1, Math.ceil(filtered.length / 8));
@@ -425,19 +462,27 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
   const exportCsv = () => {
     try {
       const result = buildExperimentCsv(state.workflows);
-      if (!result.workflowCount) { toast("还没有运行过的实验，请先启动一个任务。"); return; }
+      if (!result.workflowCount) {
+        toast("还没有运行过的实验，请先启动一个任务。");
+        return;
+      }
       const url = URL.createObjectURL(new Blob([result.content], { type: result.mimeType }));
-      const anchor = document.createElement("a"); anchor.href = url; anchor.download = result.filename; anchor.click();
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = result.filename;
+      anchor.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      toast(`已导出 ${result.workflowCount} 个已运行实验，${result.nodeCount} 个节点、${result.eventCount} 条事件（不受当前筛选影响）`);
-    } catch (cause) { toast(cause instanceof Error ? cause.message : "CSV 导出失败"); }
+      toast(
+        `已导出 ${result.workflowCount} 个已运行实验，${result.nodeCount} 个节点、${result.eventCount} 条事件（不受当前筛选影响）`,
+      );
+    } catch (cause) {
+      toast(cause instanceof Error ? cause.message : "CSV 导出失败");
+    }
   };
   const exportState = () => {
     try {
       const a = document.createElement("a");
-      const u = URL.createObjectURL(
-        new Blob([exportWorkspace(state)], { type: "application/json" }),
-      );
+      const u = URL.createObjectURL(new Blob([exportWorkspace(state)], { type: "application/json" }));
       a.href = u;
       a.download = `${PLATFORM_NAME}-工作空间-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
@@ -448,9 +493,7 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
     }
   };
   const reported = workflow ? reportMeasurements(workflow) : null;
-  const qmetric = qubitMeasurements(
-    workflow?.target.match(/Q\d+/i)?.[0] || "Q12",
-  );
+  const qmetric = qubitMeasurements(workflow?.target.match(/Q\d+/i)?.[0] || "Q12");
   const metricItems = [
     {
       title: "T1 纵向弛豫",
@@ -472,13 +515,9 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
     },
     {
       title: workflow?.experiment === "two" ? "CZ 门保真度" : "单门保真度",
-      value:
-        workflow?.experiment === "two"
-          ? reported?.cz.toFixed(2)
-          : qmetric.rbFidelity.toFixed(2),
+      value: workflow?.experiment === "two" ? reported?.cz.toFixed(2) : qmetric.rbFidelity.toFixed(2),
       unit: "%",
-      node:
-        workflow?.experiment === "two" ? reported?.czNode : reported?.rbNode,
+      node: workflow?.experiment === "two" ? reported?.czNode : reported?.rbNode,
     },
   ];
   if (!workflow || !node)
@@ -486,19 +525,10 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
       <div className="boot-empty">
         <Atom size={40} />
         <h1>
-          {store.error
-            ? "工作流加载失败"
-            : store.mode === "remote"
-              ? "正在连接工作空间"
-              : `欢迎使用${PLATFORM_NAME}`}
+          {store.error ? "工作流加载失败" : store.mode === "remote" ? "正在连接工作空间" : `欢迎使用${PLATFORM_NAME}`}
         </h1>
         {store.error && <p role="alert">{store.error}</p>}
-        <button
-          className="primary"
-          onClick={() =>
-            store.mode === "mock" ? store.resetDemo() : location.reload()
-          }
-        >
+        <button className="primary" onClick={() => (store.mode === "mock" ? store.resetDemo() : location.reload())}>
           {store.mode === "mock" ? "载入演示任务" : "重新加载"}
         </button>
       </div>
@@ -516,7 +546,10 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
             <Atom size={28} />
           </div>
           <span className="brand-name">
-            <strong><span>超导量子</span><span>自进化测控平台</span></strong>
+            <strong>
+              <span>超导量子</span>
+              <span>自进化测控平台</span>
+            </strong>
           </span>
         </button>
         <div className="lab-select">
@@ -524,9 +557,7 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
             <Boxes size={18} />
           </span>
           <div>
-            <strong title={preferences.workspaceName}>
-              {preferences.workspaceName}
-            </strong>
+            <strong title={preferences.workspaceName}>{preferences.workspaceName}</strong>
             <small>{isLeader ? "团队管理空间" : "个人实验空间"} · 演示</small>
           </div>
           <span className="lab-green" />
@@ -554,20 +585,13 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
               },
             ] as const
           ).map(({ id, icon: Icon, subtitle }) => (
-            <button
-              key={id}
-              className={view === id ? "active" : ""}
-              onClick={() => setView(id)}
-              title={viewLabels[id]}
-            >
+            <button key={id} className={view === id ? "active" : ""} onClick={() => setView(id)} title={viewLabels[id]}>
               <Icon size={19} />
               <span>
                 <strong>{viewLabels[id]}</strong>
                 <small>{subtitle}</small>
               </span>
-              {id === "dashboard" && metrics.attention > 0 && (
-                <i className="nav-count">{metrics.attention}</i>
-              )}
+              {id === "dashboard" && metrics.attention > 0 && <i className="nav-count">{metrics.attention}</i>}
             </button>
           ))}
         </nav>
@@ -580,7 +604,7 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
         </div>
         <div className="recent-list">
           {!isLeader && ownWorkflows.length === 0 && <p className="recent-empty">尚无本人任务，点击 + 创建。</p>}
-          {(isLeader ? state.workflows : ownWorkflows).slice(0, 4).map((w) => (
+          {(isLeader ? state.workflows : ownWorkflows).slice(0, 4).map(w => (
             <button
               key={w.id}
               className={selectedId === w.id ? "chosen" : ""}
@@ -606,23 +630,20 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
               查看演示指南 <ArrowRight size={13} />
             </button>
           </div>
-          <button
-            className="settings-link"
-            onClick={() => showSettings()}
-          >
+          <button className="settings-link" onClick={() => showSettings()}>
             <Settings2 size={17} />
             <span>{isLeader ? "工作空间管理" : "个人设置与数据"}</span>
             <ChevronRight size={14} />
           </button>
           <div className="profile">
-            <div className="avatar">
-              {user.displayName.slice(0, 2).toUpperCase()}
-            </div>
+            <div className="avatar">{user.displayName.slice(0, 2).toUpperCase()}</div>
             <div>
               <strong title={`${user.displayName} · ${user.username}`}>{user.displayName}</strong>
               <small>{isLeader ? "团队负责人" : "工作人员"} · 演示账号</small>
             </div>
-            <button className="icon-button" onClick={onLogout} aria-label="退出登录" title="退出登录"><LogOut size={16} /></button>
+            <button className="icon-button" onClick={onLogout} aria-label="退出登录" title="退出登录">
+              <LogOut size={16} />
+            </button>
           </div>
         </div>
       </aside>
@@ -640,21 +661,32 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
             )}
           </div>
           <div className="bar-actions">
-            <button className="role-indicator" onClick={() => showSettings("team")} title={`当前账号 ${user.username} · 查看权限`}><ShieldCheck size={13}/>{isLeader ? "负责人 · 管理权限" : "工作人员 · 执行权限"}</button>
-            <button className="icon-button" aria-label="打开实时参数侧栏" title="实时参数侧栏" aria-expanded={!!parameterTarget} onClick={() => parameterTarget ? closeParameters() : showParameters(workflow, selectedNodeId || undefined)}><PanelRightOpen size={18}/></button>
-            <button className="icon-button mobile-logout" onClick={onLogout} aria-label="退出当前账号"><LogOut size={16} /></button>
+            <button
+              className="role-indicator"
+              onClick={() => showSettings("team")}
+              title={`当前账号 ${user.username} · 查看权限`}
+            >
+              <ShieldCheck size={13} />
+              {isLeader ? "负责人 · 管理权限" : "工作人员 · 执行权限"}
+            </button>
+            <button
+              className="icon-button"
+              aria-label="打开实时参数侧栏"
+              title="实时参数侧栏"
+              aria-expanded={!!parameterTarget}
+              onClick={() =>
+                parameterTarget ? closeParameters() : showParameters(workflow, selectedNodeId || undefined)
+              }
+            >
+              <PanelRightOpen size={18} />
+            </button>
+            <button className="icon-button mobile-logout" onClick={onLogout} aria-label="退出当前账号">
+              <LogOut size={16} />
+            </button>
             <button
               className="icon-button theme-toggle"
-              aria-label={
-                preferences.theme === "dark"
-                  ? "切换到明亮主题"
-                  : "切换到深色主题"
-              }
-              title={
-                preferences.theme === "dark"
-                  ? "切换到明亮主题"
-                  : "切换到深色主题"
-              }
+              aria-label={preferences.theme === "dark" ? "切换到明亮主题" : "切换到深色主题"}
+              title={preferences.theme === "dark" ? "切换到明亮主题" : "切换到深色主题"}
               onClick={() =>
                 savePreferences({
                   ...preferences,
@@ -662,11 +694,7 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                 })
               }
             >
-              {preferences.theme === "dark" ? (
-                <Sun size={18} />
-              ) : (
-                <Moon size={18} />
-              )}
+              {preferences.theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
             </button>
             <span className="local-date">
               {new Intl.DateTimeFormat("zh-CN", {
@@ -678,11 +706,7 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
               <span />
               模拟演示环境
             </span>
-            <button
-              className="icon-button"
-              aria-label="查看通知"
-              onClick={() => setNotifications(!notifications)}
-            >
+            <button className="icon-button" aria-label="查看通知" onClick={() => setNotifications(!notifications)}>
               <Bell size={17} />
               {metrics.attention > 0 && <i className="notification-dot" />}
             </button>
@@ -700,10 +724,8 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
               <strong>任务动态</strong>
               <p>{metrics.attention} 个任务需要关注</p>
               {scopedWorkflows
-                .filter(
-                  (w) => w.status === "attention" || w.status === "failed",
-                )
-                .map((w) => (
+                .filter(w => w.status === "attention" || w.status === "failed")
+                .map(w => (
                   <button
                     key={w.id}
                     onClick={() => {
@@ -726,10 +748,24 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
           )}
         </header>
         <section className={`role-workspace-banner ${user.role}`} aria-label="当前角色与权限">
-          <span className="role-workspace-icon">{isLeader ? <ShieldCheck size={21}/> : <FlaskConical size={21}/>}</span>
-          <div><strong>{isLeader ? "团队负责人工作空间" : "工作人员工作空间"}</strong><p>{isLeader ? "统筹全部实验，审批异常节点，管理策略与工作区数据。" : "执行本人实验；团队任务可查看与导出，异常节点等待负责人审批。"}</p></div>
-          <div className="role-capabilities"><span>{isLeader ? "全部任务可管理" : "本人任务可执行"}</span><span>{isLeader ? "审批 / 策略可编辑" : "团队任务只读"}</span></div>
-          <button className="secondary" onClick={() => showSettings("team")}>权限说明</button>
+          <span className="role-workspace-icon">
+            {isLeader ? <ShieldCheck size={21} /> : <FlaskConical size={21} />}
+          </span>
+          <div>
+            <strong>{isLeader ? "团队负责人工作空间" : "工作人员工作空间"}</strong>
+            <p>
+              {isLeader
+                ? "统筹全部实验，审批异常节点，管理策略与工作区数据。"
+                : "执行本人实验；团队任务可查看与导出，异常节点等待负责人审批。"}
+            </p>
+          </div>
+          <div className="role-capabilities">
+            <span>{isLeader ? "全部任务可管理" : "本人任务可执行"}</span>
+            <span>{isLeader ? "审批 / 策略可编辑" : "团队任务只读"}</span>
+          </div>
+          <button className="secondary" onClick={() => showSettings("team")}>
+            权限说明
+          </button>
         </section>
         {store.error && (
           <div className="workspace-error" role="alert">
@@ -824,8 +860,62 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                 <Sparkline />
               </div>
             </section>
-            {isLeader && <section className="leader-approval-queue" aria-label="负责人审批队列"><div className="approval-queue-heading"><ShieldCheck size={18}/><strong>待我审批</strong><span>{approvals.length} 个任务</span><small>仅负责人可批准或退回</small></div>{approvals.length ? approvals.slice(0, 3).map((w) => <div className="approval-queue-row" key={w.id}><button onClick={() => openWorkflow(w)}><strong>{w.name}</strong><span>{w.target} · {w.nodes.find((n) => n.status === "attention")?.label || "等待审批"}</span></button><button className="secondary" onClick={() => openWorkflow(w)}>查看并审批 <ArrowRight size={13}/></button></div>) : <p className="approval-empty">当前没有待审批任务，异常或逐步审批节点将在这里出现。</p>}</section>}
-            <div className="role-scope-switch" role="group" aria-label="任务视角"><button className={scope === "mine" ? "selected" : ""} aria-pressed={scope === "mine"} onClick={() => { setScope("mine"); setPage(1); }}>我的任务 <b>{ownWorkflows.length}</b></button><button className={scope === "all" ? "selected" : ""} aria-pressed={scope === "all"} onClick={() => { setScope("all"); setPage(1); }}>{isLeader ? "团队全部任务" : "团队任务 · 只读浏览"} <b>{state.workflows.length}</b></button><span>{isLeader ? "你可管理所有任务" : scope === "mine" ? "仅本人创建的任务可运行、暂停与终止" : "本人任务仍可操作，其他任务只能查看或复制"}</span></div>
+            {isLeader && (
+              <section className="leader-approval-queue" aria-label="负责人审批队列">
+                <div className="approval-queue-heading">
+                  <ShieldCheck size={18} />
+                  <strong>待我审批</strong>
+                  <span>{approvals.length} 个任务</span>
+                  <small>仅负责人可批准或退回</small>
+                </div>
+                {approvals.length ? (
+                  approvals.slice(0, 3).map(w => (
+                    <div className="approval-queue-row" key={w.id}>
+                      <button onClick={() => openWorkflow(w)}>
+                        <strong>{w.name}</strong>
+                        <span>
+                          {w.target} · {w.nodes.find(n => n.status === "attention")?.label || "等待审批"}
+                        </span>
+                      </button>
+                      <button className="secondary" onClick={() => openWorkflow(w)}>
+                        查看并审批 <ArrowRight size={13} />
+                      </button>
+                    </div>
+                  ))
+                ) : (
+                  <p className="approval-empty">当前没有待审批任务，异常或逐步审批节点将在这里出现。</p>
+                )}
+              </section>
+            )}
+            <div className="role-scope-switch" role="group" aria-label="任务视角">
+              <button
+                className={scope === "mine" ? "selected" : ""}
+                aria-pressed={scope === "mine"}
+                onClick={() => {
+                  setScope("mine");
+                  setPage(1);
+                }}
+              >
+                我的任务 <b>{ownWorkflows.length}</b>
+              </button>
+              <button
+                className={scope === "all" ? "selected" : ""}
+                aria-pressed={scope === "all"}
+                onClick={() => {
+                  setScope("all");
+                  setPage(1);
+                }}
+              >
+                {isLeader ? "团队全部任务" : "团队任务 · 只读浏览"} <b>{state.workflows.length}</b>
+              </button>
+              <span>
+                {isLeader
+                  ? "你可管理所有任务"
+                  : scope === "mine"
+                    ? "仅本人创建的任务可运行、暂停与终止"
+                    : "本人任务仍可操作，其他任务只能查看或复制"}
+              </span>
+            </div>
             <div className="list-heading">
               <div>
                 <h2>
@@ -837,7 +927,7 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                 <Search size={16} />
                 <input
                   value={search}
-                  onChange={(e) => {
+                  onChange={e => {
                     setSearch(e.target.value);
                     setPage(1);
                   }}
@@ -871,7 +961,7 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                     "failed",
                     "aborted",
                   ] as const
-                ).map((s) => (
+                ).map(s => (
                   <button
                     className={statusFilter === s ? "selected" : ""}
                     key={s}
@@ -890,22 +980,20 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                 <select
                   aria-label="筛选机器"
                   value={machineFilter}
-                  onChange={(e) => {
+                  onChange={e => {
                     setMachineFilter(e.target.value);
                     setPage(1);
                   }}
                 >
                   <option value="all">全部机器</option>
-                  {[...new Set(state.workflows.map((w) => w.machine))]
-                    .sort()
-                    .map((m) => (
-                      <option key={m}>{m}</option>
-                    ))}
+                  {[...new Set(state.workflows.map(w => w.machine))].sort().map(m => (
+                    <option key={m}>{m}</option>
+                  ))}
                 </select>
                 <select
                   aria-label="筛选实验类型"
                   value={typeFilter}
-                  onChange={(e) => {
+                  onChange={e => {
                     setTypeFilter(e.target.value);
                     setPage(1);
                   }}
@@ -942,46 +1030,42 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((w) => (
-                    <tr
-                      key={w.id}
-                      className={
-                        w.status === "attention" ? "row-attention" : ""
-                      }
-                    >
+                  {rows.map(w => (
+                    <tr key={w.id} className={w.status === "attention" ? "row-attention" : ""}>
                       <td>
-                        <button
-                          className="workflow-name"
-                          onClick={() => openWorkflow(w)}
-                        >
-                          <span
-                            className={`workflow-icon ${w.experiment === "two" ? "purple" : ""}`}
-                          >
-                            {w.experiment === "two" ? (
-                              <GitBranch size={18} />
-                            ) : (
-                              <Activity size={18} />
-                            )}
+                        <button className="workflow-name" onClick={() => openWorkflow(w)}>
+                          <span className={`workflow-icon ${w.experiment === "two" ? "purple" : ""}`}>
+                            {w.experiment === "two" ? <GitBranch size={18} /> : <Activity size={18} />}
                           </span>
                           <span>
                             <strong>{w.name}</strong>
                             <small>
-                              {w.experiment === "two"
-                                ? "双比特 CZ 校准"
-                                : "单比特完整流程"}{" "}
-                              · {w.nodes.length} 个实验节点
+                              {w.experiment === "two" ? "双比特 CZ 校准" : "单比特完整流程"} · {w.nodes.length}{" "}
+                              个实验节点
                             </small>
                           </span>
                         </button>
-                        <div className="workflow-access-row"><span className={`task-access-badge ${canOperateWorkflow(user, w) ? "editable" : "readonly"}`}>{canOperateWorkflow(user, w) ? <ShieldCheck size={11}/> : <LockKeyhole size={11}/>} {isLeader ? "可管理" : w.ownerId === user.id ? "本人 · 可执行" : "团队任务 · 只读"}</span><button className="parameter-row-toggle" aria-label={`查看 ${w.name} 实时参数`} aria-expanded={parameterTarget?.workflowId === w.id} aria-controls="parameter-drawer" onClick={() => showParameters(w)}><PanelRightOpen size={13}/> 实时参数</button></div>
+                        <div className="workflow-access-row">
+                          <span
+                            className={`task-access-badge ${canOperateWorkflow(user, w) ? "editable" : "readonly"}`}
+                          >
+                            {canOperateWorkflow(user, w) ? <ShieldCheck size={11} /> : <LockKeyhole size={11} />}{" "}
+                            {isLeader ? "可管理" : w.ownerId === user.id ? "本人 · 可执行" : "团队任务 · 只读"}
+                          </span>
+                          <button
+                            className="parameter-row-toggle"
+                            aria-label={`查看 ${w.name} 实时参数`}
+                            aria-expanded={parameterTarget?.workflowId === w.id}
+                            aria-controls="parameter-drawer"
+                            onClick={() => showParameters(w)}
+                          >
+                            <PanelRightOpen size={13} /> 实时参数
+                          </button>
+                        </div>
                       </td>
                       <td>
                         <span className="type-label">
-                          {w.type === "adaptive" ? (
-                            <Sparkles size={12} />
-                          ) : (
-                            <GitBranch size={12} />
-                          )}{" "}
+                          {w.type === "adaptive" ? <Sparkles size={12} /> : <GitBranch size={12} />}{" "}
                           {w.type === "adaptive" ? "自适应" : "固定"}
                         </span>
                       </td>
@@ -993,11 +1077,7 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                           <span>
                             {Math.floor(w.progress)}%
                             <small>
-                              {
-                                w.nodes.filter((n) => n.status === "success")
-                                  .length
-                              }
-                              /{w.nodes.length}
+                              {w.nodes.filter(n => n.status === "success").length}/{w.nodes.length}
                             </small>
                           </span>
                           <div className={`progress-track track-${w.status}`}>
@@ -1029,18 +1109,14 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                       </td>
                       <td>
                         <span className="owner-avatar" title={`${w.owner}${w.ownerId === user.id ? "（本人）" : ""}`}>
-                          {w.owner === "system"
-                            ? "S"
-                            : w.owner.split(" ").at(-1)?.[0] || "L"}
+                          {w.owner === "system" ? "S" : w.owner.split(" ").at(-1)?.[0] || "L"}
                         </span>
                       </td>
                       <td className="row-menu-cell">
                         <button
                           className="icon-button"
                           aria-label={`操作 ${w.name}`}
-                          onClick={() =>
-                            setMenuId(menuId === w.id ? null : w.id)
-                          }
+                          onClick={() => setMenuId(menuId === w.id ? null : w.id)}
                         >
                           <MoreHorizontal size={19} />
                         </button>
@@ -1055,32 +1131,42 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                               查看报告
                             </button>
                             {["draft", "queued"].includes(w.status) && (
-                              <button disabled={!canPerformAction(user, w, "start")} onClick={() => action("start", w.id)}>
+                              <button
+                                disabled={!canPerformAction(user, w, "start")}
+                                onClick={() => action("start", w.id)}
+                              >
                                 <Play size={14} />
                                 开始运行
                               </button>
                             )}
                             {w.status === "running" && (
-                              <button disabled={!canPerformAction(user, w, "pause")} onClick={() => action("pause", w.id)}>
+                              <button
+                                disabled={!canPerformAction(user, w, "pause")}
+                                onClick={() => action("pause", w.id)}
+                              >
                                 <Pause size={14} />
                                 暂停任务
                               </button>
                             )}
                             {w.status === "paused" && (
-                              <button disabled={!canPerformAction(user, w, "resume")} onClick={() => action("resume", w.id)}>
+                              <button
+                                disabled={!canPerformAction(user, w, "resume")}
+                                onClick={() => action("resume", w.id)}
+                              >
                                 <Play size={14} />
                                 恢复任务
                               </button>
                             )}
                             {["attention", "failed"].includes(w.status) && (
-                              <button disabled={!canPerformAction(user, w, "retry")} onClick={() => action("retry", w.id)}>
+                              <button
+                                disabled={!canPerformAction(user, w, "retry")}
+                                onClick={() => action("retry", w.id)}
+                              >
                                 <RotateCcw size={14} />
                                 重新尝试
                               </button>
                             )}
-                            <button
-                              onClick={() => copyWorkflow(w)}
-                            >
+                            <button onClick={() => copyWorkflow(w)}>
                               <Plus size={14} />
                               {isLeader ? "复制为新任务" : "复制为我的任务"}
                             </button>
@@ -1094,9 +1180,21 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
               {rows.length === 0 && (
                 <div className="empty-state">
                   <Search size={28} />
-                  <h3>{!isLeader && scope === "mine" && ownWorkflows.length === 0 ? "开始你的第一个实验" : "没有匹配的工作流"}</h3>
-                  <p>{!isLeader && scope === "mine" && ownWorkflows.length === 0 ? "新建任务后，你可以运行、暂停、查看参数并导出实验结果。" : "试试其他关键词，或清除筛选条件。"}</p>
-                  {!isLeader && scope === "mine" && ownWorkflows.length === 0 && <button className="primary" onClick={openCreate}><Plus size={15}/> 创建我的实验</button>}
+                  <h3>
+                    {!isLeader && scope === "mine" && ownWorkflows.length === 0
+                      ? "开始你的第一个实验"
+                      : "没有匹配的工作流"}
+                  </h3>
+                  <p>
+                    {!isLeader && scope === "mine" && ownWorkflows.length === 0
+                      ? "新建任务后，你可以运行、暂停、查看参数并导出实验结果。"
+                      : "试试其他关键词，或清除筛选条件。"}
+                  </p>
+                  {!isLeader && scope === "mine" && ownWorkflows.length === 0 && (
+                    <button className="primary" onClick={openCreate}>
+                      <Plus size={15} /> 创建我的实验
+                    </button>
+                  )}
                   <button
                     className="secondary"
                     onClick={() => {
@@ -1114,9 +1212,8 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
             </div>
             <div className="table-footer">
               <span>
-                显示 {filtered.length ? (currentPage - 1) * 8 + 1 : 0}–
-                {Math.min(currentPage * 8, filtered.length)} 条，共{" "}
-                {filtered.length} 个工作流
+                显示 {filtered.length ? (currentPage - 1) * 8 + 1 : 0}–{Math.min(currentPage * 8, filtered.length)}{" "}
+                条，共 {filtered.length} 个工作流
               </span>
               <div>
                 <span>每页 8 条</span>
@@ -1134,10 +1231,7 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                   disabled={currentPage === 1}
                   onClick={() => setPage(currentPage - 1)}
                 >
-                  <ChevronRight
-                    size={16}
-                    style={{ transform: "rotate(180deg)" }}
-                  />
+                  <ChevronRight size={16} style={{ transform: "rotate(180deg)" }} />
                 </button>
                 <span className="page-number">{currentPage}</span>
                 <button
@@ -1167,10 +1261,7 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                   <strong>让实验流程，变得清晰可见</strong>
                   <p>从定频、读取优化，到单比特表征与双比特 CZ 校准。</p>
                 </div>
-                <button
-                  className="text-button"
-                  onClick={() => setView("blueprint")}
-                >
+                <button className="text-button" onClick={() => setView("blueprint")}>
                   探索实验蓝图 <ArrowRight size={15} />
                 </button>
               </div>
@@ -1185,27 +1276,21 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
           <main className="blueprint-page page-enter">
             <div className="blueprint-header">
               <div>
-                <button
-                  className="back-link"
-                  onClick={() => setView("dashboard")}
-                >
+                <button className="back-link" onClick={() => setView("dashboard")}>
                   <ArrowLeft size={13} />
                   全部工作流
                 </button>
                 <div className="blueprint-title">
                   <h1>{workflow.name}</h1>
                   <Badge status={workflow.status} />
-                  <span className="blueprint-kind">
-                    {workflow.experiment === "two" ? "双比特" : "单比特"}
-                  </span>
+                  <span className="blueprint-kind">{workflow.experiment === "two" ? "双比特" : "单比特"}</span>
                 </div>
                 <div className="blueprint-meta">
                   <span>
                     <Boxes size={13} /> {workflow.machine} / {workflow.target}
                   </span>
                   <span>
-                    <Clock3 size={13} /> 演示计时{" "}
-                    {elapsed(Math.floor(workflow.elapsed))}
+                    <Clock3 size={13} /> 演示计时 {elapsed(Math.floor(workflow.elapsed))}
                   </span>
                   <span>
                     <RotateCcw size={13} /> {workflow.iterations} 次重试
@@ -1216,23 +1301,37 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                 </div>
               </div>
               <div className="heading-actions">
-                <button className="secondary" onClick={() => showParameters(workflow, selectedNodeId || undefined)}><PanelRightOpen size={15}/> 实时参数</button>
+                <button className="secondary" onClick={() => showParameters(workflow, selectedNodeId || undefined)}>
+                  <PanelRightOpen size={15} /> 实时参数
+                </button>
                 <button className="secondary" onClick={() => setView("chat")}>
                   <MessageSquare size={15} />
                   任务对话
                 </button>
                 {["draft", "queued"].includes(workflow.status) ? (
-                  <button className="primary" disabled={!canPerformAction(user, workflow, "start")} onClick={() => action("start")}>
+                  <button
+                    className="primary"
+                    disabled={!canPerformAction(user, workflow, "start")}
+                    onClick={() => action("start")}
+                  >
                     <Play size={16} />
                     开始运行
                   </button>
                 ) : workflow.status === "running" ? (
-                  <button className="secondary" disabled={!canPerformAction(user, workflow, "pause")} onClick={() => action("pause")}>
+                  <button
+                    className="secondary"
+                    disabled={!canPerformAction(user, workflow, "pause")}
+                    onClick={() => action("pause")}
+                  >
                     <Pause size={16} />
                     暂停
                   </button>
                 ) : workflow.status === "paused" ? (
-                  <button className="primary" disabled={!canPerformAction(user, workflow, "resume")} onClick={() => action("resume")}>
+                  <button
+                    className="primary"
+                    disabled={!canPerformAction(user, workflow, "resume")}
+                    onClick={() => action("resume")}
+                  >
                     <Play size={16} />
                     继续运行
                   </button>
@@ -1249,7 +1348,30 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                 )}
               </div>
             </div>
-            {!isLeader && <div className={`task-permission-banner ${canOperateWorkflow(user, workflow) ? "own" : "readonly"}`}><LockKeyhole size={16}/><div><strong>{canOperateWorkflow(user, workflow) ? workflow.status === "attention" ? "本人任务 · 等待负责人审批" : "本人任务 · 你有执行权限" : "团队任务 · 当前为只读模式"}</strong><span>{canOperateWorkflow(user, workflow) ? "可以运行、暂停或终止；审批与策略调整由团队负责人处理。" : `任务负责人：${workflow.owner}。你可查看参数、结果与记录；复制后可独立运行。`}</span></div>{!canOperateWorkflow(user, workflow) && <button className="secondary" onClick={() => copyWorkflow(workflow)}><Plus size={14}/> 复制为我的任务</button>}</div>}
+            {!isLeader && (
+              <div className={`task-permission-banner ${canOperateWorkflow(user, workflow) ? "own" : "readonly"}`}>
+                <LockKeyhole size={16} />
+                <div>
+                  <strong>
+                    {canOperateWorkflow(user, workflow)
+                      ? workflow.status === "attention"
+                        ? "本人任务 · 等待负责人审批"
+                        : "本人任务 · 你有执行权限"
+                      : "团队任务 · 当前为只读模式"}
+                  </strong>
+                  <span>
+                    {canOperateWorkflow(user, workflow)
+                      ? "可以运行、暂停或终止；审批与策略调整由团队负责人处理。"
+                      : `任务负责人：${workflow.owner}。你可查看参数、结果与记录；复制后可独立运行。`}
+                  </span>
+                </div>
+                {!canOperateWorkflow(user, workflow) && (
+                  <button className="secondary" onClick={() => copyWorkflow(workflow)}>
+                    <Plus size={14} /> 复制为我的任务
+                  </button>
+                )}
+              </div>
+            )}
             <div className="blueprint-body">
               <section className="blueprint-main">
                 <div className="canvas-top">
@@ -1261,21 +1383,13 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                     <span>按原始实验流程编排</span>
                   </div>
                   <span>
-                    {
-                      workflow.nodes.filter((n) => n.status === "success")
-                        .length
-                    }{" "}
-                    / {workflow.nodes.length} 节点完成{" "}
+                    {workflow.nodes.filter(n => n.status === "success").length} / {workflow.nodes.length} 节点完成{" "}
                     <span className="mini-progress">
                       <i style={{ width: `${workflow.progress}%` }} />
                     </span>
                   </span>
                 </div>
-                <FlowCanvas
-                  workflow={workflow}
-                  selectedNodeId={node.id}
-                  onSelectNode={setSelectedNodeId}
-                />
+                <FlowCanvas workflow={workflow} selectedNodeId={node.id} onSelectNode={setSelectedNodeId} />
                 <div className="metric-heading">
                   <span>实验指标概览</span>
                   <small>模拟样本 · 随节点完成展示</small>
@@ -1294,9 +1408,7 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                           <span>{m.unit}</span>
                         </div>
                         <div className="metric-card-bottom">
-                          <span
-                            className={ready ? "improved" : "pending-metric"}
-                          >
+                          <span className={ready ? "improved" : "pending-metric"}>
                             {ready ? "已采集 · 模拟结果" : "等待实验完成"}
                           </span>
                           {ready && <Sparkline index={i} />}
@@ -1307,10 +1419,7 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                               key={j}
                               style={{
                                 opacity: ready ? 0.35 + (j % 7) * 0.09 : 0.16,
-                                background:
-                                  ready && j === 20 && i === 2
-                                    ? "#d9ac58"
-                                    : undefined,
+                                background: ready && j === 20 && i === 2 ? "#d9ac58" : undefined,
                               }}
                             />
                           ))}
@@ -1352,7 +1461,7 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                 onAction={action}
                 onChat={() => setView("chat")}
                 onPolicy={changePolicy}
-                canAction={(a) => canPerformAction(user, workflow, a)}
+                canAction={a => canPerformAction(user, workflow, a)}
                 canEditPolicy={isLeader}
                 onOpenParameters={() => showParameters(workflow, node.id)}
               />
@@ -1379,7 +1488,14 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
           </button>
         </footer>
       </div>
-      {parameterWorkflow && parameterTarget && !modal && <ParameterDrawer key={parameterWorkflow.id} workflow={parameterWorkflow} selectedNodeId={parameterTarget.nodeId} onClose={closeParameters} />}
+      {parameterWorkflow && parameterTarget && !modal && (
+        <ParameterDrawer
+          key={parameterWorkflow.id}
+          workflow={parameterWorkflow}
+          selectedNodeId={parameterTarget.nodeId}
+          onClose={closeParameters}
+        />
+      )}
       {notify && (
         <div className="toast" role="status">
           <Check size={17} />
@@ -1392,21 +1508,12 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
       {modal && (
         <div
           className="modal-backdrop"
-          onMouseDown={(e) => {
+          onMouseDown={e => {
             if (e.target === e.currentTarget) setModal(null);
           }}
         >
-          <section
-            className={`modal modal-${modal}`}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="modal-title"
-          >
-            <button
-              className="modal-close icon-button"
-              onClick={() => setModal(null)}
-              aria-label="关闭"
-            >
+          <section className={`modal modal-${modal}`} role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <button className="modal-close icon-button" onClick={() => setModal(null)} aria-label="关闭">
               <X size={20} />
             </button>
             {modal === "create" && (
@@ -1416,17 +1523,15 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                 </div>
                 <span className="eyebrow">NEW WORKFLOW</span>
                 <h2 id="modal-title">创建实验工作流</h2>
-                <p className="modal-description">
-                  选择实验路径，一次走通从校准到性能验证。
-                </p>
+                <p className="modal-description">选择实验路径，一次走通从校准到性能验证。</p>
                 <form
-                  onSubmit={(e) => {
+                  onSubmit={e => {
                     e.preventDefault();
                     create(form);
                   }}
                 >
                   <div className="experiment-choice">
-                    {(["single", "two"] as const).map((ex) => (
+                    {(["single", "two"] as const).map(ex => (
                       <button
                         type="button"
                         className={form.experiment === ex ? "chosen" : ""}
@@ -1441,19 +1546,9 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                           })
                         }
                       >
-                        {ex === "single" ? (
-                          <Activity size={22} />
-                        ) : (
-                          <GitBranch size={22} />
-                        )}
-                        <strong>
-                          {ex === "single" ? "单比特测试" : "双比特测试"}
-                        </strong>
-                        <small>
-                          {ex === "single"
-                            ? "定频 · 定幅 · 读取 · 性能"
-                            : "单比特前置 · CZ 校准 · XEB"}
-                        </small>
+                        {ex === "single" ? <Activity size={22} /> : <GitBranch size={22} />}
+                        <strong>{ex === "single" ? "单比特测试" : "双比特测试"}</strong>
+                        <small>{ex === "single" ? "定频 · 定幅 · 读取 · 性能" : "单比特前置 · CZ 校准 · XEB"}</small>
                         <span>
                           {ex === "single" ? "9" : "17"} 个执行节点
                           {form.experiment === ex && <Check size={13} />}
@@ -1467,21 +1562,14 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                       required
                       maxLength={80}
                       value={form.name}
-                      onChange={(e) =>
-                        setForm({ ...form, name: e.target.value })
-                      }
+                      onChange={e => setForm({ ...form, name: e.target.value })}
                     />
                   </label>
                   <div className="form-row">
                     <label className="field">
                       目标机器
-                      <select
-                        value={form.machine}
-                        onChange={(e) =>
-                          setForm({ ...form, machine: e.target.value })
-                        }
-                      >
-                        {["M7", "M3", "M5", "M8"].map((x) => (
+                      <select value={form.machine} onChange={e => setForm({ ...form, machine: e.target.value })}>
+                        {["M7", "M3", "M5", "M8"].map(x => (
                           <option key={x}>{x}</option>
                         ))}
                       </select>
@@ -1492,17 +1580,9 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                         required
                         maxLength={40}
                         value={form.target}
-                        onChange={(e) =>
-                          setForm({ ...form, target: e.target.value })
-                        }
-                        placeholder={
-                          form.experiment === "two" ? "Q12–Q13" : "Q12"
-                        }
-                        title={
-                          form.experiment === "two"
-                            ? "例如 Q12–Q13，两个不同量子比特"
-                            : "例如 Q12"
-                        }
+                        onChange={e => setForm({ ...form, target: e.target.value })}
+                        placeholder={form.experiment === "two" ? "Q12–Q13" : "Q12"}
+                        title={form.experiment === "two" ? "例如 Q12–Q13，两个不同量子比特" : "例如 Q12"}
                       />
                     </label>
                   </div>
@@ -1511,7 +1591,7 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                       编排方式
                       <select
                         value={form.type}
-                        onChange={(e) =>
+                        onChange={e =>
                           setForm({
                             ...form,
                             type: e.target.value as "adaptive" | "fixed",
@@ -1527,9 +1607,7 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                       <select
                         value={form.policy}
                         disabled={!isLeader}
-                        onChange={(e) =>
-                          setForm({ ...form, policy: e.target.value as Policy })
-                        }
+                        onChange={e => setForm({ ...form, policy: e.target.value as Policy })}
                       >
                         {Object.entries(POLICY).map(([k, v]) => (
                           <option key={k} value={k}>
@@ -1543,39 +1621,26 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                     演示场景
                     <select
                       value={form.scenario}
-                      onChange={(e) =>
+                      onChange={e =>
                         setForm({
                           ...form,
                           scenario: e.target.value as "normal" | "anomaly",
                         })
                       }
                     >
-                      <option value="normal">
-                        顺利完成 · 体验完整校准流程
-                      </option>
+                      <option value="normal">顺利完成 · 体验完整校准流程</option>
                       <option value="anomaly">注入异常 · 体验审批与重试</option>
                     </select>
                   </label>
                   <div className="form-note">
                     <FlaskConical size={16} />
-                    <span>
-                      使用内置模拟数据，不调用设备。单节点约 4
-                      秒；逐步审批时会等待你的决定。
-                    </span>
+                    <span>使用内置模拟数据，不调用设备。单节点约 4 秒；逐步审批时会等待你的决定。</span>
                   </div>
                   <div className="modal-footer">
-                    <button
-                      type="button"
-                      className="secondary"
-                      onClick={() => setModal(null)}
-                    >
+                    <button type="button" className="secondary" onClick={() => setModal(null)}>
                       取消
                     </button>
-                    <button
-                      type="submit"
-                      className="primary"
-                      disabled={createBusy}
-                    >
+                    <button type="submit" className="primary" disabled={createBusy}>
                       <Plus size={16} />
                       {createBusy ? "正在创建…" : "创建工作流"}
                     </button>
@@ -1606,45 +1671,33 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                 </div>
                 <span className="eyebrow">A SMALL GUIDE TO BIG IDEAS</span>
                 <h2 id="modal-title">从这里，开启一次实验</h2>
-                <p className="modal-description">
-                  三个视图共享同一组任务与状态。可在任意阶段切换。
-                </p>
+                <p className="modal-description">三个视图共享同一组任务与状态。可在任意阶段切换。</p>
                 <div className="guide-steps">
                   <div>
                     <span>01</span>
                     <div>
                       <strong>对话式 Agent</strong>
-                      <p>
-                        输入“生成单比特校准计划”或“双比特 CZ
-                        校准”，由规则演示助手生成计划并创建任务。
-                      </p>
+                      <p>输入“生成单比特校准计划”或“双比特 CZ 校准”，由规则演示助手生成计划并创建任务。</p>
                     </div>
                   </div>
                   <div>
                     <span>02</span>
                     <div>
                       <strong>蓝图版工作流</strong>
-                      <p>
-                        点击开始运行，查看节点、观测与决策；可以暂停、审批、重试，体验读取优化及
-                        CZ 复测回路。
-                      </p>
+                      <p>点击开始运行，查看节点、观测与决策；可以暂停、审批、重试，体验读取优化及 CZ 复测回路。</p>
                     </div>
                   </div>
                   <div>
                     <span>03</span>
                     <div>
                       <strong>工作看台</strong>
-                      <p>
-                        筛选、搜索并管理所有实验。完成后打开任务对话，下载模拟分析报告。
-                      </p>
+                      <p>筛选、搜索并管理所有实验。完成后打开任务对话，下载模拟分析报告。</p>
                     </div>
                   </div>
                 </div>
                 <div className="form-note">
                   <FlaskConical size={17} />
-                  <span>
-                    这是一套前端模拟演示。拟合结果、质量阈值与耗时均不能作为设备性能依据。
-                  </span>
+                  <span>这是一套前端模拟演示。拟合结果、质量阈值与耗时均不能作为设备性能依据。</span>
                 </div>
                 <div className="modal-footer">
                   <button
@@ -1663,15 +1716,11 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                 <div className="modal-icon warning">
                   <RotateCcw size={24} />
                 </div>
-                <h2 id="modal-title">
-                  {modal === "reset"
-                    ? "重置模拟工作空间？"
-                    : "终止当前模拟任务？"}
-                </h2>
+                <h2 id="modal-title">{modal === "reset" ? "重置模拟工作空间？" : "终止当前模拟任务？"}</h2>
                 <p className="modal-description">
                   {modal === "reset"
                     ? "当前浏览器的工作流、对话和附件将被清除，并恢复 8 条初始示例。JSON 仅备份工作流；重要附件请先下载副本。"
-                    : `“${state.workflows.find((w) => w.id === abortTarget)?.name || workflow.name}”将停止推进，保留已有实验记录。可以复制任务重新开始。`}
+                    : `“${state.workflows.find(w => w.id === abortTarget)?.name || workflow.name}”将停止推进，保留已有实验记录。可以复制任务重新开始。`}
                 </p>
                 <div className="modal-footer">
                   <button className="secondary" onClick={() => setModal(null)}>
@@ -1681,28 +1730,33 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                     className="danger"
                     onClick={async () => {
                       try {
-                      if (modal === "reset") {
-                        if (readSession()?.id !== user.id) { onLogout(); return; }
-                        if (!isLeader) throw new Error("只有团队负责人可以重置工作区");
-                        await clearLocalConversations();
-                        store.resetDemo();
-                        setSelectedId("wf-m7-bringup");
-                        setSelectedNodeId("");
-                        setStatusFilter("all");
-                        setMachineFilter("all");
-                        setTypeFilter("all");
-                        setSearch("");
-                        setPage(1);
-                        setView("dashboard");
-                        toast("已恢复初始演示任务");
-                      } else {
-                        void store
-                          .act(abortTarget, "abort")
-                          .then(() => toast("任务已终止"))
-                          .catch((e) => toast(e.message));
+                        if (modal === "reset") {
+                          if (readSession()?.id !== user.id) {
+                            onLogout();
+                            return;
+                          }
+                          if (!isLeader) throw new Error("只有团队负责人可以重置工作区");
+                          await clearLocalConversations();
+                          store.resetDemo();
+                          setSelectedId("wf-m7-bringup");
+                          setSelectedNodeId("");
+                          setStatusFilter("all");
+                          setMachineFilter("all");
+                          setTypeFilter("all");
+                          setSearch("");
+                          setPage(1);
+                          setView("dashboard");
+                          toast("已恢复初始演示任务");
+                        } else {
+                          void store
+                            .act(abortTarget, "abort")
+                            .then(() => toast("任务已终止"))
+                            .catch(e => toast(e.message));
+                        }
+                        setModal(null);
+                      } catch (e) {
+                        toast(e instanceof Error ? e.message : "操作失败，请重试");
                       }
-                      setModal(null);
-                      } catch (e) { toast(e instanceof Error ? e.message : "操作失败，请重试"); }
                     }}
                   >
                     {modal === "reset" ? "确认重置" : "确认终止"}
