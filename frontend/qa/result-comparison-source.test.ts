@@ -19,11 +19,16 @@ test('current result uses its displayed source, never the newer latest attempt',
   assert.equal(currentResultComparisonSource(f.workflow, f.node), undefined);
 });
 
-test('only the five supported time-domain procedures expose original-point simulation', () => {
+test('five Bloch procedures and amplitude Rabi expose original-point simulation', () => {
   for (const method of ['sq_rabi_time', 'sq_t1', 'sq_ramsey', 'sq_echo', 'sq_cpmg']) {
     const f = fixture(method); assert.ok(currentResultComparisonSource(f.workflow, f.node), method);
   }
-  for (const method of ['sq_rabi_amplitude', 'sq_spectroscopy', 'sq_rabi_frequency', 'sq_drag_irb', 'ro_iq01', 'unknown']) {
+  const amplitude = fixture('sq_rabi_amplitude');
+  assert.deepEqual(currentResultComparisonSource(amplitude.workflow, amplitude.node), {
+    workflowId: amplitude.workflow.id, nodeId: amplitude.node.id, attemptId: 'attempt-viewed',
+    engine: 'qutip', stage: 'verify', operationId: 'attempt-viewed/verify',
+  });
+  for (const method of ['sq_spectroscopy', 'sq_rabi_frequency', 'sq_drag_irb', 'ro_iq01', 'unknown']) {
     const f = fixture(method); assert.equal(currentResultComparisonSource(f.workflow, f.node), undefined, method);
   }
 });

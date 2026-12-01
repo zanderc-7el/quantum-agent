@@ -13,6 +13,8 @@ export function workspaceRoute(hash: string): WorkspaceRoute {
   const workflowId = params.get("workflow");
   const nodeId = params.get("node");
   const attemptId = params.get("attempt");
+  const stage = params.get("stage");
+  const operationId = params.get("operation");
   return workflowId && nodeId && attemptId
     ? {
         view,
@@ -21,6 +23,9 @@ export function workspaceRoute(hash: string): WorkspaceRoute {
           nodeId,
           attemptId,
           ...(params.get("panel") === "signals" ? { panel: "signals" as const } : {}),
+          ...(params.get("engine") === "qutip" && (stage === "measure" || stage === "verify") && operationId
+            ? { engine: "qutip" as const, stage, operationId }
+            : {}),
         },
       }
     : { view };
@@ -31,5 +36,10 @@ export function workspaceHash({ view, comparisonSource }: WorkspaceRoute): strin
   const { workflowId, nodeId, attemptId } = comparisonSource;
   const search = new URLSearchParams({ workflow: workflowId, node: nodeId, attempt: attemptId });
   if (comparisonSource.panel) search.set("panel", comparisonSource.panel);
+  if (comparisonSource.engine && comparisonSource.stage && comparisonSource.operationId) {
+    search.set("engine", comparisonSource.engine);
+    search.set("stage", comparisonSource.stage);
+    search.set("operation", comparisonSource.operationId);
+  }
   return "#science?" + search.toString();
 }

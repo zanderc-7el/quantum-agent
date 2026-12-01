@@ -69,6 +69,8 @@ class Server(ThreadingHTTPServer):
         self.report_exports_lock = threading.Lock()
         self.science_service = None
         self.science_lock = threading.Lock()
+        self.qutip_jobs = None
+        self.qutip_lock = threading.Lock()
         self.native_preview_service = None
         self.native_preview_lock = threading.Lock()
         super().__init__(address, Handler)
@@ -96,6 +98,14 @@ class Handler(BaseHTTPRequestHandler):
                 from .science_service import ScienceService
                 self.server.science_service = ScienceService(self.controller)
             return self.server.science_service
+
+    def _qutip(self):
+        with self.server.qutip_lock:
+            if self.server.qutip_jobs is None:
+                from .qutip_jobs import QutipJobs
+                self.server.qutip_jobs = QutipJobs(self.controller.root,
+                    readout_loader=lambda record_id: self._science().get('/records/' + record_id, {}))
+            return self.server.qutip_jobs
 
     def _native_preview(self):
         with self.server.native_preview_lock:
@@ -242,6 +252,21 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send({'token': self.server.session_token, 'actor': {'id': 'local-operator', 'displayName': '现场操作员', 'role': 'leader'}})
             if path == '/api/health':
                 return self._send(self.controller.health())
+            if path == '/api/science/qutip/sources':
+                return self._send(self._qutip().sources())
+            if path == '/api/science/qutip/jobs':
+                return self._send(self._qutip().list())
+            qutip = re.fullmatch(r'/api/science/qutip/jobs/(qt-[0-9a-f]{32})(/export)?', path)
+            if qutip:
+                job = self._qutip().get(qutip[1])
+                if not qutip[2]:
+                    return self._send(job)
+                from .qutip_report import export
+                payload, mime, ext = export(job, query.get('format', ['html']))
+                return self._send(payload, content_type=mime, headers={
+                    'Content-Disposition': f'attachment; filename="{job["id"]}.{ext}"',
+                    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'",
+                })
             if path.startswith('/api/science/'):
                 return self._send(self._science().get(path[len('/api/science'):], query))
             if path == '/api/stability':
@@ -479,6 +504,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(self.controller.present_workflows([launch(self.controller, body)])[0], 201)
             if path == '/api/workflows' and method == 'POST':
                 return self._send(self.controller.present_workflows([self.controller.create(body)])[0], 201)
+            if path == '/api/science/qutip/jobs' and method == 'POST':
+                return self._send(self._qutip().create(body), 202)
+            qutip_action = re.fullmatch(r'/api/science/qutip/jobs/(qt-[0-9a-f]{32})/(cancel|retry|mask)', path)
+            if qutip_action and method == 'POST':
+                return self._send(self._qutip().action(qutip_action[1], qutip_action[2], body))
             if path.startswith('/api/science/'):
                 return self._send(self._science().write(path[len('/api/science'):], body, method))
             if path == '/api/native-preview' and method == 'POST':
@@ -565,6 +595,8 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
+        if server.qutip_jobs is not None:
+            server.qutip_jobs.close()
         if controller is not None:
             controller.close()
         if server.report_exports is not None:

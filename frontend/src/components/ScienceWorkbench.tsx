@@ -1,6 +1,7 @@
 import BlochProtocolTimeline from "./BlochProtocolTimeline";
 import BlochLabWorkspace from "./BlochLabWorkspace";
 import ReadoutCalibrationImport from "./ReadoutCalibrationImport";
+import QutipComparison, { JOB_QUERY } from "./QutipComparison";
 import { blochDefaults, deriveBlochReplay } from "../lib/blochReplay";
 import type { BlochReplay } from "../lib/blochReplay";
 import { plotAxis, discreteAxisIndices } from "../lib/sciencePlotAxis";
@@ -557,14 +558,18 @@ export default function ScienceWorkbench(props: ScienceWorkbenchProps) {
         props.comparisonSource?.nodeId,
         props.comparisonSource?.attemptId,
         props.comparisonSource?.panel,
+        props.comparisonSource?.operationId,
       ])}
       {...props}
     />
   );
 }
 function ScienceWorkspace(props: ScienceWorkbenchProps) {
+  const reportId = useRef(new URLSearchParams(globalThis.location?.search).get(JOB_QUERY) ?? "").current;
+  const routedToQutip = props.comparisonSource?.engine === "qutip";
+  const [engine, setEngine] = useState(routedToQutip || reportId ? "qutip" : "bloch");
   const [tab, setTab] = useState<string>(
-    props.comparisonSource ? (props.comparisonSource.panel ?? "compare") : "pulse",
+    props.comparisonSource ? (props.comparisonSource.panel ?? "compare") : reportId ? "compare" : "pulse",
   );
   const [records, setRecords] = useState<ScienceRecord[]>([]);
   const [overview, setOverview] = useState<ScienceOverview>();
@@ -578,18 +583,19 @@ function ScienceWorkspace(props: ScienceWorkbenchProps) {
     status: "idle" | "loading" | "ready" | "error";
     record?: ScienceRecord;
     message?: string;
-  }>({ status: props.comparisonSource ? "loading" : "idle" });
+  }>({ status: props.comparisonSource && !routedToQutip ? "loading" : "idle" });
   const [linkRetry, setLinkRetry] = useState(0);
   const comparisonKey = JSON.stringify([
     props.comparisonSource?.workflowId,
     props.comparisonSource?.nodeId,
     props.comparisonSource?.attemptId,
     props.comparisonSource?.panel,
+    props.comparisonSource?.operationId,
   ]);
   useEffect(() => {
     let active = true;
     const source = props.comparisonSource;
-    if (!source) return;
+    if (!source || source.engine === "qutip") return;
     setTab(source.panel ?? "compare");
     setLinked({ status: "loading" });
     if (!props.workflow)
@@ -775,7 +781,7 @@ function ScienceWorkspace(props: ScienceWorkbenchProps) {
         </div>
       )}
       <div className="science-content">
-        {props.comparisonSource && tab === (props.comparisonSource.panel ?? "compare") && (
+        {props.comparisonSource && !routedToQutip && (tab === "signals" || engine === "bloch") && tab === (props.comparisonSource.panel ?? "compare") && (
           <div aria-live="polite">
             {linked.status === "loading" && <p role="status">正在载入该节点的指定采集记录…</p>}
             {linked.status === "error" && (
@@ -801,10 +807,20 @@ function ScienceWorkspace(props: ScienceWorkbenchProps) {
             <SignalPanel {...panel} />
           ))}
         {tab === "bloch" && <BlochPanel {...panel} />}
-        {tab === "compare" &&
-          (!props.comparisonSource || props.comparisonSource.panel === "signals" || linked.status === "ready") && (
-            <ComparePanel {...panel} />
-          )}
+        {tab === "compare" && <>
+          <div className="qutip-engine" role="group" aria-label="仿真引擎">
+            <button aria-pressed={engine === "bloch"} onClick={() => {
+              const url = new URL(location.href);
+              url.searchParams.delete(JOB_QUERY);
+              history.replaceState(null, "", url);
+              setEngine("bloch");
+            }}>Bloch</button>
+            <button aria-pressed={engine === "qutip"} onClick={() => setEngine("qutip")}>QuTiP</button>
+          </div>
+          {engine === "qutip" ? <QutipComparison gateway={props.gateway} records={panel.records} source={props.comparisonSource?.panel ? undefined : props.comparisonSource}
+            reportId={new URLSearchParams(globalThis.location?.search).get(JOB_QUERY) ?? undefined} Plot={Plot}/> :
+            (!props.comparisonSource || props.comparisonSource.panel === "signals" || routedToQutip || linked.status === "ready") && <ComparePanel {...panel}/>}
+        </>}
         {tab === "stability" && <StabilityPanel {...panel} />}
         {tab === "drag" && <DragPanel {...panel} />}
         {tab === "shelve" && <ShelvePanel {...panel} />}

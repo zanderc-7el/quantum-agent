@@ -1,0 +1,107 @@
+.qutip-comparison .science-card-title {
+  align-items: center;
+}
+.qutip-engine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.qutip-engine [aria-pressed="true"] {
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.qutip-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.qutip-source,
+.qutip-point {
+  background: var(--science-field);
+  border: 1px solid var(--science-line);
+  border-radius: 8px;
+  padding: 14px;
+  min-width: 0;
+}
+.qutip-source h4,
+.qutip-source h5,
+.qutip-point h4 {
+  margin: 0 0 8px;
+}
+.qutip-comparison dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 8px 0;
+}
+.qutip-source dl > div {
+  min-width: 42%;
+}
+.qutip-comparison dt {
+  color: var(--science-muted);
+  font-size: 0.9em;
+}
+.qutip-comparison dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.qutip-options,
+.qutip-history,
+.qutip-points {
+  margin: 14px 0;
+}
+.qutip-options .science-form {
+  margin: 10px 0;
+}
+.qutip-run {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 0;
+  border-block: 1px solid var(--science-line);
+  font-weight: 600;
+}
+.qutip-notice {
+  padding: 8px 12px;
+  background: var(--science-field);
+  border-inline-start: 3px solid #c58d43;
+}
+.qutip-metrics {
+  font-variant-numeric: tabular-nums;
+}
+.qutip-metrics > div {
+  border: 1px solid var(--science-line);
+  padding: 6px 12px;
+  min-width: 100px;
+  border-radius: 6px;
+}
+.qutip-metrics dd {
+  font-weight: 600;
+}
+.qutip-result .science-plot {
+  min-width: 0;
+  margin-inline: 0;
+}
+.qutip-point {
+  margin-block: 10px;
+}
+.qutip-selected {
+  background: var(--science-field);
+}
+.qutip-exports {
+  margin-top: 14px;
+}
+.qutip-heatmap { margin: 8px 0; min-width: 0; }
+.qutip-heatmap svg { width: 100%; display: block; }
+.qutip-heatmap svg text { fill: currentColor; font-size: 11px; }
+.qutip-heatmap svg rect { cursor: pointer; }
+.qutip-color-scale { display:flex; align-items:center; justify-content:center; gap:8px; }
+.qutip-color-scale i { width: min(130px,35%); height: 8px; border-radius: 3px; }
+@media (max-width: 800px) {
+  .qutip-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
