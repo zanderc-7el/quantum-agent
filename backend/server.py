@@ -322,6 +322,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(self._report_exports().list(match[1]))
             if path == '/api/events':
                 return self._events(query)
+            match = re.fullmatch(r'/api/workflows/([^/]+)/station-routes', path)
+            if match:
+                from .station_routes import station_routes
+                return self._send(station_routes(self.controller, match[1]))
             match = re.fullmatch(r'/api/workflows/([^/]+)', path)
             if match:
                 return self._send(self.controller.present_workflows([self.controller.get(match[1])])[0])

@@ -18,10 +18,12 @@ import { loadComparisonSource } from '../lib/scienceComparisonSource';
 import type { ResultComparisonSource } from '../lib/resultComparisonSource';
 import type { ScienceInput, ScienceRecord, ScienceResult, ScienceManualContext, ScienceOverview } from '../lib/scienceGateway';
 import {AttemptAdcEvidence} from './AttemptAdcEvidence';
-import { finite, formatScience as fmt, measurementScope, measuredModelSequence, comparisonModelParameters, modelInputFromRecord, projectBloch, pulseEdges, readWorkingPoint, resultPlots, fluxRecheckOverlay } from '../lib/scienceModels';
+import { finite, formatScience as fmt, measurementScope, measuredModelSequence, comparisonModelParameters, modelInputFromRecord, projectBloch, readWorkingPoint, resultPlots, fluxRecheckOverlay } from '../lib/scienceModels';
 import type { PlotSeries } from '../lib/scienceModels';
 import './science-workbench.css';
 import NativePulseCompiler from './NativePulseCompiler';
+import SciencePulseSequence from './SciencePulseSequence';
+import AnnotatedPulseChart, {type PulseFigureParameters} from './AnnotatedPulseChart';
 import StabilityReportPanel from './StabilityReportPanel';
 import {stabilityScheduleParameters,stabilityScheduleBounds,stabilityRoundClock,stabilityClockNote} from '../lib/stabilitySchedule';
 import ScienceShelveResult from './ScienceShelveResult';
@@ -37,10 +39,10 @@ function Details({value,title='参数与来源详情'}:{value:unknown;title?:str
 function Empty({children}:{children:React.ReactNode}){return <div className="science-empty">{children}</div>;}
 function NumberField({label,value,onChange,unit,min,max,step='any'}:{label:string;value:number;onChange:(value:number)=>void;unit?:string;min?:number;max?:number;step?:string|number}){return <label className="science-field"><span>{label}{unit&&<small>{unit}</small>}</span><input type="number" value={Number.isFinite(value)?value:''} min={min} max={max} step={step} onChange={e=>onChange(e.target.value===''?NaN:Number(e.target.value))}/></label>;}
 function RecordSelect({records,value,onChange,label,kind,onLoad}:{records:ScienceRecord[];value:string;onChange:(id:string)=>void;label:string;kind?:string;onLoad?:(id:string,retry?:boolean)=>void}){const selected=records.find(r=>r.id===value);useEffect(()=>{if(value)onLoad?.(value);},[value,onLoad]);return <label className="science-field"><span>{label}</span><select aria-label={label} value={value} onChange={e=>onChange(e.target.value)}><option value="">请选择保存记录</option>{records.filter(r=>!kind||r.kind===kind).map(r=><option key={r.id} value={r.id}>{scienceRecordLabel(r)} · {scienceRecordTimes(r)} · {r.evidenceIntact===false||r.validity==='stale'?'证据已失效':sourceLabel(r.result?.source??r.provenance?.source??r.result?.dataKind??(r.kind==='working_point'&&records.find(parent=>parent.id===r.sourceRecordId)?.result?.source==='provided_grid'?'provided_grid_derived':undefined))}</option>)}</select>{selected?.summary===true&&<small>详情按需载入；<button type="button" onClick={()=>onLoad?.(value,true)}>载入完整记录</button></small>}{records.find(r=>r.id===value)?.evidenceIntact===false&&<small className="science-error">原始证据已失效，不能用于校准或下发</small>}</label>;}
-function Plot({series,label,cursor,onPoint}:{series:PlotSeries[];label:string;cursor?:number;onPoint?:(index:number)=>void}) {
+function Plot({series,label,cursor,onPoint,parameters}:{series:PlotSeries[];label:string;cursor?:number;onPoint?:(index:number)=>void;parameters?:PulseFigureParameters}) {
  const [hover,setHover]=useState<number|null>(null);
  const groups=[...new Set(series.map(s=>`${s.xUnit}|${s.yUnit}|${s.quantity??''}`))];
- if(groups.length>1)return <>{groups.map(group=><Plot key={group} series={series.filter(s=>`${s.xUnit}|${s.yUnit}|${s.quantity??''}`===group)} label={label} cursor={cursor} onPoint={onPoint}/>)}</>;
+ if(groups.length>1)return <>{groups.map(group=><Plot key={group} series={series.filter(s=>`${s.xUnit}|${s.yUnit}|${s.quantity??''}`===group)} label={label} cursor={cursor} onPoint={onPoint} parameters={parameters}/>)}</>;
  const all=series.flatMap(s=>s.x.flatMap((x,i)=>finite(x)&&finite(s.y[i])?[[x,s.y[i] as number]]:[]));
  if(!all.length)return <Empty>暂无可绘制样点</Empty>;
  const x0=all.reduce((a,p)=>Math.min(a,p[0]),Infinity),x1=all.reduce((a,p)=>Math.max(a,p[0]),-Infinity); const rawY0=all.reduce((a,p)=>Math.min(a,p[1]),Infinity),rawY1=all.reduce((a,p)=>Math.max(a,p[1]),-Infinity);
@@ -49,13 +51,23 @@ function Plot({series,label,cursor,onPoint}:{series:PlotSeries[];label:string;cu
  const xp=(n:number)=>96+(n-x0)/(x1-x0||1)*554,yp=(n:number)=>220-(n-y0)/(y1-y0||1)*177;
  const index=hover??cursor; const selected=index!=null?series[0]?.x[index]:undefined;
  const sampleText=(trace:PlotSeries,x:number|undefined)=>{const at=x===undefined?-1:trace.x.indexOf(x);return at<0?'此频点未采样':`${fmt(trace.y[at])} ${trace.yUnit}`;};
- return <figure className="science-plot"><figcaption>{label}</figcaption><svg viewBox="0 0 700 270" role="img" aria-label={label} onMouseLeave={()=>setHover(null)}>
+ const graphic=<>
  {[0,.25,.5,.75,1].map(t=><g key={t}><line x1={96} y1={43+t*177} x2={650} y2={43+t*177} className="science-grid"/><text x={88} y={47+t*177} textAnchor="end">{yAxis.format(y1-t*(y1-y0))}</text><text x={96+t*554} y={240} textAnchor="middle">{xAxis.format(x0+t*(x1-x0))}</text></g>)}
- {series.map((s,j)=>{let pen=false;const path=s.x.map((x,i)=>{const y=s.y[i];if(!finite(x)||!finite(y)){pen=false;return '';}const command=pen?'L':'M';pen=true;return `${command}${xp(x)},${yp(y)}`;}).join(' ');return <g key={j}><path d={path} fill="none" stroke={colors[j%colors.length]} strokeWidth={2.3}/>{s.x.length<180&&s.x.map((x,i)=>finite(x)&&finite(s.y[i])&&<circle key={i} cx={xp(x)} cy={yp(s.y[i] as number)} r={selected===x?5:2.5} fill={colors[j%colors.length]}/>)}</g>;})}
+ {series.map((s,j)=>{
+   let pen=false;
+   const path=s.pointsOnly?'':s.x.map((x,i)=>{const y=s.y[i];if(!finite(x)||!finite(y)){pen=false;return '';}const command=pen?'L':'M';pen=true;return `${command}${xp(x)},${yp(y)}`;}).join(' ');
+   return <g key={j}>
+     {path&&<path d={path} fill="none" stroke={colors[j%colors.length]} strokeWidth={2.3}/>}
+     {(s.pointsOnly||s.x.length<180)&&s.x.map((x,i)=>finite(x)&&finite(s.y[i])&&<circle key={i} cx={xp(x)} cy={yp(s.y[i] as number)} r={selected===x?5:s.pointsOnly?1.2:2.5} fill={colors[j%colors.length]}/>)}
+   </g>;
+ })}
  {finite(selected)&&<line x1={xp(selected)} x2={xp(selected)} y1={33} y2={224} className="science-cursor"/>}
  {series.map((s,i)=>finite(s.markerX)&&s.markerX>=x0&&s.markerX<=x1&&<line key={`marker-${i}`} x1={xp(s.markerX)} x2={xp(s.markerX)} y1={33} y2={224} stroke={colors[i%colors.length]} strokeWidth={1.5} strokeDasharray="5 4"><title>{s.name} · {s.markerX} {s.xUnit}</title></line>)}
  {(series[0]?.x??[]).map((x,i)=>finite(x)&&<rect key={i} x={xp(x)-Math.max(3,292/(series[0].x.length||1))} y={32} width={Math.max(6,584/(series[0].x.length||1))} height={192} fill="transparent" onMouseEnter={()=>setHover(i)} onClick={()=>onPoint?.(i)}><title>{fmt(x)} {series[0].xUnit}{series.map(s=>` · ${s.name}: ${sampleText(s,x)}`).join('')}</title></rect>)}
- <text x={350} y={264} textAnchor="middle">{xAxis.unit||'横轴单位未记录'}</text><text x={58} y={20}>{yAxis.unit||'纵轴单位未记录'}</text></svg>
+ <text x={350} y={264} textAnchor="middle">{xAxis.unit||'横轴单位未记录'}</text><text x={58} y={20}>{yAxis.unit||'纵轴单位未记录'}</text></>;
+ return <figure className="science-plot"><figcaption>{label}</figcaption>{parameters?
+ <AnnotatedPulseChart width={700} height={270} label={label} parameters={parameters} onMouseLeave={()=>setHover(null)}>{graphic}</AnnotatedPulseChart>:
+ <svg viewBox="0 0 700 270" role="img" aria-label={label} onMouseLeave={()=>setHover(null)}>{graphic}</svg>}
  <div className="science-legend">{series.map((s,i)=><span key={i}><i style={{background:colors[i%colors.length]}}/>{plotLabel(s.name)}{s.source&&` · ${sourceLabel(s.source)}`}</span>)}</div>
  {index!=null&&finite(selected)&&<div className="science-point">第 {index+1} 点 · {fmt(selected)} {series[0]?.xUnit}{series.map((s,i)=><span key={i}>{s.name}: {sampleText(s,selected)}</span>)}</div>}
  </figure>;
@@ -102,7 +114,7 @@ function ScienceWorkspace(props:ScienceWorkbenchProps){const [tab,setTab]=useSta
  <PanelError value={error}/>{notice&&<div className="science-notice" role="status">{notice}</div>}
  <div className="science-content">
  {props.comparisonSource&&tab===(props.comparisonSource.panel??'compare')&&<div aria-live="polite">{linked.status==='loading'&&<p role="status">正在载入该节点的指定采集记录…</p>}{linked.status==='error'&&<><PanelError value={linked.message??'指定采集载入失败'}/><button onClick={()=>setLinkRetry(value=>value+1)}>重试载入该次采集</button></>}{linked.status==='ready'&&<p className="science-note">已载入所选采集</p>}</div>}
- {tab==='pulse'&&<PulsePanel {...panel}/>}{tab==='signals'&&(props.comparisonSource?.panel==='signals'
+ {tab==='pulse'&&<PulsePanel key={JSON.stringify([props.workflow?.id,props.workflow?.currentNodeId])} {...panel}/>}{tab==='signals'&&(props.comparisonSource?.panel==='signals'
    ? linked.status==='ready'&&linked.record&&<article className="science-card"><h3>本次测量的信号与反馈</h3><SignalRecordEvidence key={linked.record.id} record={linked.record} gateway={props.gateway}/></article>
    : <SignalPanel {...panel}/>)}{tab==='bloch'&&<BlochPanel {...panel}/>}{tab==='compare'&&(!props.comparisonSource||props.comparisonSource.panel==='signals'||linked.status==='ready')&&<ComparePanel {...panel}/>}{tab==='stability'&&<StabilityPanel {...panel}/>}{tab==='drag'&&<DragPanel {...panel}/>}{tab==='shelve'&&<ShelvePanel {...panel}/>}{tab==='flux'&&<FluxPanel {...panel}/>}
  {['pulse','drag','shelve'].includes(tab)&&<NativePulseCompiler key={tab} workflow={props.workflow} gateway={props.gateway} kind={tab as 'pulse'|'drag'|'shelve'} renderResult={result=><Result result={result}/>}/>}
@@ -118,18 +130,19 @@ function PulsePanel(props:PanelProps){const node=props.workflow?.nodes.find(n=>n
  const loadCurrent=async()=>{if(!props.workflow||!node)return;const version=++generation.current,edit=edits.current;setLoading(true);setLoadError('');try{const detail=await props.gateway.get<NodeDetail>(`/workflows/${encodeURIComponent(props.workflow.id)}/nodes/${encodeURIComponent(node.id)}`);if(version!==generation.current)return;if(edit!==edits.current){setLoadError('读取期间草稿已修改，未覆盖。需要时请重新点击载入。');return;}const current=pulseFromCurrentParameters(detail,props.workflow.id);setInput(previous=>({...previous,...current}));edits.current=0;calc.invalidate();}catch(error){if(version===generation.current)setLoadError(errorText(error));}finally{if(version===generation.current)setLoading(false);}};
  useEffect(()=>{void loadCurrent();return ()=>{generation.current++;};},[props.workflow?.id]);
 
- const edges=(()=>{try{return pulseEdges({xyWidthNs:input.durationNs,gapNs:input.xyGapNs,readoutStartNs:2*input.durationNs+input.xyGapNs+input.delayNs,readoutWidthNs:input.readoutDurationNs,captureDelayNs:input.acquisitionDelayNs});}catch{return undefined;}})();
- if(edges){edges.xy=edges.xy.map(([a,b])=>[a+input.delayNs,b+input.delayNs]);edges.readOut[1]=edges.readOut[0]+input.acquisitionDurationNs;}
- const end=edges?Math.max(edges.readOut[1],edges.readIn[1]):2200;const xmax=zoom?Math.max(60,2*input.durationNs+input.xyGapNs+10):end;const xp=(n:number)=>96+n/xmax*720;
- const rows=edges?[{id:'XY1',channel:'XY',y:70,start:edges.xy[0][0],end:edges.xy[0][1]},{id:'XY2',channel:'XY',y:70,start:edges.xy[1][0],end:edges.xy[1][1]},{id:'Read in',channel:'Read in',y:174,start:edges.readIn[0],end:edges.readIn[1]},{id:'Read out',channel:'Read out',y:226,start:edges.readOut[0],end:edges.readOut[1]}]:[];
  const read=selected.startsWith('Read'),isCapture=selected==='Read out';
- return <article className="science-card"><div className="science-card-title"><div><h3>按边沿核对脉冲</h3><p>{input.parameterSource?`已载入控制器当前参数 · 任务版本 ${input.parameterSource.workflowRevision??'未记录'}${input.parameterSource.modifiedLocally?' · 草稿已编辑':''}`:props.workflow?'尚未载入当前参数；未知字段留空':'当前为可编辑模型示例'}。CLK = 100 MHz，Z 在序列内恒定。</p></div><button onClick={()=>setZoom(!zoom)}>{zoom?'查看全部时序':'放大 XY 间隔'}</button></div>
- <div className="science-actions">{props.workflow&&<button disabled={loading||!node} onClick={()=>void loadCurrent()}>{loading?'正在读取当前参数…':input.parameterSource?.modifiedLocally?'用当前参数替换草稿':'载入当前参数'}</button>}<small>时序间隔、采集窗口与 Z 值为模型输入；不代表硬件已确认值。页面状态更新不会覆盖本地草稿。</small></div><PanelError value={loadError}/>
- <svg className="science-timing" viewBox="0 0 850 294" role="img" aria-label="脉冲时序，点选脉冲编辑"><defs><clipPath id="science-timing-clip"><rect x="94" y="35" width="725" height="230"/></clipPath></defs>{['CLK','XY','Z','Read in','Read out'].map((c,i)=><g key={c}><text x="10" y={25+i*52}>{c}</text><line x1="96" x2="816" y1={30+i*52} y2={30+i*52} className="science-grid"/></g>)}<text x="108" y="24">100 MHz · 10 ns / 周期</text><g clipPath="url(#science-timing-clip)"><line x1="96" x2="816" y1="122" y2="122" stroke={colors[2]} strokeWidth="3"/>{rows.map((r,i)=><g key={r.id} tabIndex={0} role="button" aria-label={`选择 ${r.id}`} onClick={()=>setSelected(r.id)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelected(r.id);}}}><rect x={xp(r.start)} y={r.y-19} width={Math.max(2,xp(r.end)-xp(r.start))} height="30" rx="3" fill={colors[i%colors.length]} opacity={selected===r.id?1:.6} stroke={selected===r.id?'currentColor':'none'} strokeWidth="2"/><title>{r.id}：{fmt(r.start)}–{fmt(r.end)} ns</title></g>)}</g>{[0,.25,.5,.75,1].map(t=><text key={t} x={96+t*720} y="286" textAnchor="middle">{fmt(t*xmax)} ns</text>)}</svg>
- <div className="science-segment-picks">{rows.map(r=><button className={selected===r.id?'active':''} key={r.id} onClick={()=>setSelected(r.id)}>{r.id}<small>{fmt(r.start)}–{fmt(r.end)} ns</small></button>)}</div>
- <h4>{selected} · {read?'读出配置':'XY 共用驱动配置'}</h4><div className="science-form"><NumberField label="幅度" unit="a.u." value={read?input.readoutAmplitude:input.amplitude} onChange={v=>update(read?'readoutAmplitude':'amplitude',v)}/><NumberField label="频率" unit="Hz" min={0} value={read?input.readoutFrequencyHz:input.frequencyHz} onChange={v=>update(read?'readoutFrequencyHz':'frequencyHz',v)}/><NumberField label="脉宽" unit="ns" min={0} value={read?(isCapture?input.acquisitionDurationNs:input.readoutDurationNs):input.durationNs} onChange={v=>update(read?(isCapture?'acquisitionDurationNs':'readoutDurationNs'):'durationNs',v)}/><NumberField label={`初相${(read?input.readoutPhaseDeg:input.phaseDeg)==null?' · 未提供':''}`} unit="°，相对本振" value={(read?input.readoutPhaseDeg:input.phaseDeg)??NaN} onChange={v=>update(read?'readoutPhaseDeg':'phaseDeg',v)}/></div>
+ return <article className="science-card"><div className="science-card-title"><div><h3>按边沿核对脉冲</h3><p>{input.parameterSource?`已载入控制器当前参数 · 任务版本 ${input.parameterSource.workflowRevision??'未记录'}${input.parameterSource.modifiedLocally?' · 草稿已编辑':''}`:props.workflow?'尚未载入当前参数；未知字段留空':'当前为可编辑模型示例'}。模型参考时钟 100 MHz，Z 保持设定值。</p></div><button onClick={()=>setZoom(!zoom)}>{zoom?'查看全部时序':'放大 XY 间隔'}</button></div>
+ <div className="science-actions">{props.workflow&&<button disabled={loading||!node} onClick={()=>void loadCurrent()}>{loading?'正在读取当前参数…':input.parameterSource?.modifiedLocally?'用当前参数替换草稿':'载入当前参数'}</button>}<small>图中间隔、采集窗口与 Z 偏置取自本页模型。</small></div><PanelError value={loadError}/>
+ <SciencePulseSequence input={input} selected={selected} onSelect={setSelected} zoom={zoom}/>
+ <h4>{selected} · {isCapture?'ADC 采集窗口':read?'读出激励':'XY 共用驱动配置'}</h4>
+ <div className="science-form">
+   {isCapture?<label className="science-field"><span>幅度</span><output>未提供（接收窗口）</output></label>:<NumberField label="幅度" unit="a.u." value={read?input.readoutAmplitude:input.amplitude} onChange={v=>update(read?'readoutAmplitude':'amplitude',v)}/>}
+   <NumberField label={isCapture?'读出参考频率':'频率'} unit="Hz" min={0} value={read?input.readoutFrequencyHz:input.frequencyHz} onChange={v=>update(read?'readoutFrequencyHz':'frequencyHz',v)}/>
+   <NumberField label="脉宽" unit="ns" min={0} value={read?(isCapture?input.acquisitionDurationNs:input.readoutDurationNs):input.durationNs} onChange={v=>update(read?(isCapture?'acquisitionDurationNs':'readoutDurationNs'):'durationNs',v)}/>
+   {isCapture?<label className="science-field"><span>回波初相</span><output>未提供</output></label>:<NumberField label={`初相${(read?input.readoutPhaseDeg:input.phaseDeg)==null?' · 未提供':''}`} unit="°，包络起点的模型参考" value={(read?input.readoutPhaseDeg:input.phaseDeg)??NaN} onChange={v=>update(read?'readoutPhaseDeg':'phaseDeg',v)}/>}
+ </div>
  <div className="science-form"><NumberField label="XY 相邻脉冲间隔" unit="ns" min={0} value={input.xyGapNs} onChange={v=>update('xyGapNs',v)}/><NumberField label="XY 起始延时" unit="ns" min={0} value={input.delayNs} onChange={v=>update('delayNs',v)}/><NumberField label="Read out 相对 Read in 延时" unit="ns" min={0} value={input.acquisitionDelayNs} onChange={v=>update('acquisitionDelayNs',v)}/><NumberField label="Z 恒定偏置" unit="a.u." value={input.zAmplitude} onChange={v=>update('zAmplitude',v)}/></div>
- <p className="science-note">幅度来自当前参数副本或人工输入；能量比例不能直接视为峰值幅度比例。上方为目标时序，编译下发样点请在信号页核对。</p><Actions busy={calc.busy} onPreview={()=>void calc.run(input)} onSave={()=>void calc.run(input,true)}/><PanelError value={calc.error}/><Result result={calc.result}/></article>;
+ <p className="science-note">实际编译样点和 ADC 读回可在“信号与预补偿”中查看。</p><Actions busy={calc.busy} onPreview={()=>void calc.run(input)} onSave={()=>void calc.run(input,true)}/><PanelError value={calc.error}/><Result result={calc.result}/></article>;
 }
 function SignalRecordEvidence({record,gateway}:{record:ScienceRecord;gateway:WorkspaceGateway}){
  const acquired=record.kind==='measurement'&&record.source==='acquisition'&&record.result?.dataKind==='real'&&!!record.reference;

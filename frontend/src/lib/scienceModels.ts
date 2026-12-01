@@ -5,7 +5,7 @@ export function measurementScope(workflow:Workflow,attemptId:string) {
  if(!node?.resourceId)throw new Error('采集记录已更新，请重新选择节点');
  return {workflowId:workflow.id,resourceId:node.resourceId};
 }
-export interface PlotSeries {name:string;x:number[];y:(number|null)[];xUnit:string;yUnit:string;quantity?:string;source?:string;markerX?:number}
+export interface PlotSeries {name:string;x:number[];y:(number|null)[];xUnit:string;yUnit:string;quantity?:string;source?:string;markerX?:number;pointsOnly?:boolean}
 export const finite=(value:unknown):value is number=>typeof value==='number'&&Number.isFinite(value);
 export function pulseEdges(input:{xyWidthNs:number;gapNs:number;readoutStartNs:number;readoutWidthNs:number;captureDelayNs:number}) {
  if(Object.values(input).some(n=>!finite(n)||n<0)||input.xyWidthNs===0||input.readoutWidthNs===0)throw new Error('脉宽必须为正值，时间不能为负');

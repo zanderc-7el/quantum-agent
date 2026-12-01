@@ -106,6 +106,12 @@ def pulse(data, drag=False):
              amplitude=scalar(data,'readoutAmplitude',.5,0,1),frequencyHz=read_freq,phaseDeg=read_phase,durationNs=read_width),
         dict(id='read-out',label='Read out',channel='Read out',startNs=read_start+adc_delay,
              endNs=read_start+adc_delay+adc_width,amplitude=None,frequencyHz=read_freq,phaseDeg=read_phase,durationNs=adc_width)])
+    for segment in segments:
+        if segment['channel'] in ('XY','Read in'):
+            segment_shape = shape if segment['channel']=='XY' else 'square'
+            segment['waveform'] = dict(shape=segment_shape,phaseReference='segment_start',source='model')
+            if segment_shape=='gaussian':
+                segment['waveform']['sigmaNs'] = sigma
     output = result('drag' if drag else 'pulse', ts,
                     [series('i','I · 零参考相位示意（实际初相未提供）' if phase_unknown else 'I',i_values,'iq_envelope','normalized'),
                      series('q','Q · 零参考相位示意（实际初相未提供）' if phase_unknown else 'Q',q_values,'iq_envelope','normalized')],

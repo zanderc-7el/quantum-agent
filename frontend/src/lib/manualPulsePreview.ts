@@ -5,6 +5,7 @@ export interface PulsePreviewSegment {
  id:string;channel:'XY'|'Wait'|'Read in'|'Read out';label:string;startS:number;durationS:number;
  envelopeStartS?:number;envelopeDurationS?:number;bufferS?:number;
  amplitude:number|null;frequencyHz:number|null;phaseRad:number|null;phaseReference?:string;shape?:string;
+ carrier?:{frequencyHz:number;phaseAtEnvelopeStartRad:number;phaseReference:string;timeOrigin?:string}|null;
 }
 export interface ManualPulsePreviewResult {
  schema:'manual-pulse-preview/1';status:'ready'|'unavailable';reason?:string;

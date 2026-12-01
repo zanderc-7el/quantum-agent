@@ -36,7 +36,7 @@ test('confirmation revision and operation remain fixed through session refresh, 
 });
 
 test('real RemoteApp manual entry opens confirmation before dispatch and passes only checked click',async()=>{
- const code=buildSync({entryPoints:[fileURLToPath(new URL('../src/RemoteApp.tsx',import.meta.url))],bundle:true,write:false,platform:'node',format:'cjs',external:['react','react/jsx-runtime','./lib/useWorkflowStore','./lib/remoteGateway'],loader:{'.css':'empty'}}).outputFiles[0].text;
+ const code=buildSync({entryPoints:[fileURLToPath(new URL('../src/RemoteApp.tsx',import.meta.url))],bundle:true,write:false,platform:'node',format:'cjs',external:['react','react/jsx-runtime','./lib/useWorkflowStore','./lib/remoteGateway'],loader:{'.css':'empty','.jpg':'dataurl'}}).outputFiles[0].text;
  const slots:any[]=[];let cursor=0;const hooks={...React,useState(initial:any){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return [slots[i],(v:any)=>slots[i]=typeof v==='function'?v(slots[i]):v];},useMemo(fn:any){const i=cursor++;return slots[i]??=fn();},useRef(v:any){const i=cursor++;return slots[i]??={current:v};},useEffect(){}};
  const wf:any={id:'wf',revision:8,name:'fixture manual',status:'draft',mode:'real',policy:'strict',nodes:[{id:'flux',name:'flux',label:'偏置扫描',status:'pending',attempt:0,parameters:{},resourceId:'Q11',procedureId:'ro_flux_scan'}],events:[],biasStartRequirements:{flux:requirement},machine:'fixture',currentNodeId:'flux'};
  const writes:any[]=[];const gateway={command:async(...args:any[])=>writes.push(args)};

@@ -1,6 +1,7 @@
 """Read-only draft preview, using actual ArcLight plans and no native/device load."""
 from copy import deepcopy
 import json
+import math
 from pathlib import Path
 import tempfile
 import unittest
@@ -208,6 +209,7 @@ def native_parity():
             if job['spec']['meta'].get('pulse_compatibility'):install_validated_short_half(exp)
             axes={axis['binding']:axis['values'][axis['index']] for axis in preview['axes']}
             seq=exp.get_sequence(axes)
+            seq.perform_sequence_awg()
             native=[(times,pulse) for items in seq.pulse_list_per_qubit.values() for times,pulse in items
                     if pulse.pulse_type in (PulseType.XY,PulseType.RO)]
             shown=[s for s in preview['segments'] if s['channel'] in ('XY','Read in')]
@@ -219,6 +221,17 @@ def native_parity():
                     fixture.assertAlmostEqual(times[1]-times[0],segment['durationS'],places=14)
                     fixture.assertAlmostEqual(pulse.A,segment['amplitude'],places=14)
                     fixture.assertAlmostEqual(pulse.phase,segment['phaseRad'],places=14)
+                    carrier=segment['carrier']
+                    fixture.assertEqual(carrier['frequencyHz'],pulse.mrate)
+                    fixture.assertEqual(carrier['sampleRateHz'],pulse.srate)
+                    wave = seq.get_xy_wave(1) if pulse.pulse_type==PulseType.XY else seq.get_ro_wave(1)
+                    first=round(start*pulse.srate)+int(pulse.buff*.5*pulse.srate)
+                    fixture.assertEqual(carrier['envelopeStartSample'],first)
+                    # Compare absolute-sequence mixing directly to independent
+                    # native DAC samples, including the readout hold phase.
+                    for k in range(min(4,round(pulse.wave_width*pulse.srate))):
+                        angle=carrier['phaseAtEnvelopeStartRad']+2*math.pi*pulse.mrate*k/pulse.srate
+                        fixture.assertAlmostEqual(wave.data[first+k].real,pulse.A*math.cos(angle),places=8)
             exp.close()
     finally:fixture.doCleanups()
 

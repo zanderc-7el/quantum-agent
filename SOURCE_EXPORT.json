@@ -1,14 +1,14 @@
 {
   "schema": 1,
-  "createdAt": "2026-11-29",
+  "createdAt": "2026-12-01",
   "releaseType": "incremental_complete_source_snapshot",
-  "parentCommit": "0463bc286cb7b37a6366382048acc5b182bd7cf1",
+  "parentCommit": "ba77dad16ee2baf02895d5e530ae527c887d2284",
   "fileManifestIncludesSelf": false,
   "files": [
     {
       "path": ".gitattributes",
-      "bytes": 11485,
-      "sha256": "9122a58c8b4e583a94fac23496b21854e6ecdd0ab86e65ed2feb984951d0e641"
+      "bytes": 11291,
+      "sha256": "38b6d39b19b4d660295567f77a4edf6ce20e5816f7374f25c51ac72bffeec504"
     },
     {
       "path": ".gitignore",
@@ -1667,8 +1667,8 @@
     },
     {
       "path": "agent/src/provider.mjs",
-      "bytes": 9961,
-      "sha256": "628315a172d50d11460e4e45649d72fb47a5d8707db5c5c7cf7d36142fcbf751"
+      "bytes": 9863,
+      "sha256": "7711bdd02dc51f915ece7e51d076a01eb29987b8b0ce9004b81950b9447ff10f"
     },
     {
       "path": "agent/src/read-tool-definitions.mjs",
@@ -1692,8 +1692,8 @@
     },
     {
       "path": "agent/src/server.mjs",
-      "bytes": 3680,
-      "sha256": "57a56fff1ddd5af1e2220b6db2bda46020d9f60cd384eaec03ee7be4486134a5"
+      "bytes": 3645,
+      "sha256": "5282a0e3ad606d0d4367fad7a2314a8d0061c31e89dc1c28cd302f3856c7f9f8"
     },
     {
       "path": "agent/src/source-tools.mjs",
@@ -1852,8 +1852,8 @@
     },
     {
       "path": "agent/test/workspace.test.mjs",
-      "bytes": 13997,
-      "sha256": "20089c7d148bf4e210a9a29bd05b544bf26b695010ad457cc2ea41133f022456"
+      "bytes": 13842,
+      "sha256": "c4eac2bab58f5a32a09be40580235a4d23136e97517a3bab12163aeaa999bb97"
     },
     {
       "path": "agent/vendor/ziyor-account/PROVENANCE.json",
@@ -2067,8 +2067,8 @@
     },
     {
       "path": "backend/manual_pulse_preview.py",
-      "bytes": 9035,
-      "sha256": "e94750b15927edc1024011d56838c70a985964f0415b04eebdfa2ba2e3fb1352"
+      "bytes": 12814,
+      "sha256": "ce2878aa08b9cf0d6712a42fa64996467b5aa419ddb3b9016a048d666be70a5d"
     },
     {
       "path": "backend/manual_steps.py",
@@ -2197,8 +2197,8 @@
     },
     {
       "path": "backend/science_models.py",
-      "bytes": 21424,
-      "sha256": "ce2c2fd2fd2a79f0c9cca7ed9ba15893dcfdc18ebb1bee32bd6ae0e97125d260"
+      "bytes": 21783,
+      "sha256": "d4a690361b517f5b82cd2b73665f9ec753f5623d02c76c9dc1f22ef093b19905"
     },
     {
       "path": "backend/science_pulse_index.py",
@@ -2207,8 +2207,8 @@
     },
     {
       "path": "backend/science_pulse_samples.py",
-      "bytes": 14540,
-      "sha256": "8dca6b48a80ac14b3136bce5eba3c5b30a577800ac6915713deb509bbcd055d0"
+      "bytes": 16137,
+      "sha256": "36df5e9132c9504dcaf0c48601af77a8daac6f4215e94667e44afbcdffe41daf"
     },
     {
       "path": "backend/science_repeat5_quality.py",
@@ -2227,8 +2227,8 @@
     },
     {
       "path": "backend/server.py",
-      "bytes": 32905,
-      "sha256": "9f555b267248cc29c7e59c8c59c15152988ec14328832d8ab350a1a80f74d3db"
+      "bytes": 33148,
+      "sha256": "b3ffcd788c3012cd419ef45de041f9be442cef84f272d511284a8d9be4b74605"
     },
     {
       "path": "backend/shot_accounting.py",
@@ -2296,6 +2296,11 @@
       "sha256": "d3417f103e354b4aa7bf532420485cf0eca20bb83b544aa75e475adc96bd5442"
     },
     {
+      "path": "backend/station_routes.py",
+      "bytes": 1917,
+      "sha256": "069b670a7940fc71b1a596d75b6a7ec114fa8dfa54a52bdec2e9b5395f57a88b"
+    },
+    {
       "path": "backend/stopped_receipts.py",
       "bytes": 2220,
       "sha256": "a421ac13924c1a3a1e9593fc73959b83f31c5d3d373fb74d539641987dbedaac"
@@ -2357,8 +2362,8 @@
     },
     {
       "path": "config/runtime.example.json",
-      "bytes": 115,
-      "sha256": "c9c143f8bef5811b092beac1daf2f6418085b6167f72b42785f789190cbf69ac"
+      "bytes": 110,
+      "sha256": "352aca13feb6e6cd4a7d3e8a0aa0ab3226cb5ce0a27f24cfee477b3c5f8d7c7b"
     },
     {
       "path": "data/.gitkeep",
@@ -2677,8 +2682,8 @@
     },
     {
       "path": "frontend/qa/aborted-node-presentation.test.ts",
-      "bytes": 8207,
-      "sha256": "ba9fb7c9b43b4eecec5a734691cccc5a7a8187a4f6100c558475ae1c48641985"
+      "bytes": 8063,
+      "sha256": "03cf0ee26a6e0bdf4ea9af2a367079d1c8e70c807869509569e348b85b85dc45"
     },
     {
       "path": "frontend/qa/acceptance-checklist.md",
@@ -2747,8 +2752,8 @@
     },
     {
       "path": "frontend/qa/bias-start-confirmation.test.ts",
-      "bytes": 6610,
-      "sha256": "9825c20d65caa376d72a4f6ee5419a2d19f58d28c1595a36132573fcc73e96bf"
+      "bytes": 6627,
+      "sha256": "f007584086fe8cf4d1d6173e1d94fa2d257275492103911b8806e9dbfed4bb8c"
     },
     {
       "path": "frontend/qa/bloch-lab-bridge.test.ts",
@@ -2907,8 +2912,8 @@
     },
     {
       "path": "frontend/qa/hardware-status-presentation.test.ts",
-      "bytes": 7454,
-      "sha256": "f6f0adee6409180e4ed5fac108f4545cf65b6746ed354d13db097683b669006a"
+      "bytes": 7345,
+      "sha256": "d937025fbc43f58338dbf90f06ce102e0391c0dd2c2b39c17481760fd726b4ab"
     },
     {
       "path": "frontend/qa/live-cpmg-axes.test.ts",
@@ -2942,8 +2947,8 @@
     },
     {
       "path": "frontend/qa/manual-pulse-preview.test.ts",
-      "bytes": 7549,
-      "sha256": "2fc7c8e90b0eab701ea2fa2a9db97c0969267d966cba92ac7236c5449eafbbcb"
+      "bytes": 8536,
+      "sha256": "95b6c385fb2e0863eea7c8a1a9837b4326857063d827c18eea7218f25b85196f"
     },
     {
       "path": "frontend/qa/manual-review-regressions.test.ts",
@@ -3026,6 +3031,11 @@
       "sha256": "eb7a6aaa0a574ba33e9a7076527b50a44588dd042999a75acc95f945bd606776"
     },
     {
+      "path": "frontend/qa/pulse-waveform.test.ts",
+      "bytes": 3434,
+      "sha256": "75d0e1dbde083c8d13be1f7addf6df9760b62d2949daf62c853fbc5027c0c991"
+    },
+    {
       "path": "frontend/qa/quality-presentation.test.ts",
       "bytes": 5453,
       "sha256": "8fea7e928ae197ab172cd81fc9c05fe5284ac5338976b79b8fd7d29ebaf1821d"
@@ -3092,8 +3102,8 @@
     },
     {
       "path": "frontend/qa/science-acquisition-evidence.test.ts",
-      "bytes": 10374,
-      "sha256": "7390e22534d4d090f76a374244a99f99d6a543e1a4ac25f006a549140b1d7481"
+      "bytes": 11947,
+      "sha256": "eda4ff7aa39e883b1a789a5a863401f8413f0652a8472f1b0db41a347412b1e2"
     },
     {
       "path": "frontend/qa/science-comparison-deeplink.test.ts",
@@ -3162,8 +3172,8 @@
     },
     {
       "path": "frontend/qa/science-record-detail-component.test.ts",
-      "bytes": 33710,
-      "sha256": "5605b0b792d67f73f271cd61174f76232d2fd477f8384481351ebf8563c57b4b"
+      "bytes": 34217,
+      "sha256": "15967f8cbad4d8c2a384d926104362104d5cc60f2228ccc9cd807a0abff82979"
     },
     {
       "path": "frontend/qa/science-record-label.test.ts",
@@ -3192,8 +3202,8 @@
     },
     {
       "path": "frontend/qa/science-workbench-component.test.ts",
-      "bytes": 6565,
-      "sha256": "4fdc7adb63d3940d6808e044aace8f4706ad15dc0329aab8754c077d59e9accd"
+      "bytes": 8813,
+      "sha256": "3009d967ee2a363513036391ea0e3795ffc68a11de0077c59826d81583bab15c"
     },
     {
       "path": "frontend/qa/simulator.test.ts",
@@ -3239,6 +3249,11 @@
       "path": "frontend/qa/stability_test_server.py",
       "bytes": 8631,
       "sha256": "703e5950d6e52c9c4286adb88810296956f5c9abc94fbe87177506b519ee6bae"
+    },
+    {
+      "path": "frontend/qa/station-activity.test.ts",
+      "bytes": 2823,
+      "sha256": "49b8bcd4e290bb7ef6e8fa68b4bce54522a592e95f3818dce5c9bae961be3a61"
     },
     {
       "path": "frontend/qa/supplemental-gateway.test.ts",
@@ -3342,8 +3357,8 @@
     },
     {
       "path": "frontend/qa/workspace-control.test.ts",
-      "bytes": 6766,
-      "sha256": "0c3c6f6b49dc968b67ccf144283a62618161f7abd125414119d92baa4f5ffb1d"
+      "bytes": 6706,
+      "sha256": "b7eebdc9a7d0525030436dde36a6e812c358ae7ea73ada9ffe5832a3790e811c"
     },
     {
       "path": "frontend/qa/workspace-session-recovery.test.ts",
@@ -3367,8 +3382,23 @@
     },
     {
       "path": "frontend/src/RemoteApp.tsx",
-      "bytes": 38854,
-      "sha256": "6d37edfec3a1d524d6012b2976702042dd63b3f03329d19f814cfd42f88ad607"
+      "bytes": 39152,
+      "sha256": "ddc02950437b6ef21f357766d9dd48695804d827725726a517e0daabc8b49dd8"
+    },
+    {
+      "path": "frontend/src/assets/station/requirement3-station-register.jpg",
+      "bytes": 119468,
+      "sha256": "0f5f6c1f1aa3eb13c0193007de7bca2cf52d24c6712aa842e35907c6dd0a62a3"
+    },
+    {
+      "path": "frontend/src/assets/station/requirement3-wiring.jpg",
+      "bytes": 253809,
+      "sha256": "143cab9ed2fe1ae9fc0050607ff8d1870924b18f6ef1f4c37b37e93e3dfa5f3a"
+    },
+    {
+      "path": "frontend/src/components/AnnotatedPulseChart.tsx",
+      "bytes": 3589,
+      "sha256": "69263a2dc934f13ee08ea805914014f73b7795b9a1cb1fd47aae39db561c8e5c"
     },
     {
       "path": "frontend/src/components/AssistantReply.tsx",
@@ -3457,8 +3487,8 @@
     },
     {
       "path": "frontend/src/components/LocalArchivePanel.tsx",
-      "bytes": 2854,
-      "sha256": "4fbf1312548bab90b098404f52ee26f4aa4854d7cc11bc318c8d65163a811f4e"
+      "bytes": 2832,
+      "sha256": "19c9a5cae7a71d0ab7641e88428c275a002ea70ebb5d532ca722e8741ce9b1d6"
     },
     {
       "path": "frontend/src/components/LoginScreen.tsx",
@@ -3482,13 +3512,13 @@
     },
     {
       "path": "frontend/src/components/ManualPulsePreview.tsx",
-      "bytes": 8741,
-      "sha256": "94ba399ac79937ad7af402a31369e697487963035c1ec1c40e7a8cb8bafe3387"
+      "bytes": 9089,
+      "sha256": "89fdd110271303ecbbaa35ba95acd08edff706aef057e36fa62c55fd49a5dc12"
     },
     {
       "path": "frontend/src/components/ManualStepPanel.tsx",
-      "bytes": 3188,
-      "sha256": "c6de428251edfe8a3e82184a0b0751f0ee489a170ec5b917776b69cadef538f9"
+      "bytes": 3154,
+      "sha256": "ec88c26e36c672b488291b2f01bdcaff94891bf4e6edc0daa0b59e2bc6a4345e"
     },
     {
       "path": "frontend/src/components/MembershipAccount.tsx",
@@ -3531,6 +3561,16 @@
       "sha256": "41c02a9fd40df3b7c60646bf30ffb1d9679bc99a08bfa9d4b9e9cc9d16adc4d6"
     },
     {
+      "path": "frontend/src/components/PlanPulseTiming.tsx",
+      "bytes": 5328,
+      "sha256": "9fc197d665bb51ed52cad28404bc2d36c4cd0b0e06f286d39925c74c20395d45"
+    },
+    {
+      "path": "frontend/src/components/PulseWaveform.tsx",
+      "bytes": 4797,
+      "sha256": "e729dd919ca556cc9fb7bd84a12d8a5a6a1ce40696e081cd3ffa140e4ee4979d"
+    },
+    {
       "path": "frontend/src/components/QuantumMark.tsx",
       "bytes": 280,
       "sha256": "117016e9cb8d151ffde5cd2dbf272b3a4e406e6cd0c83d9758418c05e6e99d2e"
@@ -3562,8 +3602,8 @@
     },
     {
       "path": "frontend/src/components/RealFlowCanvas.tsx",
-      "bytes": 6788,
-      "sha256": "105f62d1d99cd10651be23b4c51fcc9581daff0a4272cbe3deff9e538b53aed3"
+      "bytes": 6699,
+      "sha256": "b7c0eaa36936dbc38498ce03d4d92d3001cd9f9f677824fd11e32e21addaa51c"
     },
     {
       "path": "frontend/src/components/RemotePanels.tsx",
@@ -3587,13 +3627,18 @@
     },
     {
       "path": "frontend/src/components/ScienceAcquisitionEvidence.tsx",
-      "bytes": 8958,
-      "sha256": "65889a94842ae16cc0983a7d50f13638077ec962a05b9789508f5337659eb792"
+      "bytes": 12660,
+      "sha256": "92799eb0345c61d995a41b46e4702b8b1ec1439c863d43ee85e66a47cd1c7484"
     },
     {
       "path": "frontend/src/components/ScienceExecutionSetup.tsx",
       "bytes": 21432,
       "sha256": "5492695eea5fda9a1571ee9fc351cc3442a1f28d471a182396127ee0badcd9c8"
+    },
+    {
+      "path": "frontend/src/components/SciencePulseSequence.tsx",
+      "bytes": 5235,
+      "sha256": "8a4d546ac262b504d0bea007e5a4115f809a92bb910935fb0b437b2d186624d0"
     },
     {
       "path": "frontend/src/components/ScienceShelveResult.tsx",
@@ -3602,13 +3647,13 @@
     },
     {
       "path": "frontend/src/components/ScienceWorkbench.tsx",
-      "bytes": 84026,
-      "sha256": "e3b44cb14c3b0ecca50c4e3790b64238060dc3791581b444a3ee9aa8f5454863"
+      "bytes": 82574,
+      "sha256": "148788820278969a7325ad2081851f95a4950e7689363b119cb83076f574d513"
     },
     {
       "path": "frontend/src/components/SignalPaths.tsx",
-      "bytes": 3205,
-      "sha256": "e6be83ad8e694af7d9c48576c24dc0e20f247789bacf9f443f521a366807dd9a"
+      "bytes": 3268,
+      "sha256": "c85baac751dc47d9ee3826a36c01bc9b46d9192dc0f75992b061b19d7296f831"
     },
     {
       "path": "frontend/src/components/SmartQ11Progress.tsx",
@@ -3619,6 +3664,11 @@
       "path": "frontend/src/components/StabilityReportPanel.tsx",
       "bytes": 6044,
       "sha256": "dd8e78949a739789d775bfed6a70d96da33f41b08754766967a43d4ffdbda2ec"
+    },
+    {
+      "path": "frontend/src/components/StationOverview.tsx",
+      "bytes": 9840,
+      "sha256": "4fe4983ce02e487232a6cf9fed8190469a2dd5e7a30d090a23b8bcb70403f4ed"
     },
     {
       "path": "frontend/src/components/SupplementalAcceptance.tsx",
@@ -3727,13 +3777,13 @@
     },
     {
       "path": "frontend/src/components/manual-pulse-preview.css",
-      "bytes": 1607,
-      "sha256": "902915a59a9ff49b609203262dd0c588afa7deaff33facccde5fd9df4f95bbb9"
+      "bytes": 2483,
+      "sha256": "7df9ed44ee4bfe8117d2600ea289eda33f324538e57faaec09ececa5d4e6d8e8"
     },
     {
       "path": "frontend/src/components/manual-steps.css",
-      "bytes": 2472,
-      "sha256": "47b4fc3ca38cdaab9d17e4a07344156c90d8269162f0c92ca2d8be6fa5c6c2f0"
+      "bytes": 2452,
+      "sha256": "42847cb09412a78ba087fb79d5f3aa562a846d34e1cb61b66949ec9be32f0add"
     },
     {
       "path": "frontend/src/components/manual-workbench.css",
@@ -3761,6 +3811,11 @@
       "sha256": "c8adcfa50316b7e90e1611a3fec8bc6d15c390325d172e178998ae2e7023285e"
     },
     {
+      "path": "frontend/src/components/pulse-waveform.css",
+      "bytes": 1811,
+      "sha256": "e7dd1471df9a62d4640aa40a0525e1918e1dd06626b7874728323325a7515047"
+    },
+    {
       "path": "frontend/src/components/readout-withdrawal.css",
       "bytes": 543,
       "sha256": "39cfe17bd82c20a8abdf930da63c932cb1b4f172fea8158d15d232236440cfb6"
@@ -3774,6 +3829,11 @@
       "path": "frontend/src/components/science-workbench.css",
       "bytes": 8973,
       "sha256": "a81fc57c4c1b118bbed72ab71d44af4eb32636d7021f63f7bd7455452f08fde0"
+    },
+    {
+      "path": "frontend/src/components/station-overview.css",
+      "bytes": 2550,
+      "sha256": "46cb4cee7fd853bf559a7a19cf65485531da6049f3b70a0d6f2092718a57b872"
     },
     {
       "path": "frontend/src/components/workflow-coverage.css",
@@ -3972,8 +4032,8 @@
     },
     {
       "path": "frontend/src/lib/manualPulsePreview.ts",
-      "bytes": 2156,
-      "sha256": "c4f5d6b867967912395dfebd844094e81e9df8f707034a66e5f7fa6bd76bfb46"
+      "bytes": 2265,
+      "sha256": "81e213738937b44d3755241d7488a2d71c4e10144ee1f9cd8de4947b06415567"
     },
     {
       "path": "frontend/src/lib/manualWorkbench.ts",
@@ -4034,6 +4094,11 @@
       "path": "frontend/src/lib/pulseTimingDiagram.ts",
       "bytes": 2534,
       "sha256": "426d32406b7db37a5ebd902ddc13430cfe2ab805e6c975dcd437b10927eb8cb9"
+    },
+    {
+      "path": "frontend/src/lib/pulseWaveform.ts",
+      "bytes": 3696,
+      "sha256": "fca13f032eb03128fe0c6df5507cc158ab447ecd997ea2c765d273ab9e78a123"
     },
     {
       "path": "frontend/src/lib/qualityPresentation.ts",
@@ -4122,8 +4187,8 @@
     },
     {
       "path": "frontend/src/lib/scienceModels.ts",
-      "bytes": 5825,
-      "sha256": "b723a365cac723efc08838d4519f11b19511851f4785b60df48ed318f4ad7a8d"
+      "bytes": 5845,
+      "sha256": "e676702588953c683939cd691595987816a5d31da44bcda7e8cbab48f25f78c6"
     },
     {
       "path": "frontend/src/lib/sciencePlotAxis.ts",
@@ -4164,6 +4229,11 @@
       "path": "frontend/src/lib/stabilitySchedule.ts",
       "bytes": 1510,
       "sha256": "4a849f3986df7eb5a7935f569334022853ba95fd14f500cc6b0e74e13a2acb8e"
+    },
+    {
+      "path": "frontend/src/lib/stationActivity.ts",
+      "bytes": 4371,
+      "sha256": "6cf467deb31e9b698f6bda4d5ab062bd38a450802be8ef07b5a4e32c6f89f26b"
     },
     {
       "path": "frontend/src/lib/topologyExecutionTarget.ts",
@@ -4232,8 +4302,8 @@
     },
     {
       "path": "frontend/src/main.tsx",
-      "bytes": 407,
-      "sha256": "8f6e6dfce0b613902fcac067ee3efd10b9b27518e61156733eed6197b8c9aa45"
+      "bytes": 449,
+      "sha256": "8231d59e6bb951ee87deb5b3bab677f6ee659108794046500bc7fc0ffb05d39f"
     },
     {
       "path": "frontend/src/styles.css",
@@ -4249,6 +4319,11 @@
       "path": "frontend/src/types.ts",
       "bytes": 14680,
       "sha256": "9ef17cef7ed52176c38f07bba0b03073e9ebdc432c7889ac8afec15ae792fe60"
+    },
+    {
+      "path": "frontend/src/vite-env.d.ts",
+      "bytes": 38,
+      "sha256": "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5"
     },
     {
       "path": "frontend/tsconfig.json",
@@ -4672,8 +4747,8 @@
     },
     {
       "path": "tests/test_arclight_dynamic.py",
-      "bytes": 14988,
-      "sha256": "9257eca08d2491d69c948898e0613b7eedf7b01f51cad0cde33c625a29b2b823"
+      "bytes": 14774,
+      "sha256": "4740ab7406c1b4169261906172dce61c1c8ae4a495b62e40f500477302ab8e58"
     },
     {
       "path": "tests/test_arclight_profile_v2.py",
@@ -4762,8 +4837,8 @@
     },
     {
       "path": "tests/test_campaigns.py",
-      "bytes": 21619,
-      "sha256": "7f10bfe75501f70616959a3ccd0794f4fab64470472f5dfdad8bbf615f6a086a"
+      "bytes": 21280,
+      "sha256": "a9b45898028a2eac24b73e2668186468522cd9162a078d5d078c7511953e5360"
     },
     {
       "path": "tests/test_capture_diagnostics.py",
@@ -4947,8 +5022,8 @@
     },
     {
       "path": "tests/test_manual_pulse_preview.py",
-      "bytes": 14067,
-      "sha256": "5290146ebf095b2235b756da32194c906c7e6af6242f560880c29774fa7d7cee"
+      "bytes": 15026,
+      "sha256": "b71faba9472f94536fbc4d191e19212504584c7dbb78d480ee4653a17f8e5ed4"
     },
     {
       "path": "tests/test_manual_steps.py",
@@ -5237,8 +5312,8 @@
     },
     {
       "path": "tests/test_science_models.py",
-      "bytes": 6096,
-      "sha256": "872d1acc20ac72b1f17a457f3ebbd321aad940463eac6dbc415e318f50cddf3a"
+      "bytes": 6352,
+      "sha256": "e373ab49bd589377a5beec4113db7501170f885b7f835ced41b109185e1f930e"
     },
     {
       "path": "tests/test_science_observation_comparison.py",
@@ -5252,8 +5327,8 @@
     },
     {
       "path": "tests/test_science_pulse_samples.py",
-      "bytes": 16114,
-      "sha256": "e6d973b4ed0f9a8f662d62fd6b8785232b0a1599aaa072cda091bdb7055bb214"
+      "bytes": 19095,
+      "sha256": "3c3315bd702f7745bda0654543f8c966114f88ca10bf76aa38c76696ddb486e4"
     },
     {
       "path": "tests/test_science_repeat5.py",
@@ -5506,6 +5581,11 @@
       "sha256": "5ba6575dcaa8d3e6cd30bc061b65c2f1bee2e61a1580ac1091a6ca5053919c7b"
     },
     {
+      "path": "tests/test_station_routes.py",
+      "bytes": 1519,
+      "sha256": "f81f9c43f362656219bf747b4500e520a8ae9b6013361441c3fc89b7df78eb6c"
+    },
+    {
       "path": "tests/test_stop_intents.py",
       "bytes": 10499,
       "sha256": "42bd0c65e4cbcea550a90c77448703f39bd8ad7803ea9e0bdb721a84d3d21703"
@@ -5547,13 +5627,13 @@
     },
     {
       "path": "tests/test_workspace.py",
-      "bytes": 22944,
-      "sha256": "881247094fdf37d6d6c531c313168b044bf5a659632b1564c0152d54b5a277b4"
+      "bytes": 22638,
+      "sha256": "d64f5c44619d70477cd780cfdc62194e5eb840ba8538cd83d1828c4aeaeec563"
     },
     {
       "path": "tests/test_workspace_audit.py",
-      "bytes": 26067,
-      "sha256": "ca58af456b89d90c372e2cfcf7bbb20d97e660c814f484d21f1fefcd1077807d"
+      "bytes": 25695,
+      "sha256": "f0e97891524e335ae3c8dad18349b912291583ec011bffdd48c654a44566d924"
     },
     {
       "path": "tests/test_workspace_commands.py",
@@ -5562,8 +5642,8 @@
     },
     {
       "path": "tests/test_workspace_http.py",
-      "bytes": 10038,
-      "sha256": "ad3e02f1535d498e4d50475b0d06d1af927354d92c2d9ce56c646c6db91bf5f4"
+      "bytes": 9889,
+      "sha256": "fe425e1914de7a1aa26a4fdbd7e7f941cbefece8b2ff8658d6b3f362739f8da0"
     },
     {
       "path": "tests/test_workspace_reports.py",

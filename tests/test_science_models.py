@@ -23,11 +23,14 @@ class ScientificModelContracts(unittest.TestCase):
         b = self.preview('pulse', **{**args, 'acquisitionDelayNs': 70, 'phaseDeg': 90})
         xy = [s for s in a['segments'] if s['channel'] == 'XY']
         self.assertEqual([(s['startNs'], s['endNs']) for s in xy], [(0, 20), (22, 42)])
+        self.assertEqual(xy[0]['waveform'],{'shape':'gaussian','sigmaNs':20/6,'phaseReference':'segment_start','source':'model'})
         rows = {s['channel']: s for s in a['segments'] if s['channel'] != 'XY'}
         rows2 = {s['channel']: s for s in b['segments'] if s['channel'] != 'XY'}
         self.assertEqual(rows['Read in']['endNs'] - rows['Read in']['startNs'], 2000)
         self.assertEqual(rows2['Read out']['startNs'] - rows['Read out']['startNs'], 20)
         self.assertEqual(rows['Read in'], rows2['Read in'])
+        self.assertEqual(rows['Read in']['waveform']['shape'],'square')
+        self.assertNotIn('waveform',rows['Read out'])
         self.assertLess(max(abs(x) for x in b['series'][0]['values']), 1e-12)
         self.assertGreater(max(b['series'][1]['values']), .1)
         self.assertFalse(a['dispatched'])

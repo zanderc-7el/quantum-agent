@@ -16,6 +16,7 @@ function harness(){
 }
 function all(tree:any):any[]{return tree&&typeof tree==='object'&&tree.props?[tree,...[tree.props.children].flat(Infinity).flatMap(all)]:[];}
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
+
 const blochHistoricalUrl=new URL('./fixtures/bloch-historical-records.json',import.meta.url);
 const contractFixtureUrl=new URL('../qa-artifacts/r19-p102-contract-fixture.json',import.meta.url);
 const sixRecordsUrl=new URL('./fixtures/science-historical-six-records.json',import.meta.url);
@@ -72,7 +73,7 @@ test('normal signal entry reads actual compiled samples on demand and keeps ADC 
  await all(evidence).find(n=>n.type==='button'&&n.props.children==='查看脉冲样点').props.onClick();evidence=view.renderNode(acquisition,'signal-pulse');
  assert.deepEqual(calls.filter(p=>p.includes('/pulse-samples')),[`/science/records/${record.id}/pulse-samples`]);
  const plots=all(evidence).filter(n=>n.type?.name==='Plot');assert.equal(plots.length,2);
- assert.equal(plots[1].props.label,'单路 RF 编译样点');assert.deepEqual(plots[0].props.series[0].y,response.samples.i);
+ assert.equal(plots[1].props.label,'单路 RF 编译样点与 I/Q 包络');assert.deepEqual(plots[0].props.series[0].y,response.samples.i);
  assert.ok(all(boundView).some(n=>n.props.result===record.result),'ADC main result must remain visible without reinterpretation');
  assert.equal(JSON.stringify(record),original);
  const selected=all(content).find(n=>n.props.label==='信号来源记录');selected.props.onChange('missing');content=view.renderNode(panel(),'signal');
@@ -105,8 +106,15 @@ test('actual record-library entry opens archived baseband and RF graphs plus reg
  assert.ok(calls.includes('/science/records/r11-irb/pulse-samples'));
  const plots=all(content).filter(n=>n.type?.name==='Plot');assert.equal(plots.length,2);
  const baseband=view.renderNode(plots[0],'baseband-plot');const rf=view.renderNode(plots[1],'rf-plot');
- assert.equal(all(baseband).filter(n=>n.type==='path').length,2);assert.equal(all(rf).filter(n=>n.type==='path').length,1);
- assert.ok(all(baseband).some(n=>n.type==='svg'&&n.props['aria-label'].includes('行 12 / xy2')));
+ assert.equal(all(baseband).filter(n=>n.type==='path').length,2);assert.equal(all(rf).filter(n=>n.type==='path').length,3);
+ assert.deepEqual(plots[1].props.series[0].y,response.samples.rf);
+ assert.deepEqual(plots[1].props.series[1].y,[.1,.2,.1]);
+ assert.deepEqual(plots[1].props.series[2].y,[-.1,-.2,-.1]);
+ const basebandChart=all(baseband).find(n=>n.type?.name==='AnnotatedPulseChart');
+ const basebandSvg=view.renderNode(basebandChart,'baseband-svg');
+ assert.equal(basebandSvg.type,'svg');
+ assert.match(basebandSvg.props['aria-label'],/行 12 \/ xy2/);
+ assert.deepEqual(all(basebandSvg).filter(n=>n.props.className==='pw-param-key').map(n=>n.props.children),['幅度','频率','脉宽','初相']);
  assert.equal(all(content).find(n=>n.type==='a').props.href,'/api/artifacts/wave');
  assert.ok(!calls.some(path=>path.includes('/workflows')||path.includes('/native-preview')));
 });

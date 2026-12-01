@@ -120,7 +120,7 @@ def _read(service,rt,record,query):
     inventory=raw.get('artifacts',[]);by_name={}
     for item in inventory:
         name=item.get('name')
-        if name in ('compiled_plan.json','axes.json','uploads.jsonl'):
+        if name in ('compiled_plan.json','axes.json','uploads.jsonl','plan.json'):
             require(name not in by_name,'同一采集存在重复脉冲归档');by_name[name]=item
     artifacts=[];cache={}
     def locate(item,limit=MAX_FILE_BYTES):
@@ -153,11 +153,25 @@ def _read(service,rt,record,query):
     compiled_item=by_name['compiled_plan.json'];compiled_path=locate(compiled_item,MAX_MANIFEST_BYTES)
     index=index_file(compiled_path,compiled_item['sha256'],'compiled');described(compiled_item)
     folder=compiled_path.parent;indexed=index['rows'];require(indexed,'脉冲行清单为空')
+    row_arg=q('rowId');require(row_arg is None or re.fullmatch(r'0|[1-9]\d{0,5}',str(row_arg)),'脉冲行编号无效')
+    rid=min(indexed) if row_arg is None else int(row_arg)
+    require(rid in indexed,'所选脉冲行不存在')
     legacy=[bool(item.get('legacyMetadataOnly')) for item in indexed.values()]
     if any(legacy):
         require(all(legacy) and attempt.get('procedureId') not in ('sq_drag_half_scan','sq_drag_irb'),
                 '该采集的脉冲清单与方法或归档格式不一致')
         out['reason']='旧版清单只保存波形摘要和时序，未绑定可展示的驱动 I/Q 样点。原始 ADC I/Q 不属于驱动波形。'
+        if 'plan.json' in by_name:
+            plan_path, data=load(by_name['plan.json'])
+            plan=_json(data)
+            require(compiled_path.is_relative_to(plan_path.parent)
+                    and plan.get('operationId')==operation and plan.get('procedureId')==attempt.get('procedureId')
+                    and plan.get('resourceId')==record['scope'].get('resourceId'), '封存计划和当前采集的归属不一致')
+            from .manual_pulse_preview import verified_timing_row
+            preview=verified_timing_row(plan,read_row(compiled_path,index,rid))
+            if preview:
+                out.update(planPreview=preview,rows=[{'rowId':key} for key in indexed],
+                           selected={'rowId':rid,'segmentId':None})
         return out
     axis_by_id={}
     if 'axes.json' in by_name:
@@ -165,10 +179,9 @@ def _read(service,rt,record,query):
         require(axes_path.parent==folder,'扫描轴与脉冲归档目录不同')
         axis_by_id=index_file(axes_path,item['sha256'],'axes')['rows'];described(item)
         require(set(axis_by_id)<=set(indexed),'扫描轴与脉冲行编号不一致')
-    for rid in indexed:
-        out['rows'].append({'rowId':rid,**{k:v for k,v in axis_by_id.get(rid,{}).items() if k in ('condition','stage','capture','axisValue','logicalState')}})
-    row_arg=q('rowId');require(row_arg is None or re.fullmatch(r'0|[1-9]\d{0,5}',str(row_arg)),'脉冲行编号无效')
-    rid=min(indexed) if row_arg is None else int(row_arg);row=read_row(compiled_path,index,rid)
+    for key in indexed:
+        out['rows'].append({'rowId':key,**{k:v for k,v in axis_by_id.get(key,{}).items() if k in ('condition','stage','capture','axisValue','logicalState')}})
+    row=read_row(compiled_path,index,rid)
     segments=row.get('segments',[]);require(isinstance(segments,list) and len(segments)<=8192,'脉冲分段清单无效')
     out['segments']=[deepcopy(s) for s in segments if s.get('channel')=='xy']
     require(len({s['id'] for s in out['segments']})==len(out['segments']),'脉冲分段编号重复')
@@ -176,6 +189,14 @@ def _read(service,rt,record,query):
     if sid is None:return out
     chosen=next((s for s in out['segments'] if s['id']==sid),None);require(chosen is not None,'所选脉冲分段不存在')
     out.update(selected={'rowId':rid,'segmentId':sid},segment=deepcopy(chosen))
+    # Envelope width excludes buffer padding. Old files may only record the
+    # padded duration or omit the rotation phase: keep these values unknown.
+    params={'amplitude':None,'amplitudeSource':None,
+            'frequencyHz':chosen.get('frequencyHz') if number(chosen.get('frequencyHz')) else None,
+            'widthNs':chosen.get('envelopeDurationNs') if number(chosen.get('envelopeDurationNs')) else None,
+            'phaseRad':chosen.get('phaseRad') if number(chosen.get('phaseRad')) else None,
+            'phaseReference':'native_baseband_rotation'}
+    out['segment']['parameterSummary']=params
     row_file=evidence_path(service.c.root,row['file'],parent=folder)
     candidates=[item for item in inventory if item.get('name')==row_file.name and item.get('sha256')==row.get('sha256')]
     require(len(candidates)==1,'脉冲行文件未唯一绑定到该次采集')
@@ -205,10 +226,13 @@ def _read(service,rt,record,query):
     require(type(start) is int and type(end) is int and 0<=start<end<=len(rf) and end-start==len(i)==len(qq)==chosen['sampleCount'],
             '分段样点与实际 RF 位置不一致')
     require(number(rate) and rate>0 and rate==wave['sampleRateHz'],'分段与 RF 采样率不一致')
-    require(max(math.hypot(a,b) for a,b in zip(i,qq))<=1+1e-12 and max(abs(v) for v in rf)<=.990001,'归档脉冲超过受支持的幅度上限')
+    peak = max(math.hypot(a,b) for a,b in zip(i,qq))
+    require(peak<=1+1e-12 and max(abs(v) for v in rf)<=.990001,'归档脉冲超过受支持的幅度上限')
     selected_indices=_sample_indices(len(i));rf=rf[start:end]
+    params.update(amplitude=peak, amplitudeSource='archived_iq_peak')
     out.update(status='available',reason=None,samples={'timeNs':[n/rate*1e9 for n in selected_indices],
         'i':[i[n] for n in selected_indices],'q':[qq[n] for n in selected_indices],
+        'envelope':[math.hypot(i[n],qq[n]) for n in selected_indices],
         'rfTimeNs':[n/rate*1e9 for n in selected_indices],'rf':[rf[n] for n in selected_indices],
         'timeOrigin':'relative_to_selected_segment_start','basebandSampleCount':len(i),'rfSampleCount':len(rf),
         'decimation':'exact-index-subsampling','maxDisplaySamples':MAX_DISPLAY_SAMPLES})
