@@ -12,6 +12,8 @@ import threading
 
 from .common import APIError, digest, dumps, now, number
 from . import qutip_sources
+from . import qutip_experiments as experiments
+from . import qutip_pair_sources as pairs
 
 
 LOG = logging.getLogger(__name__)
@@ -63,7 +65,25 @@ class QutipJobs:
             return self._read(db, job_id)
 
     def sources(self):
-        return {'sources': qutip_sources.sources(self.root), 'engineVersion': engine_version()}
+        pair_sources, issues = pairs.sources(self.root)
+        return {'sources':qutip_sources.sources(self.root)+pair_sources, 'sourceIssues':issues,
+                'engineVersion':engine_version(), 'methods':experiments.methods()}
+
+    def _plan(self, source_id):
+        if isinstance(source_id,str) and source_id.startswith(pairs.PREFIX):
+            return pairs.plan(self.root,source_id)
+        return qutip_sources.plan(self.root,source_id)
+
+    def _observation(self, plan):
+        if plan['id'].startswith(pairs.PREFIX):
+            return pairs.observations(self.root,plan)
+        return qutip_sources.observations(self.root,plan['id'],plan)
+
+    def _comparison(self, job, observation, mask=None):
+        from . import qutip_models
+        plan = job['plan']
+        compare = qutip_models.result_metrics if plan['procedureId']=='sq_rabi_amplitude' else experiments.compare
+        return compare(plan,job['model'],job['predictions'],observation,readout=job.get('readoutCalibration'),mask=mask)
 
     def list(self):
         with closing(sqlite3.connect(self.path)) as db:
@@ -79,6 +99,9 @@ class QutipJobs:
             raise APIError('QUTIP_OPERATION_INVALID', '需要合法的操作编号')
         if type(seed) is not int or not 0 <= seed <= 2**32-1 or not isinstance(options, dict):
             raise APIError('QUTIP_MODEL_INVALID', '模型选项或随机种子无效')
+        shots, noise = body.get('shots',0), body.get('readoutNoiseStd',0.)
+        if type(shots) is not int or not 0 <= shots <= 100000 or not number(noise) or not 0 <= noise <= 1:
+            raise APIError('QUTIP_NOISE_INVALID','仿真 shots 或噪声幅度超出有效范围')
         with self._write() as db:
             prior = db.execute('SELECT document FROM jobs WHERE operation=?', (operation,)).fetchone()
             if prior:
@@ -86,9 +109,21 @@ class QutipJobs:
         installed = engine_version()
         if installed is None:
             raise APIError('QUTIP_UNAVAILABLE', '本机尚未安装 QuTiP，请安装 requirements-qutip.txt', 503)
-        calibration = qutip_sources.plan(self.root, body.get('calibrationId'))
-        target = qutip_sources.plan(self.root, body.get('targetId'))
-        qutip_sources.validate_pair(calibration, target)
+        if body.get('targetId') or body.get('calibrationId'):
+            calibration = self._plan(body.get('calibrationId'))
+            target = self._plan(body.get('targetId'))
+            qutip_sources.validate_pair(calibration, target)
+        else:
+            calibration = None
+            target = experiments.exploratory_plan(body)
+        if (shots or noise) and calibration is not None:
+            raise APIError('QUTIP_NOISE_INVALID','随机读出仅用于探索仿真')
+        if target['procedureId'] == 'sq_rabi_amplitude':
+            from .qutip_models import model_options
+            model_options(options)
+        else:
+            from .qutip_extended_models import validate_model
+            validate_model(target,options)
         readout_id = body.get('readoutCalibrationId')
         readout = None
         if readout_id:
@@ -104,9 +139,11 @@ class QutipJobs:
         job = {'id': job_id, 'operationId': operation, 'requestHash': digest(body), 'engine': 'QuTiP',
                'engineVersion': installed, 'createdAt': now(), 'status': 'queued', 'readoutCalibration': readout,
                'calibrationSource': calibration, 'targetSource': target, 'plan': target,
+               'mode':'simulation' if calibration is None else 'comparison', 'missingData':target.get('missingData',[]),
                'planHash': target['planHash'], 'orderedQubits': target['orderedQubits'],
                'procedureId': target['procedureId'], 'seed': seed, 'options': options, 'model': None,
-               'total': len(target['axes'][0]['values']), 'completed': 0, 'predictions': [], 'generation': 0,
+               'shotModel':{'shots':shots,'readoutNoiseStd':noise},
+               'total': len(experiments.grid(target)), 'completed': 0, 'predictions': [], 'generation': 0,
                'comparison': None, 'error': None, 'mask': {}}
         with self._write() as db:
             prior = db.execute('SELECT document FROM jobs WHERE operation=?', (operation,)).fetchone()
@@ -146,28 +183,28 @@ class QutipJobs:
         return job
 
     def mask(self, job_id, body):
-        from .qutip_models import result_metrics
         coordinate, reason = body.get('coordinate'), body.get('reason')
-        if not number(coordinate) or (reason is not None and
+        if not (number(coordinate) or isinstance(coordinate,list) and all(number(c) for c in coordinate)) or (reason is not None and
                 (not isinstance(reason, str) or not reason.strip() or len(reason) > 280)):
             raise APIError('QUTIP_MASK_INVALID', '选择一个实测坐标并填写排除原因，或恢复该点')
         snapshot = self.get(job_id)
-        if snapshot['status'] != 'completed' or coordinate not in snapshot['plan']['axes'][0]['values']:
+        if snapshot['status'] != 'completed' or snapshot.get('mode')=='simulation' or coordinate not in experiments.grid(snapshot['plan']):
             raise APIError('QUTIP_MASK_INVALID', '此坐标未出现在已完成记录')
-        mask = {float(x): value for x, value in snapshot['mask'].items()}
+        def decode(value):
+            return experiments.coordinate_key(json.loads(value))
+        mask = {decode(x): value for x, value in snapshot['mask'].items()}
+        key = experiments.coordinate_key(coordinate)
         if reason is None:
-            mask.pop(coordinate, None)
+            mask.pop(key, None)
         else:
-            mask[coordinate] = reason.strip()
-        plan = snapshot['plan']
-        observation = qutip_sources.observations(self.root, plan['id'], plan)
-        comparison = result_metrics(plan, snapshot['model'], snapshot['predictions'], observation, mask=mask,
-                                    readout=snapshot.get('readoutCalibration'))
+            mask[key] = reason.strip()
+        observation = self._observation(snapshot['plan'])
+        comparison = self._comparison(snapshot,observation,mask)
         with self._write() as db:
             current = self._read(db, job_id)
             if current['mask'] != snapshot['mask']:
                 raise APIError('QUTIP_MASK_CONFLICT', '排除点已更新，请重新读取记录', 409)
-            current.update(mask={str(x): value for x, value in mask.items()}, comparison=comparison)
+            current.update(mask={dumps(x): value for x, value in mask.items()}, comparison=comparison)
             self._put(db, current)
             return current
 
@@ -206,23 +243,40 @@ class QutipJobs:
                 self._update(job_id, generation, status='failed', error='本地 QuTiP 求解失败，请查阅 API 日志。', errorCode='QUTIP_SOLVER_FAILURE')
 
     def _solve(self, job):
-        from . import qutip_models
+        from . import qutip_models, qutip_extended_models
         jid, generation = job['id'], job['generation']
         plan, calibration = job['plan'], job['calibrationSource']
-        first = qutip_sources.observations(self.root, calibration['id'], calibration)
-        model = qutip_models.calibrate(calibration, first, job['options'])
+        engine = qutip_models if plan['procedureId']=='sq_rabi_amplitude' else qutip_extended_models
+        if calibration:
+            first = self._observation(calibration)
+            model = engine.calibrate(calibration,first,job['options'])
+        else:
+            model = engine.validate_model(plan,job['options'])
         model_hash = digest(model)
         if not self._update(jid, generation, model=model, modelHash=model_hash):
             return
         points = []
-        for coordinate in plan['axes'][0]['values']:
-            points.append(qutip_models.predict_point(plan, model, coordinate))
+        shots, noise = (job.get('shotModel',{}).get(k,0) for k in ('shots','readoutNoiseStd'))
+        rng = None
+        if shots or noise:
+            import numpy as np
+            rng = np.random.default_rng(job['seed'])
+        for coordinate in experiments.grid(plan):
+            predicted = engine.predict_point(plan, model, coordinate)
+            if rng is not None:
+                readouts = {}
+                for field,value in predicted.items():
+                    if field in ('p1','p01','p10','p1Control0','p1Control1') and number(value):
+                        expected = min(1.,max(0.,value))
+                        readouts[field] = (float(rng.binomial(shots,expected)/shots) if shots else expected) + float(rng.normal(0,noise))
+                predicted['simulatedReadout'] = readouts
+            points.append(predicted)
             if not self._update(jid, generation, predictions=points, completed=len(points)):
                 return
         fingerprint = digest({'planHash':job['planHash'], 'modelHash':model_hash, 'predictions':points})
         if not self._update(jid, generation, predictionHash=fingerprint, predictionFrozenAt=now()):
             return
         # Target reads are allowed only after the predictions have been committed.
-        observed = qutip_sources.observations(self.root, plan['id'], plan)
-        comparison = qutip_models.result_metrics(plan, model, points, observed, readout=job.get('readoutCalibration'))
+        observed = self._observation(plan) if calibration else None
+        comparison = self._comparison({**job,'model':model,'predictions':points},observed)
         self._update(jid, generation, comparison=comparison, status='completed', endedAt=now())

@@ -210,3 +210,44 @@ class ComparisonArithmetic(unittest.TestCase):
         residuals = [actual - predicted for actual, predicted in zip([1, 3], [1, 1], strict=True)]
         self.assertEqual(residuals, [0, 2])
         self.assertEqual(qutip_models.residual_statistics(residuals), (1., math.sqrt(2)))
+
+
+@unittest.skipUnless(engine_version() and (ROOT.parent / qutip_sources.DELIVERY).is_dir()
+                     and (ROOT.parent / 'quantum-control-platform/data/runs/arclight_operations').is_dir(),
+                     '安装 QuTiP、交付归档及八号机本地归档后运行六种单比特回放')
+class DurableSingleQubitComparisons(unittest.TestCase):
+    def test_each_real_archive_pairs_a_sealed_calibration_and_holdout(self):
+        # Each metric is a comparable feature in shared physical units. The raw
+        # readout lacks a matching held-out calibration for pointwise scoring.
+        protocols = [
+            ('cavity', 61, 'predictedResonanceHz', 'measuredResonanceHz'),
+            ('spectroscopy', 41, 'predictedResonanceHz', 'measuredResonanceHz'),
+            ('rabi-time', 61, 'predictedPeriodS', 'measuredPeriodS'),
+            ('t1', 61, 'predictedT1S', 'measuredT1S'),
+            ('ramsey', 41, 'predictedT2S', 'measuredT2S'),
+            ('echo', 41, 'predictedT2S', 'measuredT2S'),
+        ]
+        with TemporaryDirectory() as directory:
+            service = QutipJobs(ROOT, store_path=Path(directory) / 'test-qutip.sqlite')
+            try:
+                for key, count, predicted, measured in protocols:
+                    with self.subTest(protocol=key):
+                        job = service.create(dict(operationId=key, model={}, seed=1,
+                                                  calibrationId=f'q11-{key}-measure', targetId=f'q11-{key}-verify'))
+                        end = monotonic() + 20
+                        while job['status'] not in TERMINAL and monotonic() < end:
+                            sleep(.05)
+                            job = service.get(job['id'])
+                        self.assertEqual(job['status'], 'completed', job.get('error'))
+                        self.assertEqual(job['completed'], count)
+                        self.assertTrue(job['predictionHash'])
+                        self.assertNotEqual(job['calibrationSource']['operationId'], job['targetSource']['operationId'])
+                        metrics = job['comparison']['metrics']
+                        self.assertGreater(metrics[predicted], 0)
+                        self.assertGreater(metrics[measured], 0)
+                        self.assertEqual(metrics['plannedCount'], count)
+                        self.assertEqual(metrics['comparableCount'], 0)
+                        self.assertIsNone(metrics['rmse'])
+            finally:
+                service.close()
+                service.worker.join(5)

@@ -81,6 +81,9 @@ def _date(local):
 
 def plan(root: Path, source_id: str) -> dict:
     """Open only checksummed control evidence, without loading target I/Q."""
+    if isinstance(source_id, str) and not source_id.startswith(PREFIX):
+        from . import qutip_extended_sources
+        return qutip_extended_sources.plan(root, source_id)
     stage = _stage(source_id)
     archive = _archive(root)
     native = json.loads(_read(archive, stage, 'plan.json'))
@@ -149,9 +152,9 @@ def plan(root: Path, source_id: str) -> dict:
 
 
 def sources(root: Path) -> list[dict]:
-    if not _archive(root).exists():
-        return []
-    return [plan(root, PREFIX + stage) for stage in ASSETS]
+    from . import qutip_extended_sources
+    available = [plan(root, PREFIX + stage) for stage in ASSETS] if _archive(root).exists() else []
+    return available + qutip_extended_sources.sources(root)
 
 
 def validate_pair(calibration: dict, target: dict) -> None:
@@ -160,38 +163,51 @@ def validate_pair(calibration: dict, target: dict) -> None:
             or calibration.get('procedureId') != target.get('procedureId')
             or calibration.get('orderedQubits') != target.get('orderedQubits')
             or calibration.get('chipId') != target.get('chipId')
-            or calibration.get('chipVersionId') != target.get('chipVersionId')):
+            or calibration.get('chipVersionId') != target.get('chipVersionId')
+            or (not target.get('chipVersionId') and calibration.get('workflowId') != target.get('workflowId'))):
         raise APIError('QUTIP_SOURCE_PAIR_INVALID', '校准须使用首测，独立预测须使用同一芯片和实验的复测操作', 422)
 
 
 def observations(root: Path, source_id: str, expected_plan: dict) -> dict:
     """Read the observation vault after the caller has registered prediction."""
-    import numpy as np
-
+    if isinstance(source_id, str) and not source_id.startswith(PREFIX):
+        from . import qutip_extended_sources
+        return qutip_extended_sources.observations(root, source_id, expected_plan)
     current = plan(root, source_id)
     if current != expected_plan:
         raise APIError('QUTIP_EVIDENCE_CHANGED', '采集控制或证据摘要已改变', 409)
     stage = _stage(source_id)
     archive = _archive(root)
     status = json.loads(_read(archive, stage, 'status.json'))
-    if (status['mode'] != 'real_hardware' or status['state'] != 'acquired'
-            or status['target'] != current['orderedQubits'][0]
-            or (status['started'], status['ended']) != ACQUISITION_TIMES[stage]):
-        raise APIError('QUTIP_OBSERVATION_INVALID', '采集状态与归档登记不一致', 422)
     coords = json.loads(_read(archive, stage, 'axes.json'))
     binary = _read(archive, stage, 'raw_scan.npz')
+    scan_values = current['axes'][0]['values']
+    points = observed_rows(current, status, coords, binary, [{AXIS: value} for value in scan_values])
+    for value, row in zip(scan_values, points, strict=True):
+        row['x'] = value
+    return {'id': source_id, 'operationId': current['operationId'], 'rawSha256': ASSETS[stage]['raw_scan.npz'],
+            'quantity': current['quantity'], 'unit': current['unit'], 'points': points}
+
+
+def observed_rows(plan, status, coords, binary, expected_coords):
+    """Rebuild capture and block identities from the immutable randomized acquisition."""
+    import numpy as np
+
+    if (status['mode'] != 'real_hardware' or status['state'] != 'acquired'
+            or status['target'] != plan['orderedQubits'][0]
+            or _date(status['started']) != plan['startedAt'] or _date(status['ended']) != plan['acquiredAt']):
+        raise APIError('QUTIP_OBSERVATION_INVALID', '采集状态与归档登记不一致', 422)
     try:
         with np.load(BytesIO(binary), allow_pickle=False) as raw:
             i, q, block_ids = raw['i'], raw['q'], raw['acquisition_block_index']
     except (OSError, KeyError, ValueError) as exc:
         raise APIError('QUTIP_OBSERVATION_INVALID', '原始 I/Q 数据或分块不完整', 422) from exc
-    selected = current['controls']
-    original = current['axes'][0]['values']
+    selected = plan['controls']
     n_blocks = selected['blocksPerCapture']
     n_shots = selected['shotsPerBlock']
     n_captures = selected['captures']
     if (status['points_completed'] != len(coords)
-            or status['points_expected'] != n_captures * len(original)
+            or status['points_expected'] != n_captures * len(expected_coords)
             or status['shots_per_acquisition'] != n_shots or status['acquisitions_per_point'] != n_blocks
             or i.shape != q.shape or i.shape != (len(coords), 1, n_blocks * n_shots)
             or block_ids.shape != (n_blocks * n_shots,)
@@ -201,13 +217,13 @@ def observations(root: Path, source_id: str, expected_plan: dict) -> dict:
     masks = [block_ids == j for j in range(n_blocks)]
     if any(np.count_nonzero(mask) != n_shots for mask in masks):
         raise APIError('QUTIP_OBSERVATION_INVALID', '采集块 shot 数与计划不符', 422)
-    points = [{'x': x, 'i': None, 'q': None, 'captures': []} for x in original]
+    points = [{'i': None, 'q': None, 'captures': []} for _ in expected_coords]
     seen = set()
     for row, coordinate in enumerate(coords):
         capture, index = coordinate['capture'], coordinate['base_index']
         if (type(capture) is not int or not 0 <= capture < n_captures
-                or type(index) is not int or not 0 <= index < len(original)
-                or (capture, index) in seen or coordinate['axes'] != {AXIS: original[index]}):
+                or type(index) is not int or not 0 <= index < len(expected_coords)
+                or (capture, index) in seen or coordinate['axes'] != expected_coords[index]):
             raise APIError('QUTIP_OBSERVATION_INVALID', '原始采集坐标与冻结的扫描点不匹配', 422)
         seen.add((capture, index))
         blocks = []
@@ -227,5 +243,4 @@ def observations(root: Path, source_id: str, expected_plan: dict) -> dict:
         if shots:
             point.update(i=sum(b['i'] * b['shots'] for b in valid) / shots,
                          q=sum(b['q'] * b['shots'] for b in valid) / shots)
-    return {'id': source_id, 'operationId': current['operationId'], 'rawSha256': ASSETS[stage]['raw_scan.npz'],
-            'quantity': current['quantity'], 'unit': current['unit'], 'points': points}
+    return points

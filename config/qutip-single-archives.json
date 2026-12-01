@@ -1,0 +1,350 @@
+{
+  "q11-cavity-measure": {
+    "procedureId": "ro_resonator_survey",
+    "label": "腔谱",
+    "stage": "measure",
+    "startedAt": "2026-11-26T01:32:44.701154",
+    "acquiredAt": "2026-11-26T01:36:23.505375",
+    "files": {
+      "plan.json": {
+        "path": "豆包测控智能体_交付/经验与实测/06_平台Q11_1126/s01_readout_frequency/measure/plan.json",
+        "sha256": "cbe90e80d761830c5bf40664927fd456665d57660b0a45571a3240d9854006bb"
+      },
+      "compiled_plan.json": {
+        "path": "豆包测控智能体_交付/经验与实测/06_平台Q11_1126/s01_readout_frequency/measure/compiled_plan.json",
+        "sha256": "a40f0b592bbd165eabf269b1764578cb551e6555a13cb5ba1540609fbf517d3f"
+      },
+      "axes.json": {
+        "path": "豆包测控智能体_交付/经验与实测/06_平台Q11_1126/s01_readout_frequency/measure/axes.json",
+        "sha256": "33d1830e90bb0fce6e9912cc6b05f4865fc1de86fa4063ed3dde8fc0d46f6d0f"
+      },
+      "raw_scan.npz": {
+        "path": "豆包测控智能体_交付/经验与实测/06_平台Q11_1126/s01_readout_frequency/measure/raw_scan.npz",
+        "sha256": "e9cdee2c0d405c0e162c1808a191d3cc9cbd8c9b35015276009e0340987b6e72"
+      },
+      "status.json": {
+        "path": "豆包测控智能体_交付/经验与实测/06_平台Q11_1126/s01_readout_frequency/measure/status.json",
+        "sha256": "b74ae222a59be0cc1d155aca46cf2242c92c8f8c1186f73d37bf89dc96e1c787"
+      }
+    }
+  },
+  "q11-cavity-verify": {
+    "procedureId": "ro_resonator_survey",
+    "label": "腔谱",
+    "stage": "verify",
+    "startedAt": "2026-11-26T01:36:32.391989",
+    "acquiredAt": "2026-11-26T01:40:07.544026",
+    "files": {
+      "plan.json": {
+        "path": "豆包测控智能体_交付/经验与实测/06_平台Q11_1126/s01_readout_frequency/verify/plan.json",
+        "sha256": "00a0b072b95a37d6a8d7b88910e742a28cc9f1dcd94d24bc510f2c9f7be3fbd4"
+      },
+      "compiled_plan.json": {
+        "path": "豆包测控智能体_交付/经验与实测/06_平台Q11_1126/s01_readout_frequency/verify/compiled_plan.json",
+        "sha256": "b9f9cbd5cd1d8d06127b52603c93547539b9408b714c590d72d06874e65aac18"
+      },
+      "axes.json": {
+        "path": "豆包测控智能体_交付/经验与实测/06_平台Q11_1126/s01_readout_frequency/verify/axes.json",
+        "sha256": "f54f0d4859d8db3732c9e97e89d40b5d0150841cb0b69ba9d7214809a17408c9"
+      },
+      "raw_scan.npz": {
+        "path": "豆包测控智能体_交付/经验与实测/06_平台Q11_1126/s01_readout_frequency/verify/raw_scan.npz",
+        "sha256": "a8c0c1165be9c5e7c11933a3baaa811968ea75c317df586086b3ec92e81928af"
+      },
+      "status.json": {
+        "path": "豆包测控智能体_交付/经验与实测/06_平台Q11_1126/s01_readout_frequency/verify/status.json",
+        "sha256": "c0b4ee01020769e3037eeed6022ac8f436242fd8321383b5929de74b74cf1095"
+      }
+    }
+  },
+  "q11-spectroscopy-measure": {
+    "procedureId": "sq_spectroscopy",
+    "label": "比特谱",
+    "stage": "measure",
+    "startedAt": "2026-11-26T04:28:13.770262",
+    "acquiredAt": "2026-11-26T04:44:37.828043",
+    "files": {
+      "plan.json": {
+        "path": "豆包测控智能体_交付/经验与实测/06_平台Q11_1126/s02_qubit_frequency/measure/plan.json",
+        "sha256": "5d6e16f6ceaa201b2780419d9eae135c5d7463a29274b01eff3596b6c3d34c9f"
+      },
+      "compiled_plan.json": {
+        "path": "豆包测控智能体_交付/经验与实测/06_平台Q11_1126/s02_qubit_frequency/measure/compiled_plan.json",
+        "sha256": "acea86ee829075d1323e0d9f6d8d0123482806c06eb1028b712100c36527d8ff"
+      },
+      "axes.json": {
+        "path": "豆包测控智能体_交付/经验与实测/06_平台Q11_1126/s02_qubit_frequency/measure/axes.json",
+        "sha256": "b1dc4ef88230321239137b0d4da3ca131d035dfa77652e2af78e13fd9c30f5cc"
+      },
+      "raw_scan.npz": {
+        "path": "豆包测控智能体_交付/经验与实测/06_平台Q11_1126/s02_qubit_frequency/measure/raw_scan.npz",
+        "sha256": "c44056f07ee42b143ccb7ac744607da44e1f28e85de3aca7641b67105fddd573"
+      },
+      "status.json": {
+        "path": "豆包测控智能体_交付/经验与实测/06_平台Q11_1126/s02_qubit_frequency/measure/status.json",
+        "sha256": "7d17d5478236b174981d7a861ce0365429a3e35c5114014c1283c5608d3a6202"
+      }
+    }
+  },
+  "q11-spectroscopy-verify": {
+    "procedureId": "sq_spectroscopy",
+    "label": "比特谱",
+    "stage": "verify",
+    "startedAt": "2026-11-26T04:44:51.288671",
+    "acquiredAt": "2026-11-26T05:01:12.808003",
+    "files": {
+      "plan.json": {
+        "path": "豆包测控智能体_交付/经验与实测/06_平台Q11_1126/s02_qubit_frequency/verify/plan.json",
+        "sha256": "f51b3e4ba5fd7c9377c61dfc8d9ebc6214ddc4341815479b4e6ce44be56a595e"
+      },
+      "compiled_plan.json": {
+        "path": "豆包测控智能体_交付/经验与实测/06_平台Q11_1126/s02_qubit_frequency/verify/compiled_plan.json",
+        "sha256": "0a18f904d3da15a3b0d7f9705d595723c512c13bfbadb3211d23fc0ea9152734"
+      },
+      "axes.json": {
+        "path": "豆包测控智能体_交付/经验与实测/06_平台Q11_1126/s02_qubit_frequency/verify/axes.json",
+        "sha256": "210c0e46ef091e301e195889bceedf3340523dcc5649e379d705b8838a80df26"
+      },
+      "raw_scan.npz": {
+        "path": "豆包测控智能体_交付/经验与实测/06_平台Q11_1126/s02_qubit_frequency/verify/raw_scan.npz",
+        "sha256": "c790b8f218fb703e19b9d9cda80cad0bce2fa1597c15eaee8ac974d5e77f2acd"
+      },
+      "status.json": {
+        "path": "豆包测控智能体_交付/经验与实测/06_平台Q11_1126/s02_qubit_frequency/verify/status.json",
+        "sha256": "83ee084cea497918446033564e24cd527852832a74ecd47b5408b158e79c2059"
+      }
+    }
+  },
+  "q11-rabi-time-measure": {
+    "procedureId": "sq_rabi_time",
+    "label": "时域 Rabi",
+    "stage": "measure",
+    "startedAt": "2026-11-26T18:02:51.747291",
+    "acquiredAt": "2026-11-26T18:06:25.797362",
+    "files": {
+      "plan.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/3bfce1138124fa6ba3ebc2868dbb3f05e548a3c18750b3e39e271907dc43fd67/plan.json",
+        "sha256": "ffcdea7009861fb1652f46120c32163d74c2cf61290e954bfb889bdfd7ac07fd"
+      },
+      "compiled_plan.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/3bfce1138124fa6ba3ebc2868dbb3f05e548a3c18750b3e39e271907dc43fd67/results/20261126_180251_726269_live_op_3bfce1138124fa6b/compiled_plan.json",
+        "sha256": "9e1187584ec3906a436c104e66696c65e028aa543dee8cbaf3a1ff742c4f79d2"
+      },
+      "axes.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/3bfce1138124fa6ba3ebc2868dbb3f05e548a3c18750b3e39e271907dc43fd67/results/20261126_180251_726269_live_op_3bfce1138124fa6b/axes.json",
+        "sha256": "29f0edc51ef27037d5801866011267382e4f0c9806d2fb48b222a3227fb29b5f"
+      },
+      "raw_scan.npz": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/3bfce1138124fa6ba3ebc2868dbb3f05e548a3c18750b3e39e271907dc43fd67/results/20261126_180251_726269_live_op_3bfce1138124fa6b/raw_scan.npz",
+        "sha256": "9f04f072bdb3879738292570fa94e797bf137f61037d55bf2a4bb00b9db8326f"
+      },
+      "status.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/3bfce1138124fa6ba3ebc2868dbb3f05e548a3c18750b3e39e271907dc43fd67/results/20261126_180251_726269_live_op_3bfce1138124fa6b/status.json",
+        "sha256": "5f018417ce01cfd0711ba3782a0e44ab6db5ea6d09e06b3f1dcd7675f463a54b"
+      }
+    }
+  },
+  "q11-rabi-time-verify": {
+    "procedureId": "sq_rabi_time",
+    "label": "时域 Rabi",
+    "stage": "verify",
+    "startedAt": "2026-11-26T18:06:32.537927",
+    "acquiredAt": "2026-11-26T18:10:06.665549",
+    "files": {
+      "plan.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/1b8244fd84af6f72da10b5f040bbe5f5243c3035c6b8697d164da3ebf2342859/plan.json",
+        "sha256": "675c5ae8665cad23b49b6983f00345c748f20a025dd9a861ddea8d51f1eae4bb"
+      },
+      "compiled_plan.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/1b8244fd84af6f72da10b5f040bbe5f5243c3035c6b8697d164da3ebf2342859/results/20261126_180632_519671_live_op_1b8244fd84af6f72/compiled_plan.json",
+        "sha256": "9e1187584ec3906a436c104e66696c65e028aa543dee8cbaf3a1ff742c4f79d2"
+      },
+      "axes.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/1b8244fd84af6f72da10b5f040bbe5f5243c3035c6b8697d164da3ebf2342859/results/20261126_180632_519671_live_op_1b8244fd84af6f72/axes.json",
+        "sha256": "688946ef02bcf5a32bf683aee4cd047481e99aa26a9e0eb79a19b7ab51cc54b9"
+      },
+      "raw_scan.npz": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/1b8244fd84af6f72da10b5f040bbe5f5243c3035c6b8697d164da3ebf2342859/results/20261126_180632_519671_live_op_1b8244fd84af6f72/raw_scan.npz",
+        "sha256": "a63b10b8bf4eeb4773c607fac623a4d4f4c7010adf201ab5761d2d8c42b4cd30"
+      },
+      "status.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/1b8244fd84af6f72da10b5f040bbe5f5243c3035c6b8697d164da3ebf2342859/results/20261126_180632_519671_live_op_1b8244fd84af6f72/status.json",
+        "sha256": "c18bc367bc68a06f957978bda796a78f855e12a61a7a1973ac40b4ca92e23fca"
+      }
+    }
+  },
+  "q11-t1-measure": {
+    "procedureId": "sq_t1",
+    "label": "T1",
+    "stage": "measure",
+    "startedAt": "2026-11-18T20:28:09.862453",
+    "acquiredAt": "2026-11-18T20:35:15.268159",
+    "files": {
+      "plan.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/f24db8f8bd9029117cc7835b5030e0ae5c9767b84650a7239f2bba16589a6636/plan.json",
+        "sha256": "b4c595802c83a3644e09db9956b87242b4a567001d9e543b3a048991108ebd64"
+      },
+      "compiled_plan.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/f24db8f8bd9029117cc7835b5030e0ae5c9767b84650a7239f2bba16589a6636/results/20261118_202809_841398_live_op_f24db8f8bd902911/compiled_plan.json",
+        "sha256": "54da7c3511135d5d4c8c52a2e5c6678691385c7ae61fb3a57cdb6cef03362283"
+      },
+      "axes.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/f24db8f8bd9029117cc7835b5030e0ae5c9767b84650a7239f2bba16589a6636/results/20261118_202809_841398_live_op_f24db8f8bd902911/axes.json",
+        "sha256": "b9277cd9fad3b87ea55c1f3f4c2469ce9258407bf7292405fee9f9ee4a3a48ba"
+      },
+      "raw_scan.npz": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/f24db8f8bd9029117cc7835b5030e0ae5c9767b84650a7239f2bba16589a6636/results/20261118_202809_841398_live_op_f24db8f8bd902911/raw_scan.npz",
+        "sha256": "867eea1bc07edcf9bf20e51fc7adea34e9f61272ac60b82196044140bac67566"
+      },
+      "status.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/f24db8f8bd9029117cc7835b5030e0ae5c9767b84650a7239f2bba16589a6636/results/20261118_202809_841398_live_op_f24db8f8bd902911/status.json",
+        "sha256": "67e10274bed4ab8eb2f264acb23672cd5a3e1e189c5428181d848c8c32284f53"
+      }
+    }
+  },
+  "q11-t1-verify": {
+    "procedureId": "sq_t1",
+    "label": "T1",
+    "stage": "verify",
+    "startedAt": "2026-11-18T20:35:23.121465",
+    "acquiredAt": "2026-11-18T20:42:30.513182",
+    "files": {
+      "plan.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/fb55ce0078ebe6905a6d20660398125240ba0729a3b4372bd5a52912e051c023/plan.json",
+        "sha256": "e3730f42c5e26b2d1a5b695de0f6acc36f599b1d1a2dc5a0f3d8daec3282570f"
+      },
+      "compiled_plan.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/fb55ce0078ebe6905a6d20660398125240ba0729a3b4372bd5a52912e051c023/results/20261118_203523_100900_live_op_fb55ce0078ebe690/compiled_plan.json",
+        "sha256": "54da7c3511135d5d4c8c52a2e5c6678691385c7ae61fb3a57cdb6cef03362283"
+      },
+      "axes.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/fb55ce0078ebe6905a6d20660398125240ba0729a3b4372bd5a52912e051c023/results/20261118_203523_100900_live_op_fb55ce0078ebe690/axes.json",
+        "sha256": "8ba41333dd30051debe27e296406b61b49ad0155f2a897b0a193647b7bbb1860"
+      },
+      "raw_scan.npz": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/fb55ce0078ebe6905a6d20660398125240ba0729a3b4372bd5a52912e051c023/results/20261118_203523_100900_live_op_fb55ce0078ebe690/raw_scan.npz",
+        "sha256": "cd2cde45cdf152db183effde2240d761b15d8c7e2dc843027a8b43c049e8600b"
+      },
+      "status.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/fb55ce0078ebe6905a6d20660398125240ba0729a3b4372bd5a52912e051c023/results/20261118_203523_100900_live_op_fb55ce0078ebe690/status.json",
+        "sha256": "d791df1d47067200c51751386234300c625e27f5c3ca44f46d2aff672da61975"
+      }
+    }
+  },
+  "q11-ramsey-measure": {
+    "procedureId": "sq_ramsey",
+    "label": "Ramsey",
+    "stage": "measure",
+    "startedAt": "2026-11-19T00:05:29.102505",
+    "acquiredAt": "2026-11-19T00:13:57.358985",
+    "files": {
+      "plan.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/227af2be50624741c71822ce48cda829935d0e306e97bf68ab2197af11ace2fc/plan.json",
+        "sha256": "dfdee5ffd65842bd02cee15fc894c18357097bef0a65034eacd80ca12b2a677e"
+      },
+      "compiled_plan.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/227af2be50624741c71822ce48cda829935d0e306e97bf68ab2197af11ace2fc/results/20261119_000529_077472_live_op_227af2be50624741/compiled_plan.json",
+        "sha256": "0ac615ffe62a392bb1387b3d0100765981098360180da01128ede2c577ac273d"
+      },
+      "axes.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/227af2be50624741c71822ce48cda829935d0e306e97bf68ab2197af11ace2fc/results/20261119_000529_077472_live_op_227af2be50624741/axes.json",
+        "sha256": "ecefa445da0a83b69d521458c6d9213b385a5dfe9a94c08629b0e7d4e09ee90e"
+      },
+      "raw_scan.npz": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/227af2be50624741c71822ce48cda829935d0e306e97bf68ab2197af11ace2fc/results/20261119_000529_077472_live_op_227af2be50624741/raw_scan.npz",
+        "sha256": "f5f43531e520c2ba5b44cbd15aefda93109a4394d4c3a15893dd3601462abcfc"
+      },
+      "status.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/227af2be50624741c71822ce48cda829935d0e306e97bf68ab2197af11ace2fc/results/20261119_000529_077472_live_op_227af2be50624741/status.json",
+        "sha256": "c5b608efa71565dca89a52d9184605764f812950631eec14a931c486acc2b91b"
+      }
+    }
+  },
+  "q11-ramsey-verify": {
+    "procedureId": "sq_ramsey",
+    "label": "Ramsey",
+    "stage": "verify",
+    "startedAt": "2026-11-19T00:14:05.701793",
+    "acquiredAt": "2026-11-19T00:22:29.851590",
+    "files": {
+      "plan.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/79ea1dab5ca768de7aeb5652c49d8ee5e4f0f8be83824f4d7027fefc21e7b0ae/plan.json",
+        "sha256": "0865b0d3f2ff2e587a73a8d3811b8d58772d4be602387548a5406e7e7653d7e5"
+      },
+      "compiled_plan.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/79ea1dab5ca768de7aeb5652c49d8ee5e4f0f8be83824f4d7027fefc21e7b0ae/results/20261119_001405_681623_live_op_79ea1dab5ca768de/compiled_plan.json",
+        "sha256": "0ac615ffe62a392bb1387b3d0100765981098360180da01128ede2c577ac273d"
+      },
+      "axes.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/79ea1dab5ca768de7aeb5652c49d8ee5e4f0f8be83824f4d7027fefc21e7b0ae/results/20261119_001405_681623_live_op_79ea1dab5ca768de/axes.json",
+        "sha256": "411b8c1c45464be54715c95a8b4324caa74251805d5ddc26f3267a217c8d3b12"
+      },
+      "raw_scan.npz": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/79ea1dab5ca768de7aeb5652c49d8ee5e4f0f8be83824f4d7027fefc21e7b0ae/results/20261119_001405_681623_live_op_79ea1dab5ca768de/raw_scan.npz",
+        "sha256": "0a86f4871f092aac427356a2b2b84d125211efa83bacd870e2dbfe1d0e2c70bd"
+      },
+      "status.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/79ea1dab5ca768de7aeb5652c49d8ee5e4f0f8be83824f4d7027fefc21e7b0ae/results/20261119_001405_681623_live_op_79ea1dab5ca768de/status.json",
+        "sha256": "ae24726c6444fbdb8aba72cba02a2111704de30d504b2afc8ed31620dd2e4cf2"
+      }
+    }
+  },
+  "q11-echo-measure": {
+    "procedureId": "sq_echo",
+    "label": "Echo",
+    "stage": "measure",
+    "startedAt": "2026-11-19T04:02:16.745123",
+    "acquiredAt": "2026-11-19T04:10:43.739463",
+    "files": {
+      "plan.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/5a8919d70c64221eec242fed57c8b8b15617cce626af63c188ec769dd6fdfdb2/plan.json",
+        "sha256": "cd7cfc1e2fe406eef47d63bbb0cff46d6f72a792331baa700a18e4ee7177d73e"
+      },
+      "compiled_plan.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/5a8919d70c64221eec242fed57c8b8b15617cce626af63c188ec769dd6fdfdb2/results/20261119_040215_961855_live_op_5a8919d70c64221e/compiled_plan.json",
+        "sha256": "7c02a4eaca14f9b5709a7cfeac9097ebcf7b5374148d9b1287ad649fe3dd767f"
+      },
+      "axes.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/5a8919d70c64221eec242fed57c8b8b15617cce626af63c188ec769dd6fdfdb2/results/20261119_040215_961855_live_op_5a8919d70c64221e/axes.json",
+        "sha256": "857011188451865ecfe3a39acbf883d86431e79be2f1745e69d8d7b0c571bf81"
+      },
+      "raw_scan.npz": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/5a8919d70c64221eec242fed57c8b8b15617cce626af63c188ec769dd6fdfdb2/results/20261119_040215_961855_live_op_5a8919d70c64221e/raw_scan.npz",
+        "sha256": "c36e9c47c811171cfcbb5801c0fc4316a6d4f1bbcca7cc63facae72c0838618f"
+      },
+      "status.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/5a8919d70c64221eec242fed57c8b8b15617cce626af63c188ec769dd6fdfdb2/results/20261119_040215_961855_live_op_5a8919d70c64221e/status.json",
+        "sha256": "c2f5a26b98141fed99fdbb1a8eb3eca0390770af5f2910a41988d4ebb1133085"
+      }
+    }
+  },
+  "q11-echo-verify": {
+    "procedureId": "sq_echo",
+    "label": "Echo",
+    "stage": "verify",
+    "startedAt": "2026-11-19T04:10:53.938303",
+    "acquiredAt": "2026-11-19T04:19:30.265237",
+    "files": {
+      "plan.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/db406f1077e0608f210850dbe724496f3066eacc1c4a433402e35490898edc5f/plan.json",
+        "sha256": "e300cb5011f30ffca4cd5eb8bb4d7af83943b68173e860ad264212cf44c9a25a"
+      },
+      "compiled_plan.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/db406f1077e0608f210850dbe724496f3066eacc1c4a433402e35490898edc5f/results/20261119_041053_909966_live_op_db406f1077e0608f/compiled_plan.json",
+        "sha256": "7c02a4eaca14f9b5709a7cfeac9097ebcf7b5374148d9b1287ad649fe3dd767f"
+      },
+      "axes.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/db406f1077e0608f210850dbe724496f3066eacc1c4a433402e35490898edc5f/results/20261119_041053_909966_live_op_db406f1077e0608f/axes.json",
+        "sha256": "51e168508c6c4fd7077be128766fcba502d68e87e73febb1cd5ebcb2558614f9"
+      },
+      "raw_scan.npz": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/db406f1077e0608f210850dbe724496f3066eacc1c4a433402e35490898edc5f/results/20261119_041053_909966_live_op_db406f1077e0608f/raw_scan.npz",
+        "sha256": "07ea01de3ca518b2f8ee962565d0a1a252bdddb5b92baca5ffce7caca6951706"
+      },
+      "status.json": {
+        "path": "quantum-control-platform/data/runs/arclight_operations/db406f1077e0608f210850dbe724496f3066eacc1c4a433402e35490898edc5f/results/20261119_041053_909966_live_op_db406f1077e0608f/status.json",
+        "sha256": "494a75b5e8ef9f45bb58560fa32df8b0bb6494de383cb32d9ba0ee2212ec9653"
+      }
+    }
+  }
+}

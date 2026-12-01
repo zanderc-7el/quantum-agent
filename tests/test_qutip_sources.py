@@ -29,7 +29,7 @@ class SourcePairRules(unittest.TestCase):
 class OfficialQ11Archive(unittest.TestCase):
     def test_control_plan_never_opens_target_observation_files(self):
         with patch.object(archives, '_read', wraps=archives._read) as read:
-            measure, verify = archives.sources(ROOT)
+            measure, verify = (archives.plan(ROOT, archives.PREFIX + stage) for stage in ('measure', 'verify'))
         archives.validate_pair(measure, verify)
         self.assertEqual({call.args[2] for call in read.call_args_list}, {'plan.json', 'compiled_plan.json'})
         self.assertEqual(measure['attemptId'], verify['attemptId'])
@@ -48,7 +48,7 @@ class OfficialQ11Archive(unittest.TestCase):
         self.assertEqual(controls['controlReadoutGapS'], 3e-7)
 
     def test_observation_rebuilds_iq_by_scan_point_and_preserves_native_capture_order(self):
-        for source in archives.sources(ROOT):
+        for source in (archives.plan(ROOT, archives.PREFIX + stage) for stage in ('measure', 'verify')):
             with self.subTest(stage=source['stage']):
                 raw = archives.observations(ROOT, source['id'], source)
                 points = raw['points']

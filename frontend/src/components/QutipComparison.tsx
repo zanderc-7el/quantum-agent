@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { finite, formatScience as format, type PlotSeries } from "../lib/scienceModels";
 import { type ResultComparisonSource } from "../lib/resultComparisonSource";
-import { operationId, type WorkspaceGateway } from "../lib/workspaceGateway";
+import { operationId, type WorkspaceGateway, type Configuration } from "../lib/workspaceGateway";
 import { type ScienceRecord } from "../lib/scienceGateway";
+import { publishedVersions, type PublishedConfiguration } from "../lib/workflowCreationBinding";
+import QutipGrid, { observableLabels, type GridPoint } from "./QutipGrid";
 import "./qutip-comparison.css";
 
 export const JOB_QUERY = "qutipJob";
@@ -34,19 +36,91 @@ const metrics: Record<string, string> = {
   measuredT1S: "实测 T₁",
   zzHz: "ZZ",
   periodComparable: "周期可比",
+  predictedPeriodS: "预测周期",
+  measuredPeriodS: "复测周期",
+  predictedPiTimeS: "预测 π 时长",
+  measuredPiTimeS: "复测 π 时长",
+  predictedFringeHz: "预测条纹频率",
+  measuredFringeHz: "复测条纹频率",
+  predictedT2S: "预测退相干时间",
+  measuredT2S: "复测退相干时间",
+  predictedResonanceHz: "预测共振频率",
+  measuredResonanceHz: "复测共振频率",
+  predictedLinewidthHz: "预测线宽",
+  measuredLinewidthHz: "复测线宽",
 };
 const phaseLabels: Record<string, string> = { measure: "首测", verify: "独立复测" };
-const methods: Record<string, string> = { sq_rabi_amplitude: "幅度 Rabi" };
-const evidenceLabels: Record<string,string> = {
-  calibrationFit:"首测拟合", independentFit:"复测独立拟合", predictedFit:"预测曲线拟合",
-  contrast:"对比度", detrendedExplainedFraction:"去趋势解释方差占比", fitPoints:"拟合样点数",
-  period:"周期", repeatStatistics:"分次拟合", repeatIntervalStatus:"重复性说明", capture:"采集序号",
-  fit:"拟合", targetRawSha256:"复测原始数据摘要", repeatCaptureCount:"重复采集次数",
-  block:"块号", shots:"有效 shots", plannedShots:"计划 shots", i:"I", q:"Q",
-  levels:"能级数", detuningHz:"失谐 (Hz)", t1S:"T₁ (s)", tphiS:"纯退相干时间 (s)",
-  anharmonicityHz:"非谐性 (Hz)", rtol:"相对容差", atol:"绝对容差",
+const methods: Record<string, string> = {
+  sq_rabi_amplitude: "幅度 Rabi",
+  sq_rabi_time: "时间域 Rabi",
+  sq_t1: "T₁",
+  sq_ramsey: "Ramsey",
+  sq_echo: "Echo",
+  sq_spectroscopy: "比特谱",
+  ro_s21: "腔谱",
+  ro_resonator_survey: "腔谱",
+  pair_conditional_ramsey: "条件 Ramsey",
+  pair_exchange: "交换振荡",
+  pair_cz: "CZ 幅度 × 时长",
 };
-type Axis = { name: string; unit: string; values: number[] };
+const axisNames: Record<string, string> = {
+  drive_amplitude: "驱动幅度",
+  amplitude: "磁通幅度",
+  time: "时长",
+  drive_frequency: "驱动频率",
+  readout_frequency: "读出频率",
+};
+const modelFields: Record<string, [string, number, number]> = {
+  driveGainHzPerAU: ["驱动增益 (Hz/a.u.)", 1e3, 500e6],
+  qubitFrequencyHz: ["比特频率 (Hz)", 0, 1e11],
+  resonanceHz: ["腔频 (Hz)", 0, 1e11],
+  linewidthHz: ["线宽 (Hz)", 1e3, 1e9],
+  couplingHz: ["交换耦合 (Hz)", 0, 500e6],
+  zzHz: ["ZZ (Hz)", -2e8, 2e8],
+  pairDetuningHz: ["比特间失谐 (Hz)", -2e9, 2e9],
+  pairAnharmonicityHz: ["目标位非谐性 (Hz)", -5e8, -1e8],
+  pairT1S: ["目标位 T₁ (s)", 1e-7, 10],
+  pairTphiS: ["目标位纯退相干时间 (s)", 1e-7, 10],
+  fluxHzPerAU: ["磁通换算 (Hz/a.u.)", -2e9, 2e9],
+  analysisPhaseRad: ["分析相位 (rad)", -100 * Math.PI, 100 * Math.PI],
+};
+const evidenceLabels: Record<string, string> = {
+  calibrationFit: "首测拟合",
+  independentFit: "复测独立拟合",
+  predictedFit: "预测曲线拟合",
+  contrast: "对比度",
+  detrendedExplainedFraction: "去趋势解释方差占比",
+  fitPoints: "拟合样点数",
+  period: "周期",
+  repeatStatistics: "分次拟合",
+  repeatIntervalStatus: "重复性说明",
+  capture: "采集序号",
+  fit: "拟合",
+  targetRawSha256: "复测原始数据摘要",
+  repeatCaptureCount: "重复采集次数",
+  block: "块号",
+  shots: "有效 shots",
+  plannedShots: "计划 shots",
+  i: "I",
+  q: "Q",
+  levels: "能级数",
+  detuningHz: "失谐 (Hz)",
+  t1S: "T₁ (s)",
+  tphiS: "纯退相干时间 (s)",
+  anharmonicityHz: "非谐性 (Hz)",
+  rtol: "相对容差",
+  atol: "绝对容差",
+};
+type Axis = { name: string; label?: string; unit: string; values: number[] };
+interface Method {
+  id: string;
+  label: string;
+  axes: Axis[];
+  modelDefaults: Record<string, unknown>;
+  requiredData?: string[];
+  orderedQubits?: string[];
+  dim?: number;
+}
 interface Source {
   id: string;
   stage: string;
@@ -85,6 +159,7 @@ interface Point {
   residual?: number | null;
   i?: number | null;
   q?: number | null;
+  observables?: Record<string, number>;
   exclusionReason?: string;
   missing?: boolean;
   captures?: {
@@ -107,8 +182,9 @@ interface Diagnostic {
 }
 interface Comparison {
   metrics: Record<string, unknown>;
-  rows: Point[];
+  rows: (Point | GridPoint)[];
   quantity?: string;
+  predictionQuantity?: string;
   unit?: string;
   reason?: string | null;
   periodUnit?: string;
@@ -126,6 +202,10 @@ interface Job {
   calibrationSource?: Source;
   targetSource?: Source;
   plan?: Source;
+  procedureId?: string;
+  mode?: string;
+  orderedQubits?: string[];
+  missingData?: string[];
   options?: Record<string, number>;
   seed?: number;
   model?: Record<string, unknown>;
@@ -133,7 +213,7 @@ interface Job {
   modelHash?: string;
   predictionHash?: string;
   predictionFrozenAt?: string;
-  predictions?: number[];
+  predictions?: (number | Record<string, number>)[];
   comparison?: Comparison;
   error?: string;
   mask?: Record<string, string>;
@@ -169,7 +249,7 @@ function SourceCard({ source }: { source: Source }) {
         <div>
           <dt>扫描轴</dt>
           <dd>
-            {axis.name === "drive_amplitude" ? "驱动幅度" : axis.name} · {value(axis.values[0])}–
+            {axis.label ?? axisNames[axis.name] ?? axis.name} · {value(axis.values[0])}–
             {value(axis.values.at(-1), axis.unit)} · {axis.values.length} 点
           </dd>
         </div>
@@ -246,6 +326,39 @@ function evidence(value: unknown): string {
   return typeof value === "number" ? format(value) : String(value);
 }
 
+function metricUnit(key: string, axis: Axis, answer: Comparison) {
+  if (key.endsWith("Hz")) return "Hz";
+  if (key.endsWith("S")) return "s";
+  if (/[Pp]eriod|PiAmplitude/.test(key) && key !== "periodComparable") return answer.periodUnit ?? axis.unit;
+  return ["meanBias", "rmse", "projectedContrast"].includes(key) ? answer.unit : "";
+}
+
+function Diagnosis({ items }: { items: Diagnostic[] }) {
+  return (
+    <section>
+      <h4>差异诊断</h4>
+      <div className="qutip-grid">
+        {items.map((item, index) => (
+          <article className="qutip-source" key={index}>
+            <h5>{item.title}</h5>
+            <p>
+              {evidence(item.observation)} {item.status}
+            </p>
+            {item.nextStep != null && <p>下一项验证 · {evidence(item.nextStep)}</p>}
+            {(item.evidence != null || item.sources != null) && (
+              <details>
+                <summary>依据与来源</summary>
+                {item.evidence != null && <p>{evidence(item.evidence)}</p>}
+                {item.sources != null && <p>{evidence(item.sources)}</p>}
+              </details>
+            )}
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function ComparisonView({
   job,
   Plot,
@@ -263,8 +376,11 @@ function ComparisonView({
   const axis = job.plan?.axes[0] ?? job.targetSource?.axes[0];
   if (!axis) return null;
   const rows =
-    answer?.rows ??
-    axis.values.map((coordinate, index) => ({ coordinate, population: job.predictions?.[index] }) as Point);
+    answer?.rows.filter((row): row is Point => !Array.isArray(row.coordinate)) ??
+    axis.values.map((coordinate, index) => {
+      const point = job.predictions?.[index];
+      return { coordinate, population: typeof point === "number" ? point : undefined } as Point;
+    });
   const selectedPoint = selected === undefined ? undefined : rows[selected];
   const pointMask = selectedPoint && (selectedPoint.exclusionReason ?? job.mask?.[String(selectedPoint.coordinate)]);
   const makeSeries = (
@@ -286,8 +402,11 @@ function ComparisonView({
   const hasIQ = rows.some(row => finite(row.i) || finite(row.q));
   const unit = answer?.unit ?? "ADC";
   const residualMetric = answer?.metrics.comparableCount;
+  const field = answer?.predictionQuantity ?? "p1";
+  const modelQuantity = observableLabels[field] ?? field;
+  const modelUnit = field === "responseMagnitude" ? "归一化" : field.endsWith("Rad") ? "rad" : "概率";
   const quantity =
-    answer?.quantity === "iq_projection" ? "I/Q 投影" : answer?.quantity === "iq_i" ? "I" : answer?.quantity;
+    answer?.quantity === "iq_projection" ? "I/Q 投影" : answer?.quantity?.startsWith("iq_") ? "I" : answer?.quantity;
   return (
     <div className="qutip-result">
       {answer?.reason && <p className="qutip-notice">{answer.reason}</p>}
@@ -295,11 +414,11 @@ function ComparisonView({
       {answer && (
         <dl className="qutip-metrics">
           {Object.entries(answer.metrics)
-            .filter(([key, v]) => key in metrics && typeof v !== "object" && typeof v !== "boolean")
+            .filter(([key, v]) => key in metrics && (v === null || finite(v)))
             .map(([key, n]) => (
               <div key={key}>
                 <dt>{metrics[key]}</dt>
-                <dd>{value(n, /[Pp]eriod|Amplitude|PiTime/.test(key) && key !== "periodComparable" ? (answer.periodUnit ?? axis.unit) : "")}</dd>
+                <dd>{value(n, metricUnit(key, axis, answer))}</dd>
               </div>
             ))}
         </dl>
@@ -315,7 +434,7 @@ function ComparisonView({
         </>
       ) : (
         <div className="qutip-grid">
-          {plot("QuTiP 预测 · 激发态布居 P₁", [makeSeries("预测 P₁", "概率", "population")])}
+          {plot(`QuTiP 预测 · ${modelQuantity}`, [makeSeries(modelQuantity, modelUnit, "population")])}
           {hasProjection
             ? plot("独立复测 · I/Q 投影", [makeSeries("实测投影", unit, "measured")])
             : hasIQ
@@ -387,9 +506,9 @@ function ComparisonView({
               <thead>
                 <tr>
                   <th>
-                    {axis.name === "drive_amplitude" ? "幅度" : axis.name} ({axis.unit})
+                    {axis.label ?? axisNames[axis.name] ?? axis.name} ({axis.unit})
                   </th>
-                  <th>预测 P₁</th>
+                  <th>预测 {modelQuantity}</th>
                   <th>
                     实测 {quantity ?? "读数"} ({unit})
                   </th>
@@ -433,30 +552,64 @@ function ComparisonView({
           </div>
         </details>
       )}
-      {!!answer?.diagnostics?.length && (
-        <section>
-          <h4>差异诊断</h4>
-          <div className="qutip-grid">
-            {answer.diagnostics.map((item, index) => (
-              <article className="qutip-source" key={index}>
-                <h5>{item.title}</h5>
-                <p>
-                  {evidence(item.observation)} {item.status}
-                </p>
-                {item.nextStep != null && <p>下一项验证 · {evidence(item.nextStep)}</p>}
-                {(item.evidence != null || item.sources != null) && (
-                  <details>
-                    <summary>依据与来源</summary>
-                    {item.evidence != null && <p>{evidence(item.evidence)}</p>}
-                    {item.sources != null && <p>{evidence(item.sources)}</p>}
-                  </details>
-                )}
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
+      {!!answer?.diagnostics?.length && <Diagnosis items={answer.diagnostics} />}
     </div>
+  );
+}
+
+function ExplorationView({ job, Plot }: { job: Job; Plot: Plot }) {
+  const axes = (job.plan?.axes ?? job.targetSource?.axes ?? []).map(axis => ({
+    ...axis,
+    label: axis.label ?? axisNames[axis.name],
+  }));
+  const [axis] = axes;
+  if (!axis) return null;
+  const predictions = job.predictions ?? [];
+  const rows = job.comparison?.rows?.length
+    ? job.comparison.rows
+    : predictions.map((point, index) => {
+        const coordinate =
+          axes.length === 2
+            ? [axis.values[Math.floor(index / axes[1].values.length)], axes[1].values[index % axes[1].values.length]]
+            : axis.values[index];
+        return typeof point === "number" ? { coordinate, population: point } : { coordinate, observables: point };
+      });
+  const grid = rows.filter((row): row is GridPoint => Array.isArray(row.coordinate));
+  const points = rows.filter((row): row is Point => !Array.isArray(row.coordinate));
+  const observables = Array.from(new Set(points.flatMap(p => Object.keys(p.observables ?? {}))));
+  const single = (name: string, read: (point: Point) => number | null | undefined): PlotSeries => ({
+    name,
+    x: points.map(p => p.coordinate),
+    y: points.map(p => read(p) ?? null),
+    xUnit: axis.unit,
+    yUnit: /[a-z]Hz$/.test(name) ? "Hz" : "模型值",
+  });
+  const series = observables.length
+    ? observables.map(name => single(observableLabels[name] ?? name, p => p.observables?.[name]))
+    : [single("预测 P₁", p => p.population)];
+  return (
+    <section className="qutip-result">
+      {job.comparison?.reason && <p className="qutip-notice">{job.comparison.reason}</p>}
+      {job.comparison?.physicalAcceptance && <small>{job.comparison.physicalAcceptance}</small>}
+      {!!job.comparison && (
+        <dl className="qutip-metrics">
+          {Object.entries(job.comparison.metrics)
+            .filter(([, v]) => finite(v))
+            .map(([key, v]) => (
+              <div key={key}>
+                <dt>{metrics[key] ?? observableLabels[key] ?? key}</dt>
+                <dd>{value(v, metricUnit(key, axis, job.comparison!))}</dd>
+              </div>
+            ))}
+        </dl>
+      )}
+      {axes.length === 2 && grid.length > 0 ? (
+        <QutipGrid axes={axes} rows={grid} Plot={Plot} unit={job.comparison?.unit} />
+      ) : (
+        series.length > 0 && points.length > 0 && <Plot series={series} label="QuTiP 模型预测" />
+      )}
+      {!!job.comparison?.diagnostics?.length && <Diagnosis items={job.comparison.diagnostics} />}
+    </section>
   );
 }
 
@@ -478,6 +631,11 @@ export default function QutipComparison({
   const [calibration, setCalibration] = useState("");
   const [target, setTarget] = useState("");
   const [readout, setReadout] = useState("");
+  const [catalog, setCatalog] = useState<Method[]>([]);
+  const [methodId, setMethod] = useState("sq_rabi_amplitude");
+  const [chip, setChip] = useState("");
+  const [chips, setChips] = useState<PublishedConfiguration[]>([]);
+  const [qubits, setQubits] = useState<string[]>([]);
   const [jobId, setJobId] = useState(reportId ?? "");
   const [job, setJob] = useState<Job>();
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -489,6 +647,30 @@ export default function QutipComparison({
   const [pendingId, setPendingId] = useState("");
   const pending = useRef(false);
   const restored = useRef("");
+  const method = catalog.find(item => item.id === methodId);
+  const paired = methodId.startsWith("pair_");
+  const [axisDraft, setAxisDraft] = useState<string[]>([]);
+  const chosenAxes =
+    method?.axes.map((axis, index) => ({
+      ...axis,
+      values:
+        axisDraft[index] == null
+          ? axis.values
+          : axisDraft[index]
+              .trim()
+              .split(/[,，\s]+/)
+              .filter(Boolean)
+              .map(Number),
+    })) ?? [];
+  const validAxes =
+    chosenAxes.length > 0 &&
+    chosenAxes.every(
+      axis =>
+        axis.values.length >= 2 &&
+        axis.values.length <= 401 &&
+        axis.values.every((v, i) => Number.isFinite(v) && (i === 0 || v > axis.values[i - 1])),
+    ) &&
+    chosenAxes.reduce((count, axis) => count * axis.values.length, 1) <= 2500;
   const matching = sources.filter(
     s =>
       source &&
@@ -503,11 +685,12 @@ export default function QutipComparison({
     let live = true;
     setError("");
     void gateway
-      .get<{ sources: Source[]; engineVersion: string | null }>(endpoint + "/sources")
+      .get<{ sources: Source[]; engineVersion: string | null; methods?: Method[] }>(endpoint + "/sources")
       .then(data => {
         if (!live) return;
         setVersion(data.engineVersion);
         setSources(data.sources);
+        setCatalog(data.methods ?? []);
         const linked = data.sources.filter(
           s =>
             source &&
@@ -527,6 +710,10 @@ export default function QutipComparison({
             )
           : data.sources;
         if (!source || first) {
+          if (first) {
+            setMethod(first.procedureId);
+            setQubits(first.orderedQubits);
+          }
           setCalibration(current => current || related.find(s => s.stage === "measure")?.id || "");
           setTarget(current => current || related.find(s => s.stage === "verify")?.id || "");
         }
@@ -538,6 +725,20 @@ export default function QutipComparison({
       live = false;
     };
   }, [gateway, source, loadAttempt]);
+  useEffect(() => {
+    let live = true;
+    void gateway
+      .get<Configuration[] | { items: Configuration[] }>("/chips")
+      .then(value => {
+        if (live) setChips(publishedVersions(Array.isArray(value) ? value : (value.items ?? [])));
+      })
+      .catch(() => {
+        if (live) setChips([]);
+      });
+    return () => {
+      live = false;
+    };
+  }, [gateway]);
   useEffect(() => {
     let live = true;
     void gateway
@@ -562,8 +763,14 @@ export default function QutipComparison({
         if (!live) return;
         if (restored.current !== result.id) {
           restored.current = result.id;
+          setMethod(result.procedureId ?? result.targetSource?.procedureId ?? "sq_rabi_amplitude");
+          setQubits(result.orderedQubits ?? result.targetSource?.orderedQubits ?? []);
+          setChip(result.plan?.chipVersionId ?? "");
+          setAxisDraft(
+            result.mode === "simulation" ? (result.plan?.axes ?? []).map(axis => axis.values.join(", ")) : [],
+          );
           setCalibration(result.calibrationSource?.id ?? "");
-          setTarget(result.targetSource?.id ?? "");
+          setTarget(result.mode === "simulation" ? "" : (result.targetSource?.id ?? ""));
           setReadout(result.readoutCalibrationId ?? "");
           setFields(
             Object.fromEntries(
@@ -606,6 +813,31 @@ export default function QutipComparison({
     setFields(values => ({ ...values, [name]: v }));
     edit();
   };
+  const selectMethod = (id: string) => {
+    const definition = catalog.find(item => item.id === id);
+    const associated = sources.filter(s => s.procedureId === id);
+    setMethod(id);
+    setCalibration(associated.find(s => s.stage === "measure")?.id ?? "");
+    setTarget(associated.find(s => s.stage === "verify")?.id ?? "");
+    setReadout("");
+    setAxisDraft([]);
+    setQubits(
+      definition?.orderedQubits ?? associated[0]?.orderedQubits ?? (id.startsWith("pair_") ? ["Q11", "Q18"] : ["Q11"]),
+    );
+    const useMeasured = associated.some(s => s.stage === "measure") && associated.some(s => s.stage === "verify");
+    setFields(
+      Object.fromEntries(
+        Object.entries({
+          levels: id.startsWith("pair_") ? 3 : 2,
+          seed: 0,
+          ...(!useMeasured && definition?.modelDefaults),
+        })
+          .filter(([, value]) => value != null)
+          .map(([key, value]) => [key, String(value)]),
+      ),
+    );
+    edit();
+  };
   async function run() {
     if (pending.current) return;
     pending.current = true;
@@ -619,13 +851,15 @@ export default function QutipComparison({
           .filter(([key, v]) => key !== "seed" && v.trim() && (key !== "anharmonicityHz" || fields.levels === "3"))
           .map(([key, v]) => [key, Number(v)]),
       );
+      const request =
+        calibration && target
+          ? { calibrationId: calibration, targetId: target, ...(readout && { readoutCalibrationId: readout }) }
+          : { procedureId: methodId, orderedQubits: qubits, axes: chosenAxes, ...(chip && { chipVersionId: chip }) };
       const created = await gateway.write<Job>(endpoint + "/jobs", {
-        calibrationId: calibration,
-        targetId: target,
+        ...request,
         model: options,
         seed: Number(fields.seed),
         operationId: id,
-        ...(readout && { readoutCalibrationId: readout }),
       });
       historySelection(created.id);
       setJob(created);
@@ -652,7 +886,17 @@ export default function QutipComparison({
     }
   }
   const first = job?.calibrationSource ?? sources.find(s => s.id === calibration);
-  const second = job?.targetSource ?? sources.find(s => s.id === target);
+  const second = job?.mode === "simulation" ? undefined : (job?.targetSource ?? sources.find(s => s.id === target));
+  const archived = sources.filter(s => s.procedureId === methodId);
+  const isExploration = methodId !== "sq_rabi_amplitude" && (!calibration || !target);
+  const availableResources = chips.find(v => v.id === chip)?.qubits ?? [];
+  const targetCount = paired ? 2 : 1;
+  const validQubits =
+    qubits.slice(0, targetCount).length === targetCount &&
+    qubits.slice(0, targetCount).every(q => q.trim()) &&
+    new Set(qubits.slice(0, targetCount)).size === targetCount;
+  const inactive =
+    !version || busy || active(job) || !(isExploration ? validAxes && validQubits : calibration && target);
   const calibrationCandidates = records.filter(
     r =>
       r.kind === "readout_calibration" &&
@@ -678,73 +922,203 @@ export default function QutipComparison({
           void run();
         }}
       >
-        <div className="science-form">
+        {!!catalog.length && (
           <label className="science-field">
-            <span>校准记录</span>
+            <span>实验</span>
             <select
-              aria-label="校准记录"
-              value={calibration}
+              aria-label="QuTiP 实验"
+              value={methodId}
               disabled={busy}
-              onChange={e => {
-                setCalibration(e.target.value);
-                edit();
-              }}
-              required
+              onChange={e => selectMethod(e.currentTarget.value)}
             >
-              <option value="">选择首测</option>
-              {sources
-                .filter(s => s.stage === "measure")
-                .map(s => (
-                  <option key={s.id} value={s.id}>
-                    {sourceName(s)} · {displayDate(s.acquiredAt)}
-                  </option>
-                ))}
+              {!catalog.some(item => item.id === "sq_rabi_amplitude") && (
+                <option value="sq_rabi_amplitude">幅度 Rabi</option>
+              )}
+              {catalog.map(item => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
             </select>
           </label>
+        )}
+        {archived.length > 0 && (
+          <div className="science-form">
+            <label className="science-field">
+              <span>校准记录</span>
+              <select
+                aria-label="校准记录"
+                value={calibration}
+                disabled={busy}
+                onChange={e => {
+                  setCalibration(e.target.value);
+                  edit();
+                }}
+                required={methodId === "sq_rabi_amplitude"}
+              >
+                <option value="">选择首测</option>
+                {archived
+                  .filter(s => s.stage === "measure")
+                  .map(s => (
+                    <option key={s.id} value={s.id}>
+                      {sourceName(s)} · {displayDate(s.acquiredAt)}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label className="science-field">
+              <span>验证记录</span>
+              <select
+                aria-label="验证记录"
+                value={target}
+                disabled={busy}
+                onChange={e => {
+                  setTarget(e.target.value);
+                  setReadout("");
+                  edit();
+                }}
+                required={methodId === "sq_rabi_amplitude"}
+              >
+                <option value="">选择复测</option>
+                {archived
+                  .filter(s => s.stage === "verify")
+                  .map(s => (
+                    <option key={s.id} value={s.id}>
+                      {sourceName(s)} · {displayDate(s.acquiredAt)}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          </div>
+        )}
+        {isExploration && (
+          <section className="qutip-source">
+            <h4>{paired ? "仅仿真" : "探索仿真"}</h4>
+            {paired && (
+              <>
+                <p>完成实测对照需要</p>
+                <ul>
+                  {(
+                    method?.requiredData ?? [
+                      "匹配当前有序比特对与实验的原始采集",
+                      "已执行控制计划与扫描轴",
+                      "独立联合读出标定",
+                    ]
+                  ).map(item => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <div className="science-form">
+              <label className="science-field">
+                <span>芯片版本</span>
+                <select
+                  value={chip}
+                  disabled={busy}
+                  onChange={e => {
+                    setChip(e.target.value);
+                    setQubits([]);
+                    edit();
+                  }}
+                >
+                  <option value="">模型示例 · 未关联芯片</option>
+                  {chips.map(item => (
+                    <option key={item.id} value={item.id}>
+                      {item.choiceLabel}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {Array.from({ length: targetCount }, (_, index) => {
+                const label = paired ? (index === 0 ? "控制比特" : "目标比特") : "比特";
+                const onChange = (id: string) => {
+                  setQubits(current =>
+                    Array.from({ length: targetCount }, (_, i) => (i === index ? id : (current[i] ?? ""))),
+                  );
+                  edit();
+                };
+                return (
+                  <label key={index} className="science-field">
+                    <span>{label}</span>
+                    {chip ? (
+                      <select
+                        aria-label={label}
+                        value={qubits[index] ?? ""}
+                        disabled={busy}
+                        required
+                        onChange={e => onChange(e.target.value)}
+                      >
+                        <option value="">选择比特</option>
+                        {availableResources.map(q => (
+                          <option key={q.id} value={q.id}>
+                            {q.label || q.id}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        aria-label={label}
+                        value={qubits[index] ?? ""}
+                        disabled={busy}
+                        required
+                        onChange={e => onChange(e.target.value)}
+                      />
+                    )}
+                  </label>
+                );
+              })}
+            </div>
+            <details>
+              <summary>探索扫描坐标</summary>
+              <div className="science-form">
+                {method?.axes.map((axis, index) => (
+                  <label key={axis.name} className="science-field">
+                    <span>
+                      {axis.label ?? axisNames[axis.name] ?? axis.name} ({axis.unit})
+                    </span>
+                    <input
+                      value={axisDraft[index] ?? axis.values.join(", ")}
+                      disabled={busy}
+                      onChange={e => {
+                        const v = e.target.value;
+                        setAxisDraft(previous => {
+                          const copy = previous.slice();
+                          copy[index] = v;
+                          return copy;
+                        });
+                        edit();
+                      }}
+                    />
+                    <small>用逗号分隔递增的采样坐标</small>
+                  </label>
+                ))}
+              </div>
+            </details>
+          </section>
+        )}
+        {!isExploration && (
           <label className="science-field">
-            <span>验证记录</span>
+            <span>独立读出标定</span>
             <select
-              aria-label="验证记录"
-              value={target}
-              disabled={busy}
-              onChange={e => {
-                setTarget(e.target.value);
-                setReadout("");
+              value={readout}
+              disabled={!second?.readoutCalibrationContext || busy}
+              onChange={event => {
+                setReadout(event.target.value);
                 edit();
               }}
-              required
             >
-              <option value="">选择复测</option>
-              {sources
-                .filter(s => s.stage === "verify")
-                .map(s => (
-                  <option key={s.id} value={s.id}>
-                    {sourceName(s)} · {displayDate(s.acquiredAt)}
-                  </option>
-                ))}
-            </select>
-          </label>
-        </div>
-        <label className="science-field">
-          <span>独立读出标定</span>
-          <select
-            value={readout}
-            disabled={!second?.readoutCalibrationContext || busy}
-            onChange={event => {
-              setReadout(event.target.value);
-              edit();
-            }}
-          >
-            <option value="">
-              {second?.readoutCalibrationContext ? "未选择 · 按周期对照" : "来源缺少独立标定所需的读出配置"}
-            </option>
-            {calibrationCandidates.map(r => (
-              <option key={r.id} value={r.id}>
-                {r.result?.fileName ?? r.label ?? r.id}
+              <option value="">
+                {second?.readoutCalibrationContext ? "未选择 · 按周期对照" : "来源缺少独立标定所需的读出配置"}
               </option>
-            ))}
-          </select>
-        </label>
+              {calibrationCandidates.map(r => (
+                <option key={r.id} value={r.id}>
+                  {r.result?.fileName ?? r.label ?? r.id}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <div className="qutip-grid">
           {first && <SourceCard source={first} />} {second && <SourceCard source={second} />}
         </div>
@@ -753,8 +1127,8 @@ export default function QutipComparison({
           <div className="science-form">
             <label className="science-field">
               <span>模型能级</span>
-              <select value={fields.levels} disabled={busy} onChange={e => field("levels", e.target.value)}>
-                <option>2</option>
+              <select value={fields.levels} disabled={busy || paired} onChange={e => field("levels", e.target.value)}>
+                {!paired && <option>2</option>}
                 <option>3</option>
               </select>
             </label>
@@ -766,7 +1140,7 @@ export default function QutipComparison({
                   step="any"
                   min={-5e8}
                   max={-1e8}
-                  required
+                  required={!paired}
                   value={fields.anharmonicityHz ?? ""}
                   disabled={busy}
                   onChange={e => field("anharmonicityHz", e.target.value)}
@@ -791,6 +1165,26 @@ export default function QutipComparison({
                 />
               </label>
             ))}
+            {Object.keys(method?.modelDefaults ?? {})
+              .filter(key => key in modelFields)
+              .map(key => {
+                const [label, min, max] = modelFields[key];
+                return (
+                  <label className="science-field" key={key}>
+                    <span>{label}</span>
+                    <input
+                      type="number"
+                      step="any"
+                      min={min}
+                      max={max}
+                      value={fields[key] ?? ""}
+                      disabled={busy}
+                      placeholder={finite(method?.modelDefaults[key]) ? String(method?.modelDefaults[key]) : "模型默认"}
+                      onChange={e => field(key, e.currentTarget.value)}
+                    />
+                  </label>
+                );
+              })}
             <label className="science-field">
               <span>随机种子</span>
               <input
@@ -807,11 +1201,7 @@ export default function QutipComparison({
           </div>
         </details>
         <div className="science-actions">
-          <button
-            className="science-primary"
-            type="submit"
-            disabled={!version || !calibration || !target || busy || active(job)}
-          >
+          <button className="science-primary" type="submit" disabled={inactive}>
             运行仿真
           </button>
           {changed && <span>输入已更新 · 待运行</span>}
@@ -824,7 +1214,7 @@ export default function QutipComparison({
           {jobId && !jobs.some(j => j.id === jobId) && <option value={jobId}>{jobId}</option>}
           {jobs.map(j => (
             <option key={j.id} value={j.id}>
-              {displayDate(j.createdAt)} · {j.targetSource?.orderedQubits.join(" → ")} ·{" "}
+              {displayDate(j.createdAt)} · {(j.orderedQubits ?? j.targetSource?.orderedQubits)?.join(" → ")} ·{" "}
               {statuses[j.status] ?? j.status}
             </option>
           ))}
@@ -861,7 +1251,22 @@ export default function QutipComparison({
               {job.error}
             </p>
           )}
-          {job.completed > 0 && (
+          {job.mode === "simulation" && (
+            <>
+              <h4>{job.orderedQubits?.length === 2 ? "仅仿真" : "探索仿真"}</h4>
+              {!!job.missingData?.length && (
+                <ul aria-label="完成实测对照缺少的数据">
+                  {job.missingData.map(item => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+          {job.completed > 0 && (job.mode === "simulation" || job.plan?.axes.length === 2) && (
+            <ExplorationView key={job.id} job={job} Plot={Plot} />
+          )}
+          {job.completed > 0 && job.mode !== "simulation" && job.plan?.axes.length !== 2 && (
             <ComparisonView
               key={job.id}
               job={job}

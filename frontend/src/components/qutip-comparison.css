@@ -94,12 +94,32 @@
 .qutip-exports {
   margin-top: 14px;
 }
-.qutip-heatmap { margin: 8px 0; min-width: 0; }
-.qutip-heatmap svg { width: 100%; display: block; }
-.qutip-heatmap svg text { fill: currentColor; font-size: 11px; }
-.qutip-heatmap svg rect { cursor: pointer; }
-.qutip-color-scale { display:flex; align-items:center; justify-content:center; gap:8px; }
-.qutip-color-scale i { width: min(130px,35%); height: 8px; border-radius: 3px; }
+.qutip-heatmap {
+  margin: 8px 0;
+  min-width: 0;
+}
+.qutip-heatmap svg {
+  width: 100%;
+  display: block;
+}
+.qutip-heatmap svg text {
+  fill: currentColor;
+  font-size: 11px;
+}
+.qutip-heatmap svg rect {
+  cursor: pointer;
+}
+.qutip-color-scale {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.qutip-color-scale i {
+  width: min(130px, 35%);
+  height: 8px;
+  border-radius: 3px;
+}
 @media (max-width: 800px) {
   .qutip-grid {
     grid-template-columns: minmax(0, 1fr);

@@ -15,6 +15,10 @@ export function workspaceRoute(hash: string): WorkspaceRoute {
   const attemptId = params.get("attempt");
   const stage = params.get("stage");
   const operationId = params.get("operation");
+  const qutip = params.get("engine") === "qutip";
+  if (qutip && ((stage !== "measure" && stage !== "verify") || operationId !== attemptId + "/" + stage || params.has("panel"))) {
+    return { view };
+  }
   return workflowId && nodeId && attemptId
     ? {
         view,
@@ -23,7 +27,7 @@ export function workspaceRoute(hash: string): WorkspaceRoute {
           nodeId,
           attemptId,
           ...(params.get("panel") === "signals" ? { panel: "signals" as const } : {}),
-          ...(params.get("engine") === "qutip" && (stage === "measure" || stage === "verify") && operationId
+          ...(qutip && (stage === "measure" || stage === "verify") && operationId
             ? { engine: "qutip" as const, stage, operationId }
             : {}),
         },
