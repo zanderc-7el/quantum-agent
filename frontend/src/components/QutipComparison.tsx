@@ -4,7 +4,7 @@ import { type ResultComparisonSource } from "../lib/resultComparisonSource";
 import { operationId, type WorkspaceGateway, type Configuration } from "../lib/workspaceGateway";
 import { type ScienceRecord } from "../lib/scienceGateway";
 import { publishedVersions, type PublishedConfiguration } from "../lib/workflowCreationBinding";
-import QutipGrid, { observableLabels, type GridPoint } from "./QutipGrid";
+import QutipGrid, { observableLabels, observableUnit, type GridPoint } from "./QutipGrid";
 import "./qutip-comparison.css";
 
 export const JOB_QUERY = "qutipJob";
@@ -404,7 +404,7 @@ function ComparisonView({
   const residualMetric = answer?.metrics.comparableCount;
   const field = answer?.predictionQuantity ?? "p1";
   const modelQuantity = observableLabels[field] ?? field;
-  const modelUnit = field === "responseMagnitude" ? "归一化" : field.endsWith("Rad") ? "rad" : "概率";
+  const modelUnit = observableUnit(field);
   const quantity =
     answer?.quantity === "iq_projection" ? "I/Q 投影" : answer?.quantity?.startsWith("iq_") ? "I" : answer?.quantity;
   return (
@@ -557,7 +557,17 @@ function ComparisonView({
   );
 }
 
-function ExplorationView({ job, Plot }: { job: Job; Plot: Plot }) {
+function ExplorationView({
+  job,
+  Plot,
+  onMask,
+  busy,
+}: {
+  job: Job;
+  Plot: Plot;
+  onMask: (coordinate: number[], reason: string | null) => void;
+  busy: boolean;
+}) {
   const axes = (job.plan?.axes ?? job.targetSource?.axes ?? []).map(axis => ({
     ...axis,
     label: axis.label ?? axisNames[axis.name],
@@ -578,14 +588,14 @@ function ExplorationView({ job, Plot }: { job: Job; Plot: Plot }) {
   const points = rows.filter((row): row is Point => !Array.isArray(row.coordinate));
   const observables = Array.from(new Set(points.flatMap(p => Object.keys(p.observables ?? {}))));
   const single = (name: string, read: (point: Point) => number | null | undefined): PlotSeries => ({
-    name,
+    name: observableLabels[name] ?? name,
     x: points.map(p => p.coordinate),
     y: points.map(p => read(p) ?? null),
     xUnit: axis.unit,
-    yUnit: /[a-z]Hz$/.test(name) ? "Hz" : "模型值",
+    yUnit: observableUnit(name),
   });
   const series = observables.length
-    ? observables.map(name => single(observableLabels[name] ?? name, p => p.observables?.[name]))
+    ? observables.map(name => single(name, p => p.observables?.[name]))
     : [single("预测 P₁", p => p.population)];
   return (
     <section className="qutip-result">
@@ -604,7 +614,14 @@ function ExplorationView({ job, Plot }: { job: Job; Plot: Plot }) {
         </dl>
       )}
       {axes.length === 2 && grid.length > 0 ? (
-        <QutipGrid axes={axes} rows={grid} Plot={Plot} unit={job.comparison?.unit} />
+        <QutipGrid
+          axes={axes}
+          rows={grid}
+          Plot={Plot}
+          unit={job.comparison?.unit}
+          onMask={job.comparison && job.mode !== "simulation" ? onMask : undefined}
+          busy={busy}
+        />
       ) : (
         series.length > 0 && points.length > 0 && <Plot series={series} label="QuTiP 模型预测" />
       )}
@@ -994,7 +1011,7 @@ export default function QutipComparison({
         {isExploration && (
           <section className="qutip-source">
             <h4>{paired ? "仅仿真" : "探索仿真"}</h4>
-            {paired && (
+            {paired && !job?.missingData?.length && (
               <>
                 <p>完成实测对照需要</p>
                 <ul>
@@ -1264,7 +1281,13 @@ export default function QutipComparison({
             </>
           )}
           {job.completed > 0 && (job.mode === "simulation" || job.plan?.axes.length === 2) && (
-            <ExplorationView key={job.id} job={job} Plot={Plot} />
+            <ExplorationView
+              key={job.id}
+              job={job}
+              Plot={Plot}
+              busy={busy}
+              onMask={(coordinate, reason) => void action("mask", { coordinate, reason })}
+            />
           )}
           {job.completed > 0 && job.mode !== "simulation" && job.plan?.axes.length !== 2 && (
             <ComparisonView

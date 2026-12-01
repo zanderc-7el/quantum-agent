@@ -9,6 +9,8 @@ export interface GridPoint {
   measured?: number | null;
   predicted?: number | null;
   residual?: number | null;
+  exclusionReason?: string | null;
+  captures?: { capture?: number; archiveRow?: number; counts?: number[] }[];
 }
 
 export const observableLabels: Record<string, string> = {
@@ -31,6 +33,13 @@ export const observableLabels: Record<string, string> = {
   referenceP1: "参考态布居",
 };
 
+export function observableUnit(name: string) {
+  if (name.endsWith("Rad")) return "rad";
+  if (name.endsWith("Hz")) return "Hz";
+  if (name.startsWith("response")) return "归一化";
+  return "概率";
+}
+
 function color(value: number | undefined | null, min: number, max: number, diverging: boolean) {
   if (!finite(value)) return "var(--science-line)";
   const f = Math.max(0, Math.min(1, (value - min) / (max - min || 1)));
@@ -46,22 +55,29 @@ export default function QutipGrid({
   rows,
   Plot,
   unit,
+  onMask,
+  busy = false,
 }: {
   axes: Axis[];
   rows: GridPoint[];
   unit?: string;
+  onMask?: (coordinate: number[], reason: string | null) => void;
+  busy?: boolean;
   Plot: ComponentType<{ series: PlotSeries[]; label: string; cursor?: number; onPoint?: (index: number) => void }>;
 }) {
   const [selected, setSelected] = useState<[number, number]>([0, 0]);
   const [choice, setChoice] = useState("");
+  const [reason, setReason] = useState("");
   const [x, y] = axes;
   const allKeys = Array.from(new Set(rows.flatMap(row => Object.keys(row.observables ?? {}))));
   const selectedKey = choice || allKeys[0];
   const matched = rows.some(row => finite(row.measured) && finite(row.predicted));
+  const units = matched ? (unit ?? "") : observableUnit(selectedKey ?? "population");
   const model = (r: GridPoint | undefined) =>
     matched ? r?.predicted : (r?.observables?.[selectedKey] ?? r?.population);
   const current = new Map(rows.map(row => [row.coordinate.join("|"), row]));
   const at = (ix: number, iy: number) => current.get(`${x.values[ix]}|${y.values[iy]}`);
+  const point = at(selected[0], selected[1]);
   const actual = rows.flatMap(r => [r.measured, model(r)].filter(finite));
   const low = actual.length ? Math.min(...actual) : 0;
   const high = actual.length ? Math.max(...actual) : 1;
@@ -131,7 +147,7 @@ export default function QutipGrid({
           }}
         />
         <span>{format(max)}</span>
-        {matched && unit && <span>{unit}</span>}
+        <span>{units}</span>
       </div>
     </figure>
   );
@@ -186,10 +202,61 @@ export default function QutipGrid({
         cursor={selected[0]}
         onPoint={ix => setSelected([ix, selected[1]])}
         series={[
-          sliceSeries("QuTiP 预测", unit ?? "", model),
-          ...(matched ? [sliceSeries("实测", unit ?? "", r => r?.measured)] : []),
+          sliceSeries("QuTiP 预测", units, model),
+          ...(matched ? [sliceSeries("实测", units, r => r?.measured)] : []),
         ]}
       />
+      {rows.some(row => finite(row.residual)) && (
+        <Plot
+          label="当前切片残差"
+          cursor={selected[0]}
+          onPoint={ix => setSelected([ix, selected[1]])}
+          series={[sliceSeries("实测 − 预测", units, r => r?.residual)]}
+        />
+      )}
+      {onMask && point && (
+        <section className="qutip-point">
+          <h4>
+            当前坐标 {format(point.coordinate[0])} {x.unit} · {format(point.coordinate[1])} {y.unit}
+          </h4>
+          {point.captures?.length ? (
+            <ul>
+              {point.captures.map((c, i) => (
+                <li key={i}>
+                  capture {c.capture ?? i}
+                  {c.archiveRow != null && ` · 归档行 ${c.archiveRow}`}
+                  {c.counts?.length && ` · 联合计数 ${c.counts.join(" / ")}`}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>暂无采集分组。</p>
+          )}
+          {point.exclusionReason ? (
+            <div className="science-actions">
+              <span>已排除 · {point.exclusionReason}</span>
+              <button disabled={busy} onClick={() => onMask(point.coordinate, null)}>
+                恢复此点
+              </button>
+            </div>
+          ) : (
+            <div className="science-actions">
+              <label>
+                排除原因 <input value={reason} onChange={e => setReason(e.target.value)} maxLength={250} />
+              </label>
+              <button
+                disabled={busy || !reason.trim()}
+                onClick={() => {
+                  onMask(point.coordinate, reason.trim());
+                  setReason("");
+                }}
+              >
+                排除此点
+              </button>
+            </div>
+          )}
+        </section>
+      )}
     </section>
   );
 }
