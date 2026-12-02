@@ -31,6 +31,7 @@ interface Option {
 }
 interface Props {
   methods: Option[];
+  archivedExperiments: Set<string>;
   catalog?: PublicationCatalog;
   publication?: { paper: Paper; curve?: Curve };
   nativeMethod: string;
@@ -44,6 +45,7 @@ interface Props {
 const pageSize = 80;
 export default function ComparisonDatasetPicker({
   methods,
+  archivedExperiments,
   catalog,
   publication,
   nativeMethod,
@@ -100,11 +102,14 @@ export default function ComparisonDatasetPicker({
             onExperiment(key, groups.get(key)?.method);
           }}
         >
-          {Array.from(groups.values()).map(v => (
-            <option key={v.value} value={v.value}>
-              {v.label}
-            </option>
-          ))}
+          {["八号机 · 有实测归档", "其他实验 · 仅仿真或文献参考"].map((label, groupIndex) => {
+            const entries = [...groups].filter(([key]) => archivedExperiments.has(key) === (groupIndex === 0));
+            return entries.length > 0 && (
+              <optgroup label={label} key={label}>
+                {entries.map(([key, v]) => <option key={key} value={v.value}>{v.label}</option>)}
+              </optgroup>
+            );
+          })}
         </select>
       </label>
       <label className="science-field">

@@ -26,13 +26,14 @@ async function main() {
     const card = page.locator(".qutip-comparison");
     await card.getByLabel("QuTiP 实验").selectOption("sq_rabi_amplitude");
     await card.getByLabel("数据集", { exact: true }).selectOption("setup");
-    await card.getByRole("button", { name: "运行仿真", exact: true }).waitFor();
+    await card.getByRole("button", { name: "模拟", exact: true }).waitFor();
     await card.getByLabel("校准记录").selectOption("q11-rabi-amplitude-measure");
     await card.getByLabel("验证记录").selectOption("q11-rabi-amplitude-verify");
     for (const expected of [/0\.02–0\.98 a\.u\. · 41 点/, /330\.5 ns × 5/, /2 个 capture × 8 块 × 2000 shots/]) {
       assert.match(await card.locator(".qutip-source").first().innerText(), expected);
     }
-    await card.getByRole("button", { name: "运行仿真", exact: true }).click();
+    assert.equal(await card.locator(".qutip-native-process[data-run-id]").count(), 0);
+    await card.getByRole("button", { name: "模拟", exact: true }).click();
     await card.getByRole("status").filter({ hasText: "已完成 · 41 / 41 点" }).waitFor({ timeout: 35000 });
     assert.match(await card.innerText(), /缺少与复测读出设置/);
     assert.match(await card.innerText(), /周期残差/);
@@ -47,7 +48,7 @@ async function main() {
     await card.getByLabel("排除原因").fill("验收测试临时排除");
     await card.getByRole("button", {name:"排除此点",exact:true}).click();
     await card.getByRole("button", {name:"恢复此点",exact:true}).click();
-    const reportUrl = page.url();
+    const reportUrl = new URL(await card.getByRole("link", { name: "打开本次报告" }).getAttribute("href"), page.url()).href;
     assert.match(reportUrl,/\?qutipJob=qt-/);
     for (const [kind, label] of [["html","导出 HTML 报告"],["csv","导出 CSV"],["json","导出 JSON"]]) {
       const [download] = await Promise.all([
@@ -66,7 +67,8 @@ async function main() {
     assert.notEqual(exported.calibrationSource.operationId,exported.targetSource.operationId);
     assert.match(fs.readFileSync(path.join(output,"q11-report.html"),"utf8"),/QuTiP/);
     assert.equal(fs.readFileSync(path.join(output,"q11-report.csv"),"utf8").trim().split(/\r?\n/).length,42);
-    await page.reload();
+    assert.ok(!new URL(page.url()).searchParams.has("qutipJob"));
+    await page.goto(reportUrl);
     await card.getByRole("status").filter({ hasText:"已完成 · 41 / 41 点" }).waitFor();
     assert.equal(new URL(page.url()).searchParams.get("qutipJob"),exported.id);
     assert.deepEqual(errors,[]);

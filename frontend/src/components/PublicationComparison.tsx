@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { WorkspaceGateway } from "../lib/workspaceGateway";
 import PublicationChart, { numeric, supportsOverlay, type OverlayTrace, type PublishedTrace } from "./PublicationChart";
 import PublicationGrid from "./PublicationGrid";
+import PublicationCalculation from "./PublicationCalculation";
 
 export const PUBLICATIONS_QUERY = "qutipPublications";
 const endpoint = "/science/qutip/publications";
@@ -63,9 +64,32 @@ export interface PublicationCatalog {
   sources: Paper[];
   counts: { sources: number; curves: number; points: number; numericSources: number };
 }
-interface Detail extends Curve, PublishedTrace {
+export interface PublicationDetail extends Curve, PublishedTrace {
   localModelIssue?: string;
+  calculation?: {
+    available: boolean;
+    reason?: string;
+    exampleId?: string;
+    device?: {
+      label?: string;
+      note?: string;
+      scope?: "same_method" | "reference_only" | "archive_missing";
+      procedureId?: string | null;
+      sources?: { id: string; stage: string; procedureId: string }[];
+    };
+  };
+  calculationSummary?: {
+    evolution?: {
+      x: number[];
+      xLabel: string;
+      xUnit: string;
+      series: { label: string; y: number[] }[];
+      fullPointCount: number;
+      sampled: boolean;
+    };
+  };
 }
+type Detail = PublicationDetail;
 const nameOf = (p: Paper) => (Array.isArray(p.authors) ? p.authors.join(", ") : p.authors);
 function SourceLink({ href, children }: { href?: string; children: string }) {
   return href && /^https?:\/\//i.test(href) ? (
@@ -123,7 +147,15 @@ function FieldDetails({ curve }: { curve: Detail }) {
     </details>
   );
 }
-function TraceView({ curve, overlays }: { curve: Detail; overlays: OverlayTrace[] }) {
+function TraceView({
+  curve,
+  overlays,
+  process,
+}: {
+  curve: Detail;
+  overlays: OverlayTrace[];
+  process: React.ReactNode;
+}) {
   const c = curve.comparison;
   const holdout = c.role?.filter(r => r === "holdout").length ?? 0;
   const repeat = c.role?.includes("repeat");
@@ -136,7 +168,10 @@ function TraceView({ curve, overlays }: { curve: Detail; overlays: OverlayTrace[
   return (
     <section className="pub-evidence" aria-label="曲线证据">
       <h4>{curve.label}</h4>
-      <PublicationChart trace={curve} overlays={overlays} />
+      <div className="pub-comparison-body">
+        <PublicationChart trace={curve} overlays={overlays} />
+        {process}
+      </div>
       <dl className="pub-metrics">
         <div>
           <dt>实测样点</dt>
@@ -169,16 +204,18 @@ function TraceView({ curve, overlays }: { curve: Detail; overlays: OverlayTrace[
       </dl>
       {curve.description && <p>{curve.description}</p>}
       {curve.error_definition && <p>误差棒 · {curve.error_definition}</p>}
-      <section className="pub-method">
-        <h5>{c.available ? (holdout ? "留出点验证" : repeat ? "跨次采集预测" : "模型对照") : "仅实测"}</h5>
-        {c.calibration_curve_id && (
-          <a href={`?qutipPublications=${encodeURIComponent(c.calibration_curve_id)}#science`}>查看校准采集</a>
-        )}
-        {c.model && <p>{c.model}</p>}
-        {c.method && <p>{c.method}</p>}
-        {c.reason && <p>{c.reason}</p>}
-        {curve.localModelIssue && <p>{curve.localModelIssue}</p>}
-      </section>
+      {c.available && (
+        <section className="pub-method">
+          <h5>{c.available ? (holdout ? "留出点验证" : repeat ? "跨次采集预测" : "模型对照") : "仅实测"}</h5>
+          {c.calibration_curve_id && (
+            <a href={`?qutipPublications=${encodeURIComponent(c.calibration_curve_id)}#science`}>查看校准采集</a>
+          )}
+          {c.model && <p>{c.model}</p>}
+          {c.method && <p>{c.method}</p>}
+          {c.reason && <p>{c.reason}</p>}
+          {curve.localModelIssue && <p>{curve.localModelIssue}</p>}
+        </section>
+      )}
       <FieldDetails curve={curve} />
     </section>
   );
@@ -189,9 +226,24 @@ interface ComparisonProps {
   paper: Paper;
   curve?: Curve;
   onSelect: (id: string) => void;
+  nativeSimulation?: NativeSimulation;
+}
+export interface NativeSimulation {
+  procedureId: string;
+  target: string;
+  run: () => void;
+  busy: boolean;
+  error: string;
 }
 
-export default function PublicationComparison({ gateway, catalog, paper, curve, onSelect }: ComparisonProps) {
+export default function PublicationComparison({
+  gateway,
+  catalog,
+  paper,
+  curve,
+  onSelect,
+  nativeSimulation,
+}: ComparisonProps) {
   const [detail, setDetail] = useState<Detail>();
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -224,7 +276,15 @@ export default function PublicationComparison({ gateway, catalog, paper, curve, 
         </p>
       )}
       {selected && (
-        <MeasuredComparison key={selected.id} gateway={gateway} catalog={catalog} paper={paper} curve={selected} />
+        <MeasuredComparison
+          key={selected.id}
+          gateway={gateway}
+          catalog={catalog}
+          paper={paper}
+          curve={selected}
+          onSelect={onSelect}
+          nativeSimulation={nativeSimulation}
+        />
       )}
       {!curve && <p>此来源暂无可绘制的实测曲线。</p>}
       <PublicationGrid gateway={gateway} gridId={selected?.grid_id} curveId={id} onSelect={onSelect} />
@@ -251,7 +311,19 @@ function MeasuredComparison({
   catalog,
   paper,
   curve,
-}: Omit<ComparisonProps, "onSelect" | "curve"> & { curve: Detail }) {
+  onSelect,
+  nativeSimulation,
+}: Omit<ComparisonProps, "curve"> & { curve: Detail }) {
+  const [computed, setComputed] = useState<Detail>();
+  // Only a receipt for an explicit simulation in this view can supply model data.
+  const measurements = useMemo<Detail>(
+    () => ({
+      ...curve,
+      comparison: { available: false, simulation: [], residual: [], role: [] },
+      authorComparison: undefined,
+    }),
+    [curve],
+  );
   const [archives, setArchives] = useState<Curve[]>([]);
   const [archiveError, setArchiveError] = useState("");
   const [archiveAttempt, setArchiveAttempt] = useState(0);
@@ -368,7 +440,20 @@ function MeasuredComparison({
         </p>
       )}
       {overlayId && !error && overlay?.id !== overlayId && <p role="status">正在载入叠加曲线…</p>}
-      <TraceView curve={curve} overlays={overlay && overlay.id === overlayId ? [overlay] : []} />
+      <TraceView
+        curve={computed ?? measurements}
+        overlays={overlay && overlay.id === overlayId ? [overlay] : []}
+        process={
+          <PublicationCalculation
+            curve={curve}
+            catalog={catalog}
+            gateway={gateway}
+            onResult={setComputed}
+            onSelect={onSelect}
+            nativeSimulation={nativeSimulation}
+          />
+        }
+      />
     </>
   );
 }

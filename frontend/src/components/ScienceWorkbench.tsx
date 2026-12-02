@@ -575,7 +575,8 @@ function PanelError({ value }: { value: string }) {
 
 export default function ScienceWorkbench(props: ScienceWorkbenchProps) {
   // A pinned paper is independent of the asynchronously selected local workflow.
-  const publication = new URLSearchParams(globalThis.location?.search).has(PUBLICATIONS_QUERY);
+  const comparisonQuery = new URLSearchParams(globalThis.location?.search);
+  const publication = comparisonQuery.has(PUBLICATIONS_QUERY) || comparisonQuery.has(JOB_QUERY) || comparisonQuery.get("qutipSetup") === "1";
   const workflowKey = useRef(props.workflow?.id ?? "workspace");
   const lastWorkflow = useRef(props.workflow?.id);
   if (props.workflow?.id !== lastWorkflow.current) {
@@ -598,7 +599,8 @@ export default function ScienceWorkbench(props: ScienceWorkbenchProps) {
 }
 function ScienceWorkspace(props: ScienceWorkbenchProps) {
   const reportId = useRef(new URLSearchParams(globalThis.location?.search).get(JOB_QUERY) ?? "").current;
-  const publicationLink = useRef(new URLSearchParams(globalThis.location?.search).has(PUBLICATIONS_QUERY)).current;
+  const initialQuery = useRef(new URLSearchParams(globalThis.location?.search)).current;
+  const publicationLink = initialQuery.has(PUBLICATIONS_QUERY) || initialQuery.get("qutipSetup") === "1";
   const routedToQutip = props.comparisonSource?.engine === "qutip";
   const linkedArchive = !!props.comparisonSource && !props.comparisonSource.panel && !routedToQutip;
   const [tab, setTab] = useState<string>(

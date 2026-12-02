@@ -69,6 +69,22 @@
   background: var(--science-field);
   border-inline-start: 3px solid #c58d43;
 }
+.qutip-native-process { margin: 14px 0; }
+.qutip-native-process h4 { margin: 0 0 8px; }
+.qutip-native-process ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qutip-native-process li {
+  border-inline-start: 2px solid var(--science-line);
+  padding-inline-start: 10px;
+}
+.qutip-native-process small { margin-inline-start: 7px; color: var(--science-muted); }
+.qutip-native-process p { margin: 4px 0; font-size: .9em; overflow-wrap: anywhere; }
 .qutip-metrics {
   font-variant-numeric: tabular-nums;
 }

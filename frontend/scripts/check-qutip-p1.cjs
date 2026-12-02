@@ -26,10 +26,10 @@ async function main() {
     await page.getByRole("button", { name: "仿真实测对照", exact: true }).click();
     const card = page.locator(".qutip-comparison");
     const current = card.locator(".qutip-run").getByRole("status");
-    const start = card.getByRole("button", { name: "运行仿真", exact: true });
+    const start = card.getByRole("button", { name: "模拟", exact: true });
     const method = card.getByLabel("QuTiP 实验");
-    const fetchJob = () => {
-      const id = new URL(page.url()).searchParams.get("qutipJob");
+    const fetchJob = async () => {
+      const id = await card.locator(".qutip-native-process").getAttribute("data-run-id");
       return page.request.get(origin+"/api/science/qutip/jobs/"+id).then(response=>response.json());
     };
     const waitDone = async () => {
@@ -83,7 +83,8 @@ async function main() {
         finished.push(report(completed));
       }
     }
-    await page.reload();
+    const reportUrl = new URL(await card.getByRole("link", { name: "打开本次报告" }).getAttribute("href"), page.url()).href;
+    await page.goto(reportUrl);
     await current.filter({hasText:"已完成 · 315 / 315 点"}).waitFor();
     assert.deepEqual(errors,[]);
     assert.deepEqual(blocked,[]);

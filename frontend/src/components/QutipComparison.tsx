@@ -205,6 +205,8 @@ interface Job {
   completed: number;
   total: number;
   createdAt?: string;
+  endedAt?: string;
+  planHash?: string;
   engineVersion?: string;
   calibrationSource?: Source;
   targetSource?: Source;
@@ -233,6 +235,19 @@ const displayDate = (date?: string) =>
 const value = (n: unknown, unit = "") => (finite(n) ? `${format(n)}${unit ? ` ${unit}` : ""}` : "—");
 const sourceName = (s: Source) =>
   `${s.orderedQubits.join(" → ")} · ${methods[s.procedureId] ?? s.procedureId} · ${phaseLabels[s.stage] ?? s.stage}`;
+
+function stationPair(sources: Source[], experiment: string, qubit?: string) {
+  const records = sources.filter(s => experimentKey(s.procedureId) === experiment &&
+    (!qubit || (s.orderedQubits.length === 1 && s.orderedQubits[0] === qubit)));
+  for (const first of records.filter(s => s.stage === "measure")) {
+    const second = records.find(s => s.stage === "verify" && s.procedureId === first.procedureId &&
+      s.orderedQubits.join("|") === first.orderedQubits.join("|") && !!s.attemptId &&
+      s.workflowId === first.workflowId && s.nodeId === first.nodeId && s.attemptId === first.attemptId &&
+      s.chipId === first.chipId && s.chipVersionId === first.chipVersionId && s.operationId !== first.operationId);
+    if (second) return { first, second };
+  }
+}
+
 
 function SourceCard({ source }: { source: Source }) {
   const c = source.controls;
@@ -338,6 +353,58 @@ function metricUnit(key: string, axis: Axis, answer: Comparison) {
   if (key.endsWith("S")) return "s";
   if (/[Pp]eriod|PiAmplitude/.test(key) && key !== "periodComparable") return answer.periodUnit ?? axis.unit;
   return ["meanBias", "rmse", "projectedContrast"].includes(key) ? answer.unit : "";
+}
+
+function NativeCalculationSteps({ job }: { job: Job }) {
+  const plan = job.plan;
+  if (!plan) return null;
+  const axes = plan.axes;
+  const axis = axes[0];
+  const method = job.procedureId ?? plan.procedureId;
+  const simulation = job.mode === "simulation" || (!job.mode && !job.calibrationSource);
+  const model = job.model;
+  const fit = model?.calibrationFit as { period?: number } | null | undefined;
+  const archived = Boolean(job.comparison && job.status === "completed");
+  const score = job.comparison?.metrics;
+  const status = (done: boolean, started: boolean) =>
+    done ? "已完成" : !started ? "待执行" : statuses[job.status] ?? job.status;
+  const engine = `QuTiP ${job.engineVersion ?? ""}`.trim();
+  const solver = method.startsWith("sq_")
+    ? "mesolve 按脉冲与空闲段演化密度矩阵"
+    : method.startsWith("pair_") ? "双比特矩阵指数演化" : "相干稳态的场算符期望值";
+  const parameters = [finite(model?.driveGainHzPerAU) && `驱动增益 ${value(model.driveGainHzPerAU / 1e6, "MHz/a.u.")}`,
+    finite(model?.t1S) && `T₁ ${value(model.t1S * 1e6, "μs")}`,
+    finite(model?.resonanceHz) && `腔频 ${value(model.resonanceHz / 1e9, "GHz")}`,
+    finite(model?.couplingHz) && `交换耦合 ${value(model.couplingHz / 1e6, "MHz")}`].filter(Boolean);
+  return (
+    <section className="qutip-native-process" aria-label="QuTiP 运算过程" data-run-id={job.id}>
+      <h4>QuTiP 运算过程</h4>
+      <ol>
+        <li data-step="plan">
+          <strong>冻结扫描计划</strong><small>{job.planHash || plan.planHash ? "已登记" : "计划已载入"}</small>
+          <p>{[plan.orderedQubits.join(" → "), methods[method] ?? method, `${job.total} 点`].join(" · ")}</p>
+          {axes.map(a => <p key={a.name}>{a.label ?? axisNames[a.name] ?? a.name} {value(a.values[0])}–{value(a.values.at(-1), a.unit)}</p>)}
+        </li>
+        <li data-step="model">
+          <strong>{simulation ? "确定模型参数" : "首测校准模型"}</strong><small>{model ? "已登记" : status(false, job.status !== "queued")}</small>
+          {axis && finite(fit?.period) && <p>首测拟合周期 {value(fit.period, axis.unit)}</p>}
+          {parameters.length > 0 && <p>{parameters.join(" · ")}</p>}
+        </li>
+        <li data-step="predict">
+          <strong>逐点求解</strong><small>{status(Boolean(job.predictionHash), !!model && job.status !== "queued")}</small>
+          <p>{engine} · {solver}</p>
+          <p>{job.completed} / {job.total} 点{job.predictionFrozenAt && ` · 预测已于 ${displayDate(job.predictionFrozenAt)} 冻结`}</p>
+        </li>
+        <li data-step="validate">
+          <strong>{simulation ? "汇总仿真结果" : "独立复测评分"}</strong><small>{status(archived, !!job.predictionHash)}</small>
+          {archived && job.comparison && <p>{simulation ? "仅仿真" : `复测曲线 ${job.comparison.rows.length} 个扫描坐标`}</p>}
+          {score && finite(score.periodBias) && <p>复测周期 − 预测周期 {value(score.periodBias, job.comparison?.periodUnit ?? axis?.unit)}</p>}
+          {score && finite(score.rmse) && <p>RMSE {value(score.rmse, job.comparison?.unit)}</p>}
+          {archived && job.endedAt && <p>{displayDate(job.endedAt)}</p>}
+        </li>
+      </ol>
+    </section>
+  );
 }
 
 function Diagnosis({ items }: { items: Diagnostic[] }) {
@@ -657,7 +724,7 @@ interface QutipProps {
 export default function QutipComparison({ gateway, source, reportId, records, Plot }: QutipProps) {
   const [publications, setPublications] = useState<PublicationCatalog>();
   const [publicationId, setPublicationId] = useState(() =>
-    source || reportId ? "" : new URLSearchParams(globalThis.location?.search).get(PUBLICATIONS_QUERY) || "1",
+    source || reportId ? "" : new URLSearchParams(globalThis.location?.search).get(PUBLICATIONS_QUERY) ?? "",
   );
   const [publicationError, setPublicationError] = useState("");
   const [catalogAttempt, setCatalogAttempt] = useState(0);
@@ -669,6 +736,8 @@ export default function QutipComparison({ gateway, source, reportId, records, Pl
   const [readout, setReadout] = useState("");
   const [catalog, setCatalog] = useState<Method[]>([]);
   const [methodId, setMethod] = useState("sq_rabi_amplitude");
+  const selectedMethod = useRef(methodId);
+  selectedMethod.current = methodId;
   const [chip, setChip] = useState("");
   const [chips, setChips] = useState<PublishedConfiguration[]>([]);
   const [qubits, setQubits] = useState<string[]>([]);
@@ -680,7 +749,7 @@ export default function QutipComparison({ gateway, source, reportId, records, Pl
   const [changed, setChanged] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [fields, setFields] = useState<Record<string, string>>({ levels: "2", seed: "0" });
-  const [pendingId, setPendingId] = useState("");
+  const submission = useRef<{ signature: string; id: string } | undefined>(undefined);
   const pending = useRef(false);
   const restored = useRef("");
   const method = catalog.find(item => item.id === methodId);
@@ -762,6 +831,7 @@ export default function QutipComparison({ gateway, source, reportId, records, Pl
             (!source.stage || s.stage === source.stage),
         );
         const first = linked[0] && linked.length === 1 ? linked[0] : undefined;
+        const defaultPair = stationPair(data.sources, experimentKey(selectedMethod.current), "Q11");
         const related = first
           ? data.sources.filter(
               s =>
@@ -769,8 +839,8 @@ export default function QutipComparison({ gateway, source, reportId, records, Pl
                 s.attemptId === first.attemptId &&
                 s.procedureId === first.procedureId,
             )
-          : data.sources;
-        if (!source || first) {
+          : defaultPair ? [defaultPair.first, defaultPair.second] : [];
+        if ((!source && !reportId) || first) {
           if (first) {
             setMethod(first.procedureId);
             setQubits(first.orderedQubits);
@@ -785,7 +855,7 @@ export default function QutipComparison({ gateway, source, reportId, records, Pl
     return () => {
       live = false;
     };
-  }, [gateway, source, loadAttempt]);
+  }, [gateway, source, reportId, loadAttempt]);
   useEffect(() => {
     let live = true;
     void gateway
@@ -854,7 +924,7 @@ export default function QutipComparison({ gateway, source, reportId, records, Pl
       clearTimeout(timer);
     };
   }, [gateway, jobId, busy, loadAttempt]);
-  const historySelection = (id: string) => {
+  const historySelection = (id: string, explicitReport = true) => {
     restored.current = "";
     setJob(undefined);
     setError("");
@@ -862,14 +932,18 @@ export default function QutipComparison({ gateway, source, reportId, records, Pl
     setJobId(id);
     const url = new URL(location.href);
     url.searchParams.delete(PUBLICATIONS_QUERY);
-    if (id) url.searchParams.set(JOB_QUERY, id);
-    else url.searchParams.delete(JOB_QUERY);
+    if (id && explicitReport) {
+      url.searchParams.set(JOB_QUERY, id);
+      url.searchParams.delete("qutipSetup");
+    } else {
+      url.searchParams.delete(JOB_QUERY);
+      url.searchParams.set("qutipSetup", "1");
+    }
     history.replaceState(null, "", url);
   };
   const edit = () => {
     if (jobId) historySelection("");
     setChanged(true);
-    setPendingId("");
   };
   const field = (name: string, v: string) => {
     setFields(values => ({ ...values, [name]: v }));
@@ -900,32 +974,35 @@ export default function QutipComparison({ gateway, source, reportId, records, Pl
     );
     edit();
   };
-  async function run() {
+  async function run(pair?: ReturnType<typeof stationPair>) {
     if (pending.current) return;
     pending.current = true;
+    if (jobId) historySelection("");
     setBusy(true);
     setError("");
-    const id = pendingId || operationId();
-    setPendingId(id);
     try {
-      const options = Object.fromEntries(
+      const options = pair ? { levels: 2 } : Object.fromEntries(
         Object.entries(fields)
           .filter(([key, v]) => key !== "seed" && v.trim() && (key !== "anharmonicityHz" || fields.levels === "3"))
           .map(([key, v]) => [key, Number(v)]),
       );
       const request =
-        calibration && target
+        pair ? { calibrationId: pair.first.id, targetId: pair.second.id } : calibration && target
           ? { calibrationId: calibration, targetId: target, ...(readout && { readoutCalibrationId: readout }) }
           : { procedureId: methodId, orderedQubits: qubits, axes: chosenAxes, ...(chip && { chipVersionId: chip }) };
-      const created = await gateway.write<Job>(endpoint + "/jobs", {
-        ...request,
-        model: options,
-        seed: Number(fields.seed),
-        operationId: id,
-      });
-      historySelection(created.id);
+      const payload = { ...request, model: options, seed: pair ? 0 : Number(fields.seed) };
+      const signature = JSON.stringify(payload);
+      if (submission.current?.signature !== signature) submission.current = { signature, id: operationId() };
+      const created = await gateway.write<Job>(endpoint + "/jobs", { ...payload, operationId: submission.current.id });
+      if (pair) {
+        setPublicationId("");
+        selectMethod(pair.first.procedureId);
+        setCalibration(pair.first.id);
+        setTarget(pair.second.id);
+      }
+      historySelection(created.id, false);
       setJob(created);
-      setPendingId("");
+      submission.current = undefined;
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -951,11 +1028,16 @@ export default function QutipComparison({ gateway, source, reportId, records, Pl
   const second = job?.mode === "simulation" ? undefined : (job?.targetSource ?? sources.find(s => s.id === target));
   const archived = sources.filter(s => s.procedureId === methodId);
   const experiment = publication ? (publication.curve?.experiment ?? "reference") : experimentKey(methodId);
+  const pairedArchive = publication?.curve && stationPair(sources, experiment, "Q11");
+  const archivedExperiments = useMemo(() => {
+    const experiments = new Set(sources.map(s => experimentKey(s.procedureId)));
+    return new Set([...experiments].filter(key => stationPair(sources, key)));
+  }, [sources]);
   const nativeMethods = useMemo(() => {
-    if (catalog.some(m => m.id === "sq_rabi_amplitude") || !sources.some(s => s.procedureId === "sq_rabi_amplitude")) {
-      return catalog;
-    }
-    return [{ id: "sq_rabi_amplitude", label: methods.sq_rabi_amplitude }, ...catalog];
+    const options = [...catalog];
+    if (!options.some(m => m.id === "sq_rabi_amplitude") && sources.some(s => s.procedureId === "sq_rabi_amplitude"))
+      return [{ id: "sq_rabi_amplitude", label: methods.sq_rabi_amplitude }, ...options];
+    return options;
   }, [catalog, sources]);
   const matchingMethod = nativeMethods.find(m => experimentKey(m.id) === experiment);
   const experimentSources = sources.filter(s => experimentKey(s.procedureId) === experiment);
@@ -1000,6 +1082,7 @@ export default function QutipComparison({ gateway, source, reportId, records, Pl
     setPublicationId(id);
     const url = new URL(location.href);
     url.searchParams.delete(JOB_QUERY);
+    url.searchParams.delete("qutipSetup");
     url.searchParams.set(PUBLICATIONS_QUERY, id);
     history.replaceState(null, "", url);
   };
@@ -1012,7 +1095,8 @@ export default function QutipComparison({ gateway, source, reportId, records, Pl
     const curves = publications?.sources.flatMap(p => p.curves.filter(c => c.experiment === key)) ?? [];
     const preferred =
       curves.find(c => c.hasLocalModel && c.hasAuthorModel) ?? curves.find(c => c.hasLocalModel) ?? curves[0];
-    if (preferred && (publication || !native)) choosePublication(preferred.id);
+    if (native && stationPair(sources, key)) chooseNative(native);
+    else if (preferred && (publication || !native)) choosePublication(preferred.id);
     else if (native) chooseNative(native);
     else if (preferred) choosePublication(preferred.id);
   };
@@ -1051,6 +1135,7 @@ export default function QutipComparison({ gateway, source, reportId, records, Pl
       </header>
       <ComparisonDatasetPicker
         methods={nativeMethods}
+        archivedExperiments={archivedExperiments}
         catalog={publications}
         publication={publication}
         nativeMethod={methodId}
@@ -1078,6 +1163,10 @@ export default function QutipComparison({ gateway, source, reportId, records, Pl
           paper={publication.paper}
           curve={publication.curve}
           onSelect={choosePublication}
+          nativeSimulation={version && pairedArchive ? {
+            procedureId: pairedArchive.first.procedureId, target: "八号机 Q11",
+            run: () => { void run(pairedArchive); }, busy, error,
+          } : undefined}
         />
       </article>
     );
@@ -1105,6 +1194,12 @@ export default function QutipComparison({ gateway, source, reportId, records, Pl
           void run();
         }}
       >
+        <div className="science-actions">
+          <button className="science-primary" type="submit" disabled={inactive}>
+            {busy && !job ? "正在提交…" : job ? "重新模拟" : "模拟"}
+          </button>
+          {changed && <span>输入已更新 · 待模拟</span>}
+        </div>
         {archived.length > 0 && (
           <div className="science-form">
             <label className="science-field">
@@ -1363,12 +1458,6 @@ export default function QutipComparison({ gateway, source, reportId, records, Pl
             </label>
           </div>
         </details>
-        <div className="science-actions">
-          <button className="science-primary" type="submit" disabled={inactive}>
-            运行仿真
-          </button>
-          {changed && <span>输入已更新 · 待运行</span>}
-        </div>
       </form>
       <label className="science-field qutip-history">
         <span>仿真历史</span>
@@ -1398,6 +1487,7 @@ export default function QutipComparison({ gateway, source, reportId, records, Pl
                 job.completed < job.total &&
                 ` · 覆盖 ${Math.round((100 * job.completed) / job.total)}%`}
             </span>
+            <a href={`?qutipJob=${encodeURIComponent(job.id)}#science`}>打开本次报告</a>
             {active(job) && (
               <button type="button" onClick={() => void action("cancel")} disabled={busy}>
                 取消仿真
@@ -1414,6 +1504,7 @@ export default function QutipComparison({ gateway, source, reportId, records, Pl
               {job.error}
             </p>
           )}
+          <NativeCalculationSteps job={job} />
           {job.mode === "simulation" && (
             <>
               <h4>{job.orderedQubits?.length === 2 ? "仅仿真" : "探索仿真"}</h4>

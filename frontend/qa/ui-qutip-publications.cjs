@@ -19,8 +19,9 @@ async function main() {
     page.on("pageerror", e => errors.push(e.message));
     await page.route("**/api/**", route => {
       if (route.request().method() === "GET") return route.continue();
-      writes.push(route.request().url());
-      return route.abort();
+      const path = new URL(route.request().url()).pathname;
+      writes.push(path);
+      return /\/publications\/curves\/[\w.-]+\/calculations$/.test(path) ? route.continue() : route.abort();
     });
     const api = async path => {
       const r = await page.request.get(origin + "/api/science/qutip" + path);
@@ -47,8 +48,18 @@ async function main() {
     };
     const primary = "arnold-converted-ramsey-mean",
       extra = "arnold-mw-ramsey-mean";
+    const simulate = async id => {
+      assert.equal(await svg.locator('[data-series="qutip"],[data-series="author"],[data-series="response"]').count(), 0);
+      const panel = page.getByRole("region", { name: "QuTiP 运算过程" });
+      await panel.getByRole("button", { name: "模拟", exact: true }).click();
+      await page.locator('.publication-calculation[data-run-status="completed"]').waitFor();
+      const run = await api("/publications/calculations/" + await panel.getAttribute("data-run-id"));
+      assert.equal(run.curveId, id);
+      return run.result;
+    };
     await gotoCurve(primary);
     await noOldModes();
+    await page.getByRole("button", { name: "用八号机 Q11 模拟", exact: true }).waitFor();
     assert.ok(await dataset.isVisible());
     assert.ok(await page.getByLabel("QuTiP 实验", { exact: true }).isVisible());
     assert.equal(await svg.count(), 1);
@@ -57,6 +68,8 @@ async function main() {
       await layer.waitFor();
       return layer;
     }
+    assert.deepEqual(writes, []);
+    const raw = await simulate(primary);
     for (const id of ["measured", "qutip", "author"])
       assert.ok((await (await layer(id)).locator("path").first().getAttribute("d")).length > 30);
     assert.equal(
@@ -73,7 +86,6 @@ async function main() {
     const readings = await probe.innerText();
     for (const expected of ["本地 QuTiP", "作者模型", "实测 − 本地 QuTiP", "实测 − 作者模型"])
       assert.ok(readings.includes(expected), expected);
-    const raw = await api("/publications/curves/" + primary);
     assert.ok(raw.comparison.engine === "QuTiP" && raw.authorComparison.engine === "author");
     const format = n =>
       n === 0
@@ -94,14 +106,17 @@ async function main() {
     await experiment.selectOption({ label: "T₁" });
     await dataset.selectOption("source-arnold-optical-readout");
     await curveSelect.selectOption("arnold-optical-t1-mean");
+    await simulate("arnold-optical-t1-mean");
     await layer("qutip");
     await layer("author");
     assert.equal(new URL(page.url()).searchParams.get("qutipPublications"), "arnold-optical-t1-mean");
     await gotoCurve("guo26-minus-state-short-gg");
-    await layer("author");
+    await layer("measured");
+    assert.equal(await svg.locator("[data-series=author]").count(), 0);
     assert.equal(await svg.locator("[data-series=qutip]").count(), 0);
     await gotoCurve("xiong-rb-241023083034-0");
-    await layer("response");
+    await layer("measured");
+    assert.equal(await svg.locator("[data-series=response]").count(), 0);
     assert.equal(await svg.locator("[data-series=qutip]").count(), 0);
     await gotoCurve("guo26-pop-mid-0");
     assert.equal(await chart.getByRole("button", { name: "残差", exact: true }).count(), 0);
@@ -156,7 +171,7 @@ async function main() {
       await noOldModes();
     }
     assert.deepEqual(errors, []);
-    assert.deepEqual(writes, []);
+    assert.deepEqual(writes, [primary, "arnold-optical-t1-mean"].map(id => "/api/science/qutip/publications/curves/" + id + "/calculations"));
     const evidence = {
       origin,
       counts: catalog.counts,
@@ -168,8 +183,7 @@ async function main() {
       authorScored: raw.authorComparison.metrics.count,
       sharedSvg: true,
       dualResiduals: true,
-      authorOnly: true,
-      rb: true,
+      referenceCurvesOpenAsMeasurements: true,
       histogram: true,
       gridPoints: 2900,
       pagedDeepLink: last.id,
