@@ -70,6 +70,7 @@ class Server(ThreadingHTTPServer):
         self.science_service = None
         self.science_lock = threading.Lock()
         self.qutip_jobs = None
+        self.publication_runs = None
         self.qutip_lock = threading.Lock()
         self.native_preview_service = None
         self.native_preview_lock = threading.Lock()
@@ -106,6 +107,13 @@ class Handler(BaseHTTPRequestHandler):
                 self.server.qutip_jobs = QutipJobs(self.controller.root,
                     readout_loader=lambda record_id: self._science().get('/records/' + record_id, {}))
             return self.server.qutip_jobs
+
+    def _publication_runs(self):
+        with self.server.qutip_lock:
+            if self.server.publication_runs is None:
+                from .qutip_publication_runs import PublicationRuns
+                self.server.publication_runs = PublicationRuns(self.controller.root)
+            return self.server.publication_runs
 
     def _native_preview(self):
         with self.server.native_preview_lock:
@@ -255,10 +263,16 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/science/qutip/publications':
                 from .qutip_publications import catalog
                 return self._send(catalog(self.controller.root))
+            latest = re.fullmatch(r'/api/science/qutip/publications/curves/([A-Za-z0-9_.-]+)/calculations/latest', path)
+            if latest:
+                return self._send({'run': self._publication_runs().latest(latest[1])})
+            calculation = re.fullmatch(r'/api/science/qutip/publications/calculations/(qpr-[0-9a-f]{32})', path)
+            if calculation:
+                return self._send(self._publication_runs().get(calculation[1]))
             publication = re.fullmatch(r'/api/science/qutip/publications/curves/([A-Za-z0-9_.-]+)', path)
             if publication:
-                from .qutip_publications import detail
-                return self._send(detail(self.controller.root, publication[1]))
+                from .qutip_publications import measured_detail
+                return self._send(measured_detail(self.controller.root, publication[1]))
             grid = re.fullmatch(r'/api/science/qutip/publications/grids/([A-Za-z0-9_.-]+)', path)
             if grid:
                 from .qutip_publications import measured_grid
@@ -528,6 +542,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(self.controller.present_workflows([self.controller.create(body)])[0], 201)
             if path == '/api/science/qutip/jobs' and method == 'POST':
                 return self._send(self._qutip().create(body), 202)
+            calculation = re.fullmatch(r'/api/science/qutip/publications/curves/([A-Za-z0-9_.-]+)/calculations', path)
+            if calculation and method == 'POST':
+                return self._send(self._publication_runs().create(calculation[1], body), 202)
             qutip_action = re.fullmatch(r'/api/science/qutip/jobs/(qt-[0-9a-f]{32})/(cancel|retry|mask)', path)
             if qutip_action and method == 'POST':
                 return self._send(self._qutip().action(qutip_action[1], qutip_action[2], body))
@@ -619,6 +636,8 @@ def main():
     finally:
         if server.qutip_jobs is not None:
             server.qutip_jobs.close()
+        if server.publication_runs is not None:
+            server.publication_runs.close()
         if controller is not None:
             controller.close()
         if server.report_exports is not None:

@@ -7,7 +7,8 @@ from unittest.mock import patch
 import numpy as np
 
 from backend.common import APIError
-from backend.qutip_publications import catalog, detail, measured_grid, _within_trace
+from backend.qutip_publications import (catalog, detail, measured_detail, measured_grid, _within_trace,
+                                       publication_calculation_options, run_calculation)
 
 
 class PublicationsTest(unittest.TestCase):
@@ -135,3 +136,97 @@ class PublicationsTest(unittest.TestCase):
         rb = detail(project,'xiong-rb-241023083034-0')
         self.assertEqual(rb['comparison']['engine'],'RB model')
         self.assertIsNone(rb['observableKey'])
+
+    def test_explicit_ramsey_run_solves_again_after_loading_cached_graph(self):
+        import qutip
+        project = Path(__file__).resolve().parents[1]
+        curve_id = 'gunyho-bolometer-characterization-timetrace-74-0'
+        cached = detail(project,curve_id)
+        self.assertEqual((cached['experiment'],cached['y_unit']),('ramsey','V'))
+        steps = {}
+        def capture(key, label, evidence):
+            steps.setdefault(key, {}).update(evidence)
+        with patch.object(qutip, 'mesolve', wraps=qutip.mesolve) as solver:
+            self.assertTrue(publication_calculation_options(project, curve_id)['available'])
+            solver.assert_not_called()
+            fresh = run_calculation(project, curve_id, capture)
+            solver.assert_called_once()
+            rerun = run_calculation(project, curve_id, capture)
+            self.assertEqual(solver.call_count,2)
+        self.assertEqual(list(steps), ['input','calibration','model','solve','score'])
+        self.assertIn('⟨σx⟩',steps['model']['观测量映射'])
+        self.assertEqual(steps['solve']['返回坐标数'],100)
+        self.assertIn('V',steps['score']['RMSE'])
+        summary = fresh['calculationSummary']
+        self.assertEqual((summary['calibrationCount'],summary['validationCount']),(75,25))
+        self.assertEqual(summary['version'],qutip.__version__)
+        evolution = summary['evolution']
+        self.assertEqual(evolution['x'],cached['x'])
+        sx,sy = evolution['series']
+        self.assertAlmostEqual(sx['y'][0],1)
+        self.assertAlmostEqual(sy['y'][0],0)
+        self.assertEqual(len(sx['y']),len(evolution['x']))
+        self.assertEqual(summary['solver'],'qutip.mesolve')
+        self.assertGreater(summary['elapsedMs'],0)
+        self.assertEqual(rerun['comparison'],cached['comparison'])
+        self.assertEqual(fresh['comparison'],cached['comparison'])
+
+    def test_longitudinal_trajectory_preserves_both_ends_of_original_coordinates(self):
+        x = np.linspace(3.,12.,411)
+        y = .2 + .7*np.exp(-(x-3)/2.5)
+        response = _within_trace(x,y,'decay',emit=lambda *_:None,axis_label='延迟',axis_unit='µs',readout_unit='V')
+        trajectory = response['solverRun']['evolution']
+        self.assertTrue(trajectory['sampled'])
+        self.assertEqual(trajectory['fullPointCount'],411)
+        self.assertEqual(len(trajectory['x']),200)
+        self.assertEqual([trajectory['x'][0],trajectory['x'][-1]], [3.,12.])
+        self.assertEqual(trajectory['series'][0]['label'],'P₁')
+        np.testing.assert_allclose(trajectory['series'][0]['y'],np.exp(-(np.array(trajectory['x'])-3)/2.5),atol=1e-6)
+        self.assertEqual(len(response['simulation']),411)
+
+    def test_viewing_has_no_calculation_and_device_scope_uses_matching_archive(self):
+        project = Path(__file__).resolve().parents[1]
+        with patch('backend.qutip_publications._within_trace',side_effect=AssertionError('unexpected solve')), \
+             patch('backend.qutip_publications._score',side_effect=AssertionError('unexpected author interpolation')):
+            row = measured_detail(project,'arnold-converted-ramsey-mean')
+            self.assertEqual(row['phase'],'measured')
+            self.assertEqual(row['comparison']['simulation'],[])
+            self.assertNotIn('authorComparison',row)
+            self.assertNotIn('author_simulation',row)
+            self.assertEqual(row['calculation']['device']['scope'],'same_method')
+            self.assertEqual([s['id'] for s in row['calculation']['device']['sources']], ['q11-ramsey-measure','q11-ramsey-verify'])
+            curve_id = 'singh-20240921-021711-742-85c5bd-y0'
+            row = measured_detail(project,curve_id)
+            self.assertEqual(len(row['x']),101)
+            self.assertEqual(row['calculation']['device']['scope'],'reference_only')
+            self.assertIn('TMON6',row['calculation']['reason'])
+            with self.assertRaises(APIError):
+                run_calculation(project,curve_id,lambda *_:None)
+
+    def test_repeat_and_inapplicable_paper_do_not_claim_a_solver_result(self):
+        import qutip
+        project = Path(__file__).resolve().parents[1]
+        actual = run_calculation(project, 'arnold-converted-ramsey-w2', lambda *_: None)
+        summary = actual['calculationSummary']
+        self.assertEqual(summary['calibrationCurveId'],actual['calibration_curve_id'])
+        self.assertEqual(summary['validationCount'],len(actual['x']))
+        with patch.object(qutip,'mesolve',side_effect=AssertionError('unexpected solve')):
+            for root, curve_id in [(self.root,'test-data'),(self.root,'only'),(project,'xiong-rb-241023083034-0')]:
+                options = publication_calculation_options(root, curve_id)
+                self.assertFalse(options['available'])
+                with self.assertRaises(APIError) as err:
+                    run_calculation(root,curve_id,lambda *_: self.fail('unexpected stage'))
+                self.assertEqual(err.exception.status,422)
+            with self.assertRaises(APIError) as err:
+                publication_calculation_options(project,'nonexistent')
+            self.assertEqual(err.exception.status,404)
+
+    def test_run_error_never_passes_off_author_fit_as_fresh_prediction(self):
+        import qutip
+        project = Path(__file__).resolve().parents[1]
+        with patch.object(qutip,'mesolve',side_effect=RuntimeError('solver failed')):
+            steps = []
+            with self.assertRaisesRegex(RuntimeError,'solver failed'):
+                run_calculation(project,'arnold-converted-ramsey-mean',lambda key,*args:steps.append(key))
+        self.assertEqual(steps[-1],'solve')
+        self.assertNotIn('score',steps)
