@@ -252,6 +252,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send({'token': self.server.session_token, 'actor': {'id': 'local-operator', 'displayName': '现场操作员', 'role': 'leader'}})
             if path == '/api/health':
                 return self._send(self.controller.health())
+            if path == '/api/science/qutip/publications':
+                from .qutip_publications import catalog
+                return self._send(catalog(self.controller.root))
+            publication = re.fullmatch(r'/api/science/qutip/publications/curves/([A-Za-z0-9_.-]+)', path)
+            if publication:
+                from .qutip_publications import detail
+                return self._send(detail(self.controller.root, publication[1]))
+            grid = re.fullmatch(r'/api/science/qutip/publications/grids/([A-Za-z0-9_.-]+)', path)
+            if grid:
+                from .qutip_publications import measured_grid
+                return self._send(measured_grid(self.controller.root, grid[1]))
             if path == '/api/science/qutip/sources':
                 return self._send(self._qutip().sources())
             if path == '/api/science/qutip/jobs':
