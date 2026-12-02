@@ -55,10 +55,12 @@ test('normal signal lookup rejects another attempt and can keep source-navigatio
 });
 test('archived plots use exact returned I/Q and RF samples and keep stage row and segment in requests',async()=>{
  const view=harness(),calls:string[]=[];const Plot=()=>null;
- const props={record,gateway:{get:async(path:string)=>{calls.push(path);return archived;}},renderResult:()=>null,Plot};
+ const source={...archived,segment:{...archived.segment,label:'X/2',parameterSummary:{amplitude:.2,frequencyHz:4.8e9,widthNs:20,phaseRad:0}}};
+ const props={record,gateway:{get:async(path:string)=>{calls.push(path);return source;}},renderResult:()=>null,Plot};
  let tree=view.render(props);await button(tree,'查看脉冲样点').onClick();tree=view.render(props);
  assert.deepEqual(calls,['/science/records/irb/pulse-samples']);
  const plots=all(tree).filter(n=>n.type===Plot);assert.equal(plots.length,2);
+ for(const plot of plots)assert.deepEqual(plot.props.parameters,{label:'xy0 · X/2',channel:'XY',amplitude:.2,frequencyHz:4.8e9,widthNs:20,phase:0,phaseUnit:'rad'});
  assert.deepEqual(plots[0].props.series.map((s:any)=>s.y),[archived.samples.i,archived.samples.q]);assert.deepEqual(plots[1].props.series[0].y,archived.samples.rf);
  assert.match(text(tree),/上传命令记录.*匹配/);assert.match(text(tree),/未回读设备内部波形/);
  const links=all(tree).filter(n=>n.type==='a');assert.equal(links.length,3);assert.equal(links[0].props.href,'/api/artifacts/raw%20%2F%201');
@@ -72,6 +74,19 @@ test('legacy missing baseband exposes archive links without synthesizing plots',
  const props={record,gateway:{get:async()=>({...archived,status:'unavailable',reason:'该归档未保存载频前 I/Q 样点。',samples:null})},renderResult:()=>null,Plot};
  let tree=view.render(props);await button(tree,'查看脉冲样点').onClick();tree=view.render(props);
  assert.equal(all(tree).filter(n=>n.type===Plot).length,0);assert.match(text(tree),/未保存载频前/);assert.equal(all(tree).filter(n=>n.type==='a').length,3);
+});
+
+test('older acquisition with validated plan timing offers plan reconstruction separately from the absent sample archive',async()=>{
+ const view=harness(),Plot=()=>null,calls:string[]=[];
+ const timing={source:'archived_plan_and_native_timing',readoutStartS:0,segments:[{id:'readout-hold',channel:'Read in',label:'读出保持',startS:0,durationS:2e-6,amplitude:.4,frequencyHz:7.00961e9,phaseRad:0,shape:'DC',
+  carrier:{frequencyHz:9.61e6,phaseAtEnvelopeStartRad:0,phaseReference:'序列起点'}}]};
+ const props={record,gateway:{get:async(path:string)=>{calls.push(path);return {...archived,status:'unavailable',reason:'该归档未保存载频前 I/Q 样点。',samples:null,selected:{rowId:3,segmentId:null},planPreview:timing};}},renderResult:()=>null,Plot};
+ let tree=view.render(props);await button(tree,'查看脉冲样点').onClick();tree=view.render(props);
+ assert.equal(all(tree).filter(n=>n.type===Plot).length,0);
+ assert.deepEqual(all(tree).find(n=>n.type?.name==='ArchivedPlan').props.plan,timing);
+ assert.equal(all(tree).some(n=>n.props['aria-label']==='脉冲分段'),false);
+ const select=all(tree).find(n=>n.props['aria-label']==='脉冲序列行');
+ await select.props.onChange({target:{value:'0'}});assert.match(calls.at(-1)!,/rowId=0/);
 });
 
 test('an old record with no compiled row can show its missing-evidence reason without crashing',async()=>{

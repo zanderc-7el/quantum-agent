@@ -11,6 +11,7 @@ import "./design/tokens.css";
 import "./styles.css";
 import "./theme.css";
 import "./components/remote.css";
+import "./components/pulse-waveform.css";
 import "./design/shell.css";
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

@@ -4,6 +4,8 @@ import type { ManualParameterField } from "../lib/manualParameters";
 import { displayParameterValue } from "../lib/manualParameters";
 import { pulseEditKey } from "../lib/manualPulsePreview";
 import type { ManualPulsePreviewResult } from "../lib/manualPulsePreview";
+import PlanPulseTiming, { parametersFromPlan, pulseFromPlan } from "./PlanPulseTiming";
+import PulseWaveform from "./PulseWaveform";
 import "./manual-pulse-preview.css";
 
 type Props = {
@@ -21,7 +23,9 @@ type Props = {
 };
 const fmt = (v: number | undefined | null, scale = 1) =>
   typeof v === "number" && Number.isFinite(v)
-    ? new Intl.NumberFormat("en-US", { maximumSignificantDigits: 8, useGrouping: false }).format(v * scale)
+    ? new Intl.NumberFormat("en-US", { maximumSignificantDigits: 8, useGrouping: false }).format(
+        v === 0 ? 0 : v * scale,
+      )
     : "未提供";
 const axisLabel = (name: string) =>
   ({
@@ -50,6 +54,30 @@ const axisValue = (name: string, value: number | string) =>
           : fmt(value);
 
 export default function ManualPulsePreview(props: Props) {
+  const [expanded, setExpanded] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const expandButton = useRef<HTMLButtonElement>(null);
+  const focusAfterClose = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (expanded && !dialogRef.current?.open) dialogRef.current?.showModal();
+  }, [expanded]);
+  function closeExpanded() {
+    const field = focusAfterClose.current;
+    focusAfterClose.current = undefined;
+    setExpanded(false);
+    requestAnimationFrame(() => {
+      if (field) props.onFocusField(field);
+      else expandButton.current?.focus();
+    });
+  }
+  function locateField(key: string) {
+    if (!expanded) {
+      props.onFocusField(key);
+      return;
+    }
+    focusAfterClose.current = key;
+    dialogRef.current?.close();
+  }
   const [selection, setSelection] = useState<{ draft: string; indices: number[] }>();
   const [receipt, setReceipt] = useState<{ key: string; result?: ManualPulsePreviewResult; error?: string }>();
   const [pulseId, setPulseId] = useState("");
@@ -91,11 +119,6 @@ export default function ManualPulsePreview(props: Props) {
   const result = shown?.result;
   const selected = result?.segments.find(p => p.id === pulseId) ?? result?.segments.find(p => p.channel !== "Wait");
   const origin = result?.readoutStartS ?? 0;
-  const left = result?.segments.reduce((a, p) => Math.min(a, p.startS - origin), 0) ?? 0;
-  const right = result?.segments.reduce((a, p) => Math.max(a, p.startS + p.durationS - origin), 0) ?? 0;
-  const width = right - left || 1e-9;
-  const x = (seconds: number) => 112 + ((seconds - origin - left) / width) * 660;
-  const channels = ["XY", "Wait", "Read in", "Read out"];
   const focus = (property: "amplitude" | "frequency" | "duration") => {
     const key = selected && pulseEditKey(selected.channel, property, props.procedureId);
     return key && props.fields.some(f => f.key === key) ? key : undefined;
@@ -105,13 +128,22 @@ export default function ManualPulsePreview(props: Props) {
         ([k, v]) => k in result.requestedChanges && JSON.stringify(v) !== JSON.stringify(result.requestedChanges[k]),
       )
     : [];
-  return (
+  const preview = (
     <section className="mpulse" aria-label="当前节点参数时序预览">
       <header>
         <h3>当前参数时序</h3>
         <span>
           {props.resourceId} · 版本 {props.revision} · {props.dirty ? "未保存草稿" : "已保存配置"}
         </span>
+        {(expanded || result?.status === "ready") && (
+          <button
+            ref={expandButton}
+            type="button"
+            onClick={() => (expanded ? dialogRef.current?.close() : setExpanded(true))}
+          >
+            {expanded ? "收起时序图" : "放大时序图"}
+          </button>
+        )}
       </header>
       {props.problem ? (
         <p role="status">{props.problem}</p>
@@ -123,10 +155,7 @@ export default function ManualPulsePreview(props: Props) {
         <p>{result.reason}</p>
       ) : (
         <>
-          <p>
-            计划逻辑边沿，以读出起始沿为 0 ns（计划起点 {fmt(origin, 1e6)}{" "}
-            μs）。修改参数只更新预览；保存配置后仍需提交测量。
-          </p>
+          <p>读出起始沿位于计划第 {fmt(origin, 1e6)} μs。</p>
           {normalization.length > 0 && (
             <p className="mpulse-normalization">
               预览已按执行器采样网格规范化：
@@ -166,62 +195,18 @@ export default function ManualPulsePreview(props: Props) {
                 </label>
               ))}
           </div>
-          <svg viewBox="0 0 820 245" role="img" aria-label="当前实际计划的脉冲与采集边沿">
-            {channels.map((channel, i) => (
-              <g key={channel}>
-                <text x="6" y={43 + i * 43}>
-                  {channel === "Wait"
-                    ? "等待"
-                    : channel === "Read in"
-                      ? "读出发射"
-                      : channel === "Read out"
-                        ? "ADC采集"
-                        : channel}
-                </text>
-                <line x1="112" x2="772" y1={48 + i * 43} y2={48 + i * 43} />
-              </g>
-            ))}
-            {result.segments.map(segment => {
-              const y = 27 + channels.indexOf(segment.channel) * 43;
-              return (
-                <g
-                  key={segment.id}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`查看 ${segment.label} ${segment.id}`}
-                  onClick={() => setPulseId(segment.id)}
-                  onKeyDown={event => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      setPulseId(segment.id);
-                    }
-                  }}
-                >
-                  <rect
-                    className={`${selected?.id === segment.id ? "selected" : ""} ${segment.amplitude === 0 ? "zero" : ""}`}
-                    x={x(segment.startS)}
-                    y={y}
-                    width={Math.max(1.5, (segment.durationS / width) * 660)}
-                    height="23"
-                    rx="2"
-                  />
-                  <title>
-                    {segment.label} · {fmt(segment.startS - origin, 1e9)}–
-                    {fmt(segment.startS + segment.durationS - origin, 1e9)} ns
-                  </title>
-                </g>
-              );
-            })}
-            {[0, 0.25, 0.5, 0.75, 1].map(t => (
-              <text key={t} x={112 + t * 660} y="226" textAnchor="middle">
-                {fmt(left + t * width, 1e9)} ns
-              </text>
-            ))}
-          </svg>
+          <PlanPulseTiming
+            segments={result.segments}
+            origin={origin}
+            selected={selected}
+            onSelect={s => setPulseId(s.id)}
+            clockHz={result.referenceClockHz}
+            zSetting={result.zSetting}
+          />
           <div className="mpulse-selectors">
-            {result.segments.map((s, i) => (
+            {result.segments.map(s => (
               <button type="button" key={s.id} aria-pressed={s.id === selected?.id} onClick={() => setPulseId(s.id)}>
-                {s.channel === "XY" ? `XY ${i + 1}` : s.label}
+                {s.channel === "XY" ? `XY ${result.segments.filter(p => p.channel === "XY").indexOf(s) + 1}` : s.label}
               </button>
             ))}
           </div>
@@ -248,7 +233,7 @@ export default function ManualPulsePreview(props: Props) {
                     <dd>
                       {value}
                       {focus(property) && (
-                        <button type="button" onClick={() => props.onFocusField(focus(property)!)}>
+                        <button type="button" onClick={() => locateField(focus(property)!)}>
                           定位{props.fields.find(f => f.key === focus(property))?.label}
                         </button>
                       )}
@@ -259,7 +244,12 @@ export default function ManualPulsePreview(props: Props) {
                   <dt>初相</dt>
                   <dd>
                     {selected.phaseRad == null ? "未提供" : `${fmt(selected.phaseRad)} rad`}
-                    <small>{selected.phaseReference ?? "采集窗口或等待段没有发射初相"}</small>
+                    <small>
+                      {selected.phaseReference ??
+                        (selected.channel === "Wait" || selected.channel === "Read out"
+                          ? "此段没有发射初相"
+                          : "参考基准未提供")}
+                    </small>
                   </dd>
                 </div>
               </dl>
@@ -277,7 +267,22 @@ export default function ManualPulsePreview(props: Props) {
               )}
             </div>
           )}
-          <p>XY 触发延时：{fmt(result.xyTriggerDelayS, 1e9)} ns。CLK 参考未提供；Z 保持站端既有值，未读取其数值。</p>
+          {selected && (selected.channel === "XY" || selected.channel === "Read in") && (
+            <>
+              <PulseWaveform
+                pulse={pulseFromPlan(selected)}
+                parameters={parametersFromPlan(selected, result.segments)}
+                source="按执行计划重建"
+              />
+              {selected.carrier && (
+                <p>
+                  数值载波 {fmt(selected.carrier.frequencyHz / 1e6)} MHz · 包络起点相位{" "}
+                  {fmt(selected.carrier.phaseAtEnvelopeStartRad)} rad。{selected.carrier.phaseReference}
+                </p>
+              )}
+            </>
+          )}
+          <p>XY 触发延时：{fmt(result.xyTriggerDelayS, 1e9)} ns。</p>
           <details>
             <summary>预览范围与来源</summary>
             {result.limitations?.map(text => (
@@ -301,5 +306,12 @@ export default function ManualPulsePreview(props: Props) {
         </>
       )}
     </section>
+  );
+  return expanded ? (
+    <dialog className="mpulse-expanded" ref={dialogRef} aria-label="脉冲时序大图" onClose={closeExpanded}>
+      {preview}
+    </dialog>
+  ) : (
+    preview
   );
 }

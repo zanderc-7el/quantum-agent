@@ -43,6 +43,58 @@ def summarize(plan,scan_indices=None):
         return unavailable('执行计划时序未覆盖或缺少来源：'+str(exc))
 
 
+def verified_timing_row(plan, row):
+    """Reconstruct an archived plan row only when its emitted pulse intervals agree."""
+    if len(plan.get('jobs',[]))!=1 or plan.get('procedureId') not in METHODS:
+        return None
+    spec=plan['jobs'][0]['spec']
+    sweeps=spec['sweeps']
+    if set(row['axes'])!={axis['bindings'] for axis in sweeps}:
+        return None
+    # Native base_index is the row before capture randomisation. A sweep can
+    # repeat the same value, particularly in a zipped circuit/parameter scan.
+    ordinal=row['base_index']
+    lengths=[len(axis['values']) for axis in sweeps]
+    mode=spec['meta']['expand_mode']
+    if any(length==0 for length in lengths) or type(ordinal) is not int or ordinal<0:
+        return None
+    if mode=='zip':
+        if len(set(lengths))>1 or ordinal>=(lengths[0] if lengths else 1):
+            return None
+        indices=[ordinal]*len(sweeps)
+    elif mode=='cartesian':
+        indices=[0]*len(sweeps)
+        for i in reversed(range(len(sweeps))):
+            ordinal,indices[i]=divmod(ordinal,lengths[i])
+        if ordinal:
+            return None
+    else:
+        return None
+    if any(axis['values'][i]!=row['axes'][axis['bindings']] for axis,i in zip(sweeps,indices)):
+        return None
+    preview=summarize(plan,indices)
+    if preview['status']!='ready':
+        return None
+    emitted=[s for s in preview['segments'] if s['channel'] in ('XY','Read in')]
+    recorded=row['pulse_timing']
+    if len(emitted)!=len(recorded):
+        return None
+    # expand_pulse_sequence stores XY in gate-local time; Wave construction
+    # shifts it to the readout clock. Readout entries are already absolute.
+    controls=[s for s in preview['segments'] if s['channel'] in ('XY','Wait')]
+    origin=controls[0]['startS'] if controls else 0
+    for s, timing in zip(emitted,recorded):
+        xy=s['channel']=='XY'
+        tag='XY' if xy else 'RO'
+        if (timing.get('pulse')!=f"<PulseType.{tag}: '{tag}'>"
+                or timing.get('channel')!='Q'+str(spec['meta']['qubit'])
+                or not math.isclose(number(timing['duration_s']),s['durationS'],abs_tol=1e-14,rel_tol=0)
+                or not math.isclose(number(timing['start_s']),s['startS']-(origin if xy else 0),
+                                    abs_tol=1e-14,rel_tol=0)):
+            return None
+    return {**preview, 'source':'archived_plan_and_native_timing'}
+
+
 def _summarize(plan,scan_indices):
     jobs=plan['jobs']
     if len(jobs)!=1:return unavailable('多任务门表的完整时序尚未覆盖，未绘制替代模型。')
@@ -125,6 +177,24 @@ def _summarize(plan,scan_indices):
     rate=number(adc['ADC_sRate'],minimum=1);points=number(adc['pointNum'],minimum=1)
     segments.append({'id':'adc-window','channel':'Read out','label':'ADC 采集窗口','startS':number(adc['triggerDelay'],minimum=0),
         'durationS':points/rate,'amplitude':None,'frequencyHz':None,'phaseRad':None})
+    # Native SettingConfig.da_mrate/da_srate select a 2 GHz complex readout
+    # waveform relative to 7 GHz when the configured readout mode is 6 GHz.
+    # Wave.mix phases every segment against sample zero of the whole sequence.
+    complex_readout = abs(number(adc['sRate'],minimum=1)-6e9)<1e-6
+    for segment in segments:
+        if segment['channel'] not in ('XY','Read in'):
+            continue
+        is_readout = segment['channel']=='Read in'
+        mix_frequency = segment['frequencyHz'] - (7e9 if is_readout and complex_readout else 0)
+        sample_rate = (2e9 if complex_readout else adc['sRate']) if is_readout else number(qc['gate']['sRate']['XY'],minimum=1)
+        # DrivePulse adds integer buffer padding after rounding the segment's
+        # start sample. Keep logical nanoseconds and DAC indices distinct.
+        first_sample = round(segment['startS']*sample_rate) + int(segment.get('bufferS',0)*.5*sample_rate)
+        cycles = math.remainder(mix_frequency*first_sample/sample_rate,1.)
+        segment['carrier'] = {'frequencyHz':mix_frequency, 'sampleRateHz':sample_rate,
+            'timeOrigin':'sequence_start','envelopeStartSample':first_sample,
+            'phaseAtEnvelopeStartRad':math.remainder(2*math.pi*cycles+segment['phaseRad'],2*math.pi),
+            'phaseReference':'按序列起点计算的数值相位','source':'native_plan_mix'}
     return {'status':'ready','segments':segments,'variant':variant,'sweepMode':mode,'axes':axes,
         'readoutStartS':read_start,'readoutDurationS':read_width,'readoutAmplitude':read_amp,
         'controlReadoutGapS':gap,'xyTriggerDelayS':job.get('xy_delay_s'),

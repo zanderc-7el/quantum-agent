@@ -3,6 +3,11 @@ import type { ComponentType, ReactNode } from "react";
 import type { ScienceRecord } from "../lib/scienceGateway";
 import type { WorkspaceGateway } from "../lib/workspaceGateway";
 import type { PlotSeries } from "../lib/scienceModels";
+import type { PulsePreviewSegment } from "../lib/manualPulsePreview";
+import PlanPulseTiming, { parametersFromPlan, pulseFromPlan } from "./PlanPulseTiming";
+import PulseWaveform from "./PulseWaveform";
+import type { PulseFigureParameters } from "./AnnotatedPulseChart";
+import { finitePulseValue, pulseNumber } from "../lib/pulseWaveform";
 
 interface PulseSamples {
   schema: string;
@@ -29,6 +34,7 @@ interface PulseSamples {
     timeNs: number[];
     i: number[];
     q: number[];
+    envelope?: number[];
     rfTimeNs: number[];
     rf: number[];
     basebandSampleCount: number;
@@ -36,6 +42,7 @@ interface PulseSamples {
     decimation: string;
     maxDisplaySamples: number;
   };
+  planPreview?: { segments: PulsePreviewSegment[]; readoutStartS?: number; source: string };
   upload?: { status: string; receipts: unknown[]; deviceWaveformReadback: boolean };
   artifacts: { id: string; name: string; sha256: string; url?: string }[];
 }
@@ -45,7 +52,7 @@ interface Props {
   allowAnyMeasurement?: boolean;
   showRelatedSources?: boolean;
   renderResult: (result: ScienceRecord["result"]) => ReactNode;
-  Plot: ComponentType<{ series: PlotSeries[]; label: string }>;
+  Plot: ComponentType<{ series: PlotSeries[]; label: string; parameters?: PulseFigureParameters }>;
 }
 const methodLabel = (record: ScienceRecord) =>
   record.result?.procedureId === "sq_drag_irb"
@@ -70,6 +77,85 @@ const conditionLabel: Record<string, string> = {
   reference_post: "后置参考",
   interleaved: "交错序列",
 };
+
+type Readings = {
+  amplitude?: number | null;
+  frequencyHz?: number | null;
+  widthNs?: number | null;
+  phaseRad?: number | null;
+  phaseReference?: string;
+};
+function ArchivedReadings({ values }: { values: Readings }) {
+  const format = (v: unknown, unit: string, factor = 1) =>
+    finitePulseValue(v) ? `${pulseNumber(v * factor)} ${unit}` : "未提供";
+  return (
+    <dl className="pw-readings">
+      <div>
+        <dt>幅度</dt>
+        <dd>{format(values.amplitude, "a.u.")}</dd>
+      </div>
+      <div>
+        <dt>频率</dt>
+        <dd>{format(values.frequencyHz, "GHz", 1e-9)}</dd>
+      </div>
+      <div>
+        <dt>脉宽 / 窗口</dt>
+        <dd>{format(values.widthNs, "ns")}</dd>
+      </div>
+      <div>
+        <dt>初相</dt>
+        <dd>{format(values.phaseRad, "rad")}</dd>
+        {values.phaseRad != null && (
+          <small>
+            {values.phaseReference === "native_baseband_rotation"
+              ? "原生基带旋转相位"
+              : (values.phaseReference ?? "参考基准未记录")}
+          </small>
+        )}
+      </div>
+    </dl>
+  );
+}
+function ArchivedPlan({ plan }: { plan: NonNullable<PulseSamples["planPreview"]> }) {
+  const [id, select] = useState("");
+  const seg = plan.segments.find(s => s.id === id) ?? plan.segments[0];
+  if (!seg) return null;
+  const readStart = plan.readoutStartS ?? plan.segments.find(s => s.channel === "Read in")?.startS;
+  return (
+    <div className="mpulse">
+      <h4>归档执行计划</h4>
+      {readStart != null && (
+        <PlanPulseTiming segments={plan.segments} origin={readStart} selected={seg} onSelect={s => select(s.id)} />
+      )}
+      <label>
+        所选分段{" "}
+        <select aria-label="归档计划分段" value={seg.id} onChange={e => select(e.target.value)}>
+          {plan.segments.map(s => (
+            <option key={s.id} value={s.id}>
+              {s.label} · {s.id}
+            </option>
+          ))}
+        </select>
+      </label>
+      <ArchivedReadings values={{ ...seg, widthNs: (seg.envelopeDurationS ?? seg.durationS) * 1e9 }} />
+      {(seg.channel === "XY" || seg.channel === "Read in") && (
+        <>
+          <PulseWaveform
+            pulse={pulseFromPlan(seg)}
+            parameters={parametersFromPlan(seg, plan.segments)}
+            source="按归档计划重建"
+          />
+          {seg.carrier && (
+            <p>
+              数值载波 {pulseNumber(seg.carrier.frequencyHz * 1e-6)} MHz · 包络起点相位{" "}
+              {pulseNumber(seg.carrier.phaseAtEnvelopeStartRad)} rad。{seg.carrier.phaseReference}
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
 
 export default function ScienceAcquisitionEvidence({
   record,
@@ -160,12 +246,50 @@ export default function ScienceAcquisitionEvidence({
     }
   };
   const data = samples?.samples;
+  const segment = samples?.segment;
+  const readings: Readings = segment?.parameterSummary ?? {
+    frequencyHz: segment?.frequencyHz,
+    phaseRad: segment?.phaseRad,
+    widthNs: segment?.envelopeDurationNs,
+    phaseReference: "native_baseband_rotation",
+  };
+  const plotParameters: PulseFigureParameters = {
+    label: [samples?.selected?.segmentId, segment?.label].filter(Boolean).join(" · ") || "XY",
+    channel: "XY",
+    amplitude: readings.amplitude,
+    frequencyHz: readings.frequencyHz,
+    widthNs: readings.widthNs,
+    phase: readings.phaseRad,
+    phaseUnit: "rad",
+  };
   const traces: PlotSeries[] = data
     ? [
         { name: "I", x: data.timeNs, y: data.i, xUnit: "ns", yUnit: "a.u.", source: "compiled" },
         { name: "Q", x: data.timeNs, y: data.q, xUnit: "ns", yUnit: "a.u.", source: "compiled" },
       ]
     : [];
+  const rfSeries: PlotSeries[] = data
+    ? [
+        {
+          name: "单路 RF",
+          x: data.rfTimeNs,
+          y: data.rf,
+          xUnit: "ns",
+          yUnit: "a.u.",
+          source: "compiled",
+          pointsOnly: data.rfSampleCount > data.rf.length,
+        },
+      ]
+    : [];
+  if (data) {
+    const env = data.envelope ?? data.i.map((v, i) => Math.hypot(v, data.q[i]));
+    if (env.length === data.timeNs.length && env.every(finitePulseValue)) {
+      rfSeries.push(
+        { name: "+|I+iQ|", x: data.timeNs, y: env, xUnit: "ns", yUnit: "a.u.", source: "compiled" },
+        { name: "−|I+iQ|", x: data.timeNs, y: env.map(v => -v), xUnit: "ns", yUnit: "a.u.", source: "compiled" },
+      );
+    }
+  }
   return (
     <section className="science-acquisition-evidence" aria-label="脉冲与关联采集记录">
       <h4>{related ? methodLabel(related) : "脉冲与关联记录"}</h4>
@@ -234,7 +358,7 @@ export default function ScienceAcquisitionEvidence({
                 </select>
               </label>
             )}
-            {samples.selected && (
+            {samples.selected && !samples.planPreview && samples.segments.some(s => s.channel === "xy") && (
               <label className="science-field">
                 <span>XY 脉冲分段</span>
                 <select
@@ -258,24 +382,27 @@ export default function ScienceAcquisitionEvidence({
           {!samples.currentEvidence && <p className="science-note">历史归档 · 当前标定已变化。</p>}
           {data ? (
             <>
+              <ArchivedReadings values={readings} />
               <Plot
                 series={traces}
+                parameters={plotParameters}
                 label={`行 ${samples.selected?.rowId} / ${samples.selected?.segmentId} · 载频前 I/Q`}
               />
-              <Plot
-                series={[
-                  { name: "单路 RF", x: data.rfTimeNs, y: data.rf, xUnit: "ns", yUnit: "a.u.", source: "compiled" },
-                ]}
-                label="单路 RF 编译样点"
-              />
+              <Plot series={rfSeries} parameters={plotParameters} label="单路 RF 编译样点与 I/Q 包络" />
               <p className="science-note">
-                I/Q 为实际实现的载频前样点，含分段相位与修正，不等同于目标主包络。RF
-                是编译输出，是否存在上传命令记录另列如下。横轴从所选分段起点计时，纵轴为 a.u.，不是片端电压。原档 I/Q{" "}
-                {data.basebandSampleCount} 点、RF {data.rfSampleCount} 点；图中按原样点索引抽取，未插值。
+                横轴从分段起点计时。包络取载频前 I/Q 模长，RF 取已编译的 DAC 样点。原档 I/Q {data.basebandSampleCount}{" "}
+                点、RF {data.rfSampleCount} 点。
+                {data.rfSampleCount > data.rf.length && `图中保留 ${data.rf.length} 个 RF 样点，跳点处用散点显示。`}
               </p>
             </>
           ) : (
             <p className="science-note">{samples.reason ?? "此归档未提供载频前 I/Q 样点。"}</p>
+          )}
+          {!data && samples.planPreview && (
+            <ArchivedPlan
+              key={`${samples.recordId}:${samples.stage}:${samples.selected?.rowId}`}
+              plan={samples.planPreview}
+            />
           )}
           <p className="science-note">
             {samples.upload?.status === "matched"

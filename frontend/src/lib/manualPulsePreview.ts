@@ -15,6 +15,12 @@ export interface PulsePreviewSegment {
   phaseRad: number | null;
   phaseReference?: string;
   shape?: string;
+  carrier?: {
+    frequencyHz: number;
+    phaseAtEnvelopeStartRad: number;
+    phaseReference: string;
+    timeOrigin?: string;
+  } | null;
 }
 export interface ManualPulsePreviewResult {
   schema: "manual-pulse-preview/1";

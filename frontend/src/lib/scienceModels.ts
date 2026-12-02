@@ -14,6 +14,7 @@ export interface PlotSeries {
   quantity?: string;
   source?: string;
   markerX?: number;
+  pointsOnly?: boolean;
 }
 export const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 export function pulseEdges(input: {

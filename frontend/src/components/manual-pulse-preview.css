@@ -22,7 +22,7 @@
   font-size: var(--fs-3);
   line-height: 1.6;
 }
-.mpulse svg {
+.mpulse-diagram > svg {
   width: 100%;
   min-height: 180px;
   display: block;
@@ -116,4 +116,53 @@
 .mpulse :focus-visible {
   outline: 2px solid var(--teal-line);
   outline-offset: 2px;
+}
+.mpulse-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: var(--fs-3);
+}
+.mpulse-diagram {
+  margin-block: 12px;
+}
+.mpulse svg rect.mp-hit {
+  fill: transparent;
+  stroke: var(--ink-3);
+  opacity: 0.65;
+  stroke-width: 0.7;
+}
+.mpulse svg rect.mp-hit.window {
+  fill: var(--teal-soft);
+  stroke: var(--teal);
+  stroke-dasharray: 4 2;
+}
+.mpulse svg rect.mp-hit.chosen {
+  stroke: currentColor;
+  stroke-width: 1.6;
+  opacity: 0.95;
+}
+.mpulse svg .mp-clock {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.2;
+}
+.mpulse-expanded {
+  width: min(1060px, 94vw);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  color: var(--ink);
+  background: var(--surface);
+}
+.mpulse-expanded::backdrop {
+  background: rgb(5 13 23 / 65%);
+}
+.mpulse-expanded .mpulse {
+  margin: 0;
+  border: 0;
 }

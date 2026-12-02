@@ -69,6 +69,11 @@ class PulseSamples(unittest.TestCase):
         calls=len(self.adapter.calls);value=self.get()
         self.assertEqual(value['status'],'available');self.assertEqual(value['samples']['i'],self.raw_i)
         self.assertEqual(value['samples']['q'],self.raw_q);self.assertEqual(value['samples']['rf'],self.rf[2:6])
+        for envelope,i,q in zip(value['samples']['envelope'],self.raw_i,self.raw_q,strict=True):
+            self.assertAlmostEqual(envelope,abs(complex(i,q)))
+        summary=value['segment']['parameterSummary']
+        self.assertEqual((summary['amplitude'],summary['amplitudeSource']),(.2,'archived_iq_peak'))
+        self.assertEqual([summary[k] for k in ('frequencyHz','widthNs','phaseRad')],[None,None,None])
         self.assertEqual(value['upload']['status'],'matched');self.assertFalse(value['upload']['deviceWaveformReadback'])
         self.assertEqual(value['selected'],{'rowId':0,'segmentId':'xy0'})
         with self.c.store.connect() as rt:self.assertEqual(list(rt.db.iterdump()),before)
@@ -114,6 +119,49 @@ class PulseSamples(unittest.TestCase):
                 source=_source_binding(service,rt,record);source['attempt']['procedureId']=method;return source
             with self.subTest(method=method),patch('backend.science_pulse_samples._source_binding',side_effect=changed),self.assertRaises(APIError):
                 self.get()
+
+    def test_legacy_plan_reconstruction_requires_the_same_sweep_row_and_native_intervals(self):
+        from adapters.arclight import ArcLightAdapter
+        from backend.manual_pulse_preview import summarize
+        root=Path(__file__).resolve().parents[1]
+        adapter=ArcLightAdapter(root,root/'adapters/arclight_profile.json')
+        with self.c.store.connect() as rt:
+            attempt=json.loads(rt.db.execute('SELECT payload FROM platform_attempts WHERE id=?',
+                (self.node['latestAttemptId'],)).fetchone()[0])
+        plan=adapter.build_plan({'resourceId':'Q11','operationId':attempt['verificationOperationId'],
+            'procedureId':attempt['procedureId'],'parameters':{}})
+        preview=summarize(plan)
+        emitted=[s for s in preview['segments'] if s['channel'] in ('XY','Read in')]
+        timing=[]
+        for seg in emitted:
+            xy=seg['channel']=='XY'
+            tag='XY' if xy else 'RO'
+            timing.append({'channel':'Q1','start_s':0. if xy else seg['startS'],'duration_s':seg['durationS'],
+                           'pulse':f"<PulseType.{tag}: '{tag}'>"})
+        self.compiled=[{'base_index':0,'axes':{a['binding']:a['values'][0] for a in preview['axes']},
+                        'waves':[],'pulse_timing':timing}]
+        (self.folder/'plan.json').write_text(json.dumps(plan),encoding='utf8')
+        (self.folder/'compiled_plan.json').write_text(json.dumps(self.compiled),encoding='utf8')
+        self.install_files()
+        value=self.get(rowId='0')
+        self.assertIsNone(value['samples'])
+        self.assertEqual(value['planPreview']['source'],'archived_plan_and_native_timing')
+        self.assertEqual(value['planPreview']['segments'],preview['segments'])
+        self.assertEqual(value['selected'],{'rowId':0,'segmentId':None})
+        with self.assertRaises(APIError):
+            self.get(rowId='17')
+        from backend.manual_pulse_preview import verified_timing_row
+        row=self.compiled[0]
+        self.assertIsNone(verified_timing_row(plan,{**row,'base_index':1}))
+        # When a scan value repeats, identify the row by its native index.
+        axis=plan['jobs'][0]['spec']['sweeps'][0]
+        axis['values'][1]=axis['values'][0]
+        repeated=verified_timing_row(plan,{**row,'base_index':1})
+        self.assertEqual(repeated['axes'][0]['index'],1)
+        timing[-1]['duration_s']+=2e-9
+        (self.folder/'compiled_plan.json').write_text(json.dumps(self.compiled),encoding='utf8')
+        self.install_files()
+        self.assertNotIn('planPreview',self.get())
 
     def test_legacy_detection_does_not_hide_mixed_or_malformed_modern_archive(self):
         from copy import deepcopy

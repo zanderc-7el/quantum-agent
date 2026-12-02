@@ -42,6 +42,23 @@ test('wrong-source receipt and unsupported methods are explicit and never acquir
  const view=harness('ManualPulsePreview');const base=props({pulsePreview:async()=>({...response(),nodeId:'other'})});view.render(base);await delay();await tick();assert.ok(text(view.render(base)).includes('来源或版本'));
  const unsupported={...base,revision:5,gateway:{pulsePreview:async()=>({...response(),workflowRevision:5,status:'unavailable',segments:[],reason:'完整原生时序尚未覆盖'})}};view.render(unsupported);await delay();assert.ok(text(view.render(unsupported)).includes('未覆盖'));assert.ok(!all(view.render(unsupported)).some(n=>n.type==='svg'));view.close();
 });
+
+test('figure annotations use the selected target parameters even when its digital carrier differs',async()=>{
+ const view=harness('ManualPulsePreview');
+ const fixture=response();
+ const hold={...fixture.segments[1],frequencyHz:7.00961e9,phaseRad:null,carrier:{frequencyHz:9.61e6,phaseAtEnvelopeStartRad:1.3}};
+ fixture.segments[1]=hold;
+ const base=props({pulsePreview:async()=>fixture});
+ view.render(base);await delay();await tick();
+ let tree=view.render(base);
+ const wave=()=>all(tree).find(n=>n.type?.name==='PulseWaveform').props;
+ assert.equal(wave().parameters.label,'XY 1 · X');assert.equal(wave().parameters.phase,0);
+ all(tree).find(n=>n.type==='button'&&text(n)==='读出').props.onClick();
+ tree=view.render(base);
+ assert.deepEqual(wave().parameters,{label:'读出',channel:'Read in',amplitude:.2,frequencyHz:7.00961e9,widthNs:2000,phase:null,phaseUnit:'rad'});
+ assert.equal(wave().pulse.frequencyHz,9.61e6);assert.equal(wave().pulse.phaseRad,1.3);
+ view.close();
+});
 test('real parameter form drives preview and save from the same revision-bound draft',async()=>{
  const view=harness('ManualParameterForm');const node:any={id:'node',procedureId:'sq_rabi_amplitude',resourceId:'Q11'};
  const detail:any={node,parameters:{drive_length_s:20e-9,readout_hz:7e9},parameterBounds:{drive_length_s:{min:1e-9,max:1e-6},readout_hz:{min:6e9,max:8e9}}};const calls:any[]=[];

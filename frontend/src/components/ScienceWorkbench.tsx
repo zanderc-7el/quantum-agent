@@ -2,6 +2,8 @@ import BlochProtocolTimeline from "./BlochProtocolTimeline";
 import BlochLabWorkspace from "./BlochLabWorkspace";
 import ReadoutCalibrationImport from "./ReadoutCalibrationImport";
 import QutipComparison, { JOB_QUERY } from "./QutipComparison";
+import AnnotatedPulseChart, { type PulseFigureParameters } from "./AnnotatedPulseChart";
+import SciencePulseSequence from "./SciencePulseSequence";
 import { blochDefaults, deriveBlochReplay } from "../lib/blochReplay";
 import type { BlochReplay } from "../lib/blochReplay";
 import { plotAxis, discreteAxisIndices } from "../lib/sciencePlotAxis";
@@ -33,7 +35,6 @@ import {
   comparisonModelParameters,
   modelInputFromRecord,
   projectBloch,
-  pulseEdges,
   readWorkingPoint,
   resultPlots,
   fluxRecheckOverlay,
@@ -215,11 +216,13 @@ function Plot({
   label,
   cursor,
   onPoint,
+  parameters,
 }: {
   series: PlotSeries[];
   label: string;
   cursor?: number;
   onPoint?: (index: number) => void;
+  parameters?: PulseFigureParameters;
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const groups = [...new Set(series.map(s => `${s.xUnit}|${s.yUnit}|${s.quantity ?? ""}`))];
@@ -233,6 +236,7 @@ function Plot({
             label={label}
             cursor={cursor}
             onPoint={onPoint}
+            parameters={parameters}
           />
         ))}
       </>
@@ -256,104 +260,123 @@ function Plot({
     const at = x === undefined ? -1 : trace.x.indexOf(x);
     return at < 0 ? "此频点未采样" : `${fmt(trace.y[at])} ${trace.yUnit}`;
   };
+  const graphic = (
+    <>
+      {[0, 0.25, 0.5, 0.75, 1].map(t => (
+        <g key={t}>
+          <line x1={96} y1={43 + t * 177} x2={650} y2={43 + t * 177} className="science-grid" />
+          <text x={88} y={47 + t * 177} textAnchor="end">
+            {yAxis.format(y1 - t * (y1 - y0))}
+          </text>
+          <text x={96 + t * 554} y={240} textAnchor="middle">
+            {xAxis.format(x0 + t * (x1 - x0))}
+          </text>
+        </g>
+      ))}
+      {series.map((s, j) => {
+        let pen = false;
+        const path = s.pointsOnly
+          ? ""
+          : s.x
+              .map((x, i) => {
+                const y = s.y[i];
+                if (!finite(x) || !finite(y)) {
+                  pen = false;
+                  return "";
+                }
+                const command = pen ? "L" : "M";
+                pen = true;
+                return `${command}${xp(x)},${yp(y)}`;
+              })
+              .join(" ");
+        return (
+          <g key={j}>
+            {path && <path d={path} fill="none" stroke={colors[j % colors.length]} strokeWidth={2.3} />}
+            {(s.pointsOnly || s.x.length < 180) &&
+              s.x.map(
+                (x, i) =>
+                  finite(x) &&
+                  finite(s.y[i]) && (
+                    <circle
+                      key={i}
+                      cx={xp(x)}
+                      cy={yp(s.y[i] as number)}
+                      r={selected === x ? 5 : s.pointsOnly ? 1.2 : 2.5}
+                      fill={colors[j % colors.length]}
+                    />
+                  ),
+              )}
+          </g>
+        );
+      })}
+      {finite(selected) && <line x1={xp(selected)} x2={xp(selected)} y1={33} y2={224} className="science-cursor" />}
+      {series.map(
+        (s, i) =>
+          finite(s.markerX) &&
+          s.markerX >= x0 &&
+          s.markerX <= x1 && (
+            <line
+              key={`marker-${i}`}
+              x1={xp(s.markerX)}
+              x2={xp(s.markerX)}
+              y1={33}
+              y2={224}
+              stroke={colors[i % colors.length]}
+              strokeWidth={1.5}
+              strokeDasharray="5 4"
+            >
+              <title>
+                {s.name} · {s.markerX} {s.xUnit}
+              </title>
+            </line>
+          ),
+      )}
+      {(series[0]?.x ?? []).map(
+        (x, i) =>
+          finite(x) && (
+            <rect
+              key={i}
+              x={xp(x) - Math.max(3, 292 / (series[0].x.length || 1))}
+              y={32}
+              width={Math.max(6, 584 / (series[0].x.length || 1))}
+              height={192}
+              fill="transparent"
+              onMouseEnter={() => setHover(i)}
+              onClick={() => onPoint?.(i)}
+            >
+              <title>
+                {fmt(x)} {series[0].xUnit}
+                {series.map(s => ` · ${s.name}: ${sampleText(s, x)}`).join("")}
+              </title>
+            </rect>
+          ),
+      )}
+      <text x={350} y={264} textAnchor="middle">
+        {xAxis.unit || "横轴单位未记录"}
+      </text>
+      <text x={58} y={20}>
+        {yAxis.unit || "纵轴单位未记录"}
+      </text>
+    </>
+  );
   return (
     <figure className="science-plot">
       <figcaption>{label}</figcaption>
-      <svg viewBox="0 0 700 270" role="img" aria-label={label} onMouseLeave={() => setHover(null)}>
-        {[0, 0.25, 0.5, 0.75, 1].map(t => (
-          <g key={t}>
-            <line x1={96} y1={43 + t * 177} x2={650} y2={43 + t * 177} className="science-grid" />
-            <text x={88} y={47 + t * 177} textAnchor="end">
-              {yAxis.format(y1 - t * (y1 - y0))}
-            </text>
-            <text x={96 + t * 554} y={240} textAnchor="middle">
-              {xAxis.format(x0 + t * (x1 - x0))}
-            </text>
-          </g>
-        ))}
-        {series.map((s, j) => {
-          let pen = false;
-          const path = s.x
-            .map((x, i) => {
-              const y = s.y[i];
-              if (!finite(x) || !finite(y)) {
-                pen = false;
-                return "";
-              }
-              const command = pen ? "L" : "M";
-              pen = true;
-              return `${command}${xp(x)},${yp(y)}`;
-            })
-            .join(" ");
-          return (
-            <g key={j}>
-              <path d={path} fill="none" stroke={colors[j % colors.length]} strokeWidth={2.3} />
-              {s.x.length < 180 &&
-                s.x.map(
-                  (x, i) =>
-                    finite(x) &&
-                    finite(s.y[i]) && (
-                      <circle
-                        key={i}
-                        cx={xp(x)}
-                        cy={yp(s.y[i] as number)}
-                        r={selected === x ? 5 : 2.5}
-                        fill={colors[j % colors.length]}
-                      />
-                    ),
-                )}
-            </g>
-          );
-        })}
-        {finite(selected) && <line x1={xp(selected)} x2={xp(selected)} y1={33} y2={224} className="science-cursor" />}
-        {series.map(
-          (s, i) =>
-            finite(s.markerX) &&
-            s.markerX >= x0 &&
-            s.markerX <= x1 && (
-              <line
-                key={`marker-${i}`}
-                x1={xp(s.markerX)}
-                x2={xp(s.markerX)}
-                y1={33}
-                y2={224}
-                stroke={colors[i % colors.length]}
-                strokeWidth={1.5}
-                strokeDasharray="5 4"
-              >
-                <title>
-                  {s.name} · {s.markerX} {s.xUnit}
-                </title>
-              </line>
-            ),
-        )}
-        {(series[0]?.x ?? []).map(
-          (x, i) =>
-            finite(x) && (
-              <rect
-                key={i}
-                x={xp(x) - Math.max(3, 292 / (series[0].x.length || 1))}
-                y={32}
-                width={Math.max(6, 584 / (series[0].x.length || 1))}
-                height={192}
-                fill="transparent"
-                onMouseEnter={() => setHover(i)}
-                onClick={() => onPoint?.(i)}
-              >
-                <title>
-                  {fmt(x)} {series[0].xUnit}
-                  {series.map(s => ` · ${s.name}: ${sampleText(s, x)}`).join("")}
-                </title>
-              </rect>
-            ),
-        )}
-        <text x={350} y={264} textAnchor="middle">
-          {xAxis.unit || "横轴单位未记录"}
-        </text>
-        <text x={58} y={20}>
-          {yAxis.unit || "纵轴单位未记录"}
-        </text>
-      </svg>
+      {parameters ? (
+        <AnnotatedPulseChart
+          width={700}
+          height={270}
+          label={label}
+          parameters={parameters}
+          onMouseLeave={() => setHover(null)}
+        >
+          {graphic}
+        </AnnotatedPulseChart>
+      ) : (
+        <svg viewBox="0 0 700 270" role="img" aria-label={label} onMouseLeave={() => setHover(null)}>
+          {graphic}
+        </svg>
+      )}
       <div className="science-legend">
         {series.map((s, i) => (
           <span key={i}>
@@ -781,19 +804,24 @@ function ScienceWorkspace(props: ScienceWorkbenchProps) {
         </div>
       )}
       <div className="science-content">
-        {props.comparisonSource && !routedToQutip && (tab === "signals" || engine === "bloch") && tab === (props.comparisonSource.panel ?? "compare") && (
-          <div aria-live="polite">
-            {linked.status === "loading" && <p role="status">正在载入该节点的指定采集记录…</p>}
-            {linked.status === "error" && (
-              <>
-                <PanelError value={linked.message ?? "指定采集载入失败"} />
-                <button onClick={() => setLinkRetry(value => value + 1)}>重试载入该次采集</button>
-              </>
-            )}
-            {linked.status === "ready" && <p className="science-note">已载入所选采集</p>}
-          </div>
+        {props.comparisonSource &&
+          !routedToQutip &&
+          (tab === "signals" || engine === "bloch") &&
+          tab === (props.comparisonSource.panel ?? "compare") && (
+            <div aria-live="polite">
+              {linked.status === "loading" && <p role="status">正在载入该节点的指定采集记录…</p>}
+              {linked.status === "error" && (
+                <>
+                  <PanelError value={linked.message ?? "指定采集载入失败"} />
+                  <button onClick={() => setLinkRetry(value => value + 1)}>重试载入该次采集</button>
+                </>
+              )}
+              {linked.status === "ready" && <p className="science-note">已载入所选采集</p>}
+            </div>
+          )}
+        {tab === "pulse" && (
+          <PulsePanel key={JSON.stringify([props.workflow?.id, props.workflow?.currentNodeId])} {...panel} />
         )}
-        {tab === "pulse" && <PulsePanel {...panel} />}
         {tab === "signals" &&
           (props.comparisonSource?.panel === "signals" ? (
             linked.status === "ready" &&
@@ -807,20 +835,40 @@ function ScienceWorkspace(props: ScienceWorkbenchProps) {
             <SignalPanel {...panel} />
           ))}
         {tab === "bloch" && <BlochPanel {...panel} />}
-        {tab === "compare" && <>
-          <div className="qutip-engine" role="group" aria-label="仿真引擎">
-            <button aria-pressed={engine === "bloch"} onClick={() => {
-              const url = new URL(location.href);
-              url.searchParams.delete(JOB_QUERY);
-              history.replaceState(null, "", url);
-              setEngine("bloch");
-            }}>Bloch</button>
-            <button aria-pressed={engine === "qutip"} onClick={() => setEngine("qutip")}>QuTiP</button>
-          </div>
-          {engine === "qutip" ? <QutipComparison gateway={props.gateway} records={panel.records} source={props.comparisonSource?.panel ? undefined : props.comparisonSource}
-            reportId={new URLSearchParams(globalThis.location?.search).get(JOB_QUERY) ?? undefined} Plot={Plot}/> :
-            (!props.comparisonSource || props.comparisonSource.panel === "signals" || routedToQutip || linked.status === "ready") && <ComparePanel {...panel}/>}
-        </>}
+        {tab === "compare" && (
+          <>
+            <div className="qutip-engine" role="group" aria-label="仿真引擎">
+              <button
+                aria-pressed={engine === "bloch"}
+                onClick={() => {
+                  const url = new URL(location.href);
+                  url.searchParams.delete(JOB_QUERY);
+                  history.replaceState(null, "", url);
+                  setEngine("bloch");
+                }}
+              >
+                Bloch
+              </button>
+              <button aria-pressed={engine === "qutip"} onClick={() => setEngine("qutip")}>
+                QuTiP
+              </button>
+            </div>
+            {engine === "qutip" ? (
+              <QutipComparison
+                gateway={props.gateway}
+                records={panel.records}
+                source={props.comparisonSource?.panel ? undefined : props.comparisonSource}
+                reportId={new URLSearchParams(globalThis.location?.search).get(JOB_QUERY) ?? undefined}
+                Plot={Plot}
+              />
+            ) : (
+              (!props.comparisonSource ||
+                props.comparisonSource.panel === "signals" ||
+                routedToQutip ||
+                linked.status === "ready") && <ComparePanel {...panel} />
+            )}
+          </>
+        )}
         {tab === "stability" && <StabilityPanel {...panel} />}
         {tab === "drag" && <DragPanel {...panel} />}
         {tab === "shelve" && <ShelvePanel {...panel} />}
@@ -971,34 +1019,6 @@ function PulsePanel(props: PanelProps) {
     };
   }, [props.workflow?.id]);
 
-  const edges = (() => {
-    try {
-      return pulseEdges({
-        xyWidthNs: input.durationNs,
-        gapNs: input.xyGapNs,
-        readoutStartNs: 2 * input.durationNs + input.xyGapNs + input.delayNs,
-        readoutWidthNs: input.readoutDurationNs,
-        captureDelayNs: input.acquisitionDelayNs,
-      });
-    } catch {
-      return undefined;
-    }
-  })();
-  if (edges) {
-    edges.xy = edges.xy.map(([a, b]) => [a + input.delayNs, b + input.delayNs]);
-    edges.readOut[1] = edges.readOut[0] + input.acquisitionDurationNs;
-  }
-  const end = edges ? Math.max(edges.readOut[1], edges.readIn[1]) : 2200;
-  const xmax = zoom ? Math.max(60, 2 * input.durationNs + input.xyGapNs + 10) : end;
-  const xp = (n: number) => 96 + (n / xmax) * 720;
-  const rows = edges
-    ? [
-        { id: "XY1", channel: "XY", y: 70, start: edges.xy[0][0], end: edges.xy[0][1] },
-        { id: "XY2", channel: "XY", y: 70, start: edges.xy[1][0], end: edges.xy[1][1] },
-        { id: "Read in", channel: "Read in", y: 174, start: edges.readIn[0], end: edges.readIn[1] },
-        { id: "Read out", channel: "Read out", y: 226, start: edges.readOut[0], end: edges.readOut[1] },
-      ]
-    : [];
   const read = selected.startsWith("Read"),
     isCapture = selected === "Read out";
   return (
@@ -1012,7 +1032,7 @@ function PulsePanel(props: PanelProps) {
               : props.workflow
                 ? "尚未载入当前参数；未知字段留空"
                 : "当前为可编辑模型示例"}
-            。CLK = 100 MHz，Z 在序列内恒定。
+            。模型参考时钟 100 MHz，Z 保持设定值。
           </p>
         </div>
         <button onClick={() => setZoom(!zoom)}>{zoom ? "查看全部时序" : "放大 XY 间隔"}</button>
@@ -1027,87 +1047,29 @@ function PulsePanel(props: PanelProps) {
                 : "载入当前参数"}
           </button>
         )}
-        <small>时序间隔、采集窗口与 Z 值为模型输入；不代表硬件已确认值。页面状态更新不会覆盖本地草稿。</small>
+        <small>图中间隔、采集窗口与 Z 偏置取自本页模型。</small>
       </div>
       <PanelError value={loadError} />
-      <svg className="science-timing" viewBox="0 0 850 294" role="img" aria-label="脉冲时序，点选脉冲编辑">
-        <defs>
-          <clipPath id="science-timing-clip">
-            <rect x="94" y="35" width="725" height="230" />
-          </clipPath>
-        </defs>
-        {["CLK", "XY", "Z", "Read in", "Read out"].map((c, i) => (
-          <g key={c}>
-            <text x="10" y={25 + i * 52}>
-              {c}
-            </text>
-            <line x1="96" x2="816" y1={30 + i * 52} y2={30 + i * 52} className="science-grid" />
-          </g>
-        ))}
-        <text x="108" y="24">
-          100 MHz · 10 ns / 周期
-        </text>
-        <g clipPath="url(#science-timing-clip)">
-          <line x1="96" x2="816" y1="122" y2="122" stroke={colors[2]} strokeWidth="3" />
-          {rows.map((r, i) => (
-            <g
-              key={r.id}
-              tabIndex={0}
-              role="button"
-              aria-label={`选择 ${r.id}`}
-              onClick={() => setSelected(r.id)}
-              onKeyDown={e => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  setSelected(r.id);
-                }
-              }}
-            >
-              <rect
-                x={xp(r.start)}
-                y={r.y - 19}
-                width={Math.max(2, xp(r.end) - xp(r.start))}
-                height="30"
-                rx="3"
-                fill={colors[i % colors.length]}
-                opacity={selected === r.id ? 1 : 0.6}
-                stroke={selected === r.id ? "currentColor" : "none"}
-                strokeWidth="2"
-              />
-              <title>
-                {r.id}：{fmt(r.start)}–{fmt(r.end)} ns
-              </title>
-            </g>
-          ))}
-        </g>
-        {[0, 0.25, 0.5, 0.75, 1].map(t => (
-          <text key={t} x={96 + t * 720} y="286" textAnchor="middle">
-            {fmt(t * xmax)} ns
-          </text>
-        ))}
-      </svg>
-      <div className="science-segment-picks">
-        {rows.map(r => (
-          <button className={selected === r.id ? "active" : ""} key={r.id} onClick={() => setSelected(r.id)}>
-            {r.id}
-            <small>
-              {fmt(r.start)}–{fmt(r.end)} ns
-            </small>
-          </button>
-        ))}
-      </div>
+      <SciencePulseSequence input={input} selected={selected} zoom={zoom} onSelect={setSelected} />
       <h4>
-        {selected} · {read ? "读出配置" : "XY 共用驱动配置"}
+        {selected} · {isCapture ? "ADC 采集窗口" : read ? "读出激励" : "XY 共用驱动配置"}
       </h4>
       <div className="science-form">
+        {isCapture ? (
+          <label className="science-field">
+            <span>幅度</span>
+            <output>未提供（接收窗口）</output>
+          </label>
+        ) : (
+          <NumberField
+            label="幅度"
+            unit="a.u."
+            value={read ? input.readoutAmplitude : input.amplitude}
+            onChange={v => update(read ? "readoutAmplitude" : "amplitude", v)}
+          />
+        )}
         <NumberField
-          label="幅度"
-          unit="a.u."
-          value={read ? input.readoutAmplitude : input.amplitude}
-          onChange={v => update(read ? "readoutAmplitude" : "amplitude", v)}
-        />
-        <NumberField
-          label="频率"
+          label={isCapture ? "读出参考频率" : "频率"}
           unit="Hz"
           min={0}
           value={read ? input.readoutFrequencyHz : input.frequencyHz}
@@ -1120,12 +1082,19 @@ function PulsePanel(props: PanelProps) {
           value={read ? (isCapture ? input.acquisitionDurationNs : input.readoutDurationNs) : input.durationNs}
           onChange={v => update(read ? (isCapture ? "acquisitionDurationNs" : "readoutDurationNs") : "durationNs", v)}
         />
-        <NumberField
-          label={`初相${(read ? input.readoutPhaseDeg : input.phaseDeg) == null ? " · 未提供" : ""}`}
-          unit="°，相对本振"
-          value={(read ? input.readoutPhaseDeg : input.phaseDeg) ?? NaN}
-          onChange={v => update(read ? "readoutPhaseDeg" : "phaseDeg", v)}
-        />
+        {isCapture ? (
+          <label className="science-field">
+            <span>回波初相</span>
+            <output>未提供</output>
+          </label>
+        ) : (
+          <NumberField
+            label={`初相${(read ? input.readoutPhaseDeg : input.phaseDeg) == null ? " · 未提供" : ""}`}
+            unit="°，包络起点的模型参考"
+            value={(read ? input.readoutPhaseDeg : input.phaseDeg) ?? NaN}
+            onChange={v => update(read ? "readoutPhaseDeg" : "phaseDeg", v)}
+          />
+        )}
       </div>
       <div className="science-form">
         <NumberField
