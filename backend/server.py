@@ -265,6 +265,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(measured_grid(self.controller.root, grid[1]))
             if path == '/api/science/qutip/sources':
                 return self._send(self._qutip().sources())
+            if path == '/api/science/qutip/overlays':
+                from .qutip_archive_overlays import catalog
+                return self._send(catalog(self.controller.root))
+            overlay = re.fullmatch(r'/api/science/qutip/overlays/([A-Za-z0-9_.-]+)', path)
+            if overlay:
+                from .qutip_archive_overlays import detail
+                return self._send(detail(self.controller.root, overlay[1]))
             if path == '/api/science/qutip/jobs':
                 return self._send(self._qutip().list())
             qutip = re.fullmatch(r'/api/science/qutip/jobs/(qt-[0-9a-f]{32})(/export)?', path)

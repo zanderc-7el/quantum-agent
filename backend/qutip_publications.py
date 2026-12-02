@@ -7,6 +7,27 @@ from pathlib import Path
 from .common import APIError
 
 
+def _model_kind(source, curve):
+    if curve.get('model_kind'):
+        return curve['model_kind']
+    # Arnold Fig. 3 averages publish the detected excited-state probability and
+    # an author fit. Their delay axes and observables also admit our Bloch model.
+    if (source['id'] == 'arnold-optical-readout' and curve.get('author_simulation')
+            and curve.get('x_label') == '延迟时间' and curve['x_unit'] in ('μs','µs')
+            and curve.get('y_label') == '激发态检出概率' and curve['y_unit'] == '1'):
+        return {'t1':'decay', 'ramsey':'damped_cosine'}.get(curve['experiment'])
+    return None
+
+
+def _observable_key(curve):
+    # Only calibrated, identified quantities can share axes across devices.
+    # The readout probability includes assignment errors and differs from P1.
+    if curve['y_unit'] == '1':
+        return {'激发态布居':'excited_state_population',
+                '激发态检出概率':'detected_excited_probability'}.get(curve.get('y_label'))
+    return None
+
+
 @lru_cache(maxsize=4)
 def _load(root):
     sources, curves = [], {}
@@ -21,6 +42,10 @@ def _load(root):
                 curves[key] = (header, curve)
                 summaries.append({field: curve[field] for field in
                                   ('id', 'label', 'experiment', 'x_unit', 'y_unit')})
+                summaries[-1].update(x_label=curve.get('x_label'), y_label=curve.get('y_label'),
+                                     observableKey=_observable_key(curve))
+                summaries[-1]['hasLocalModel'] = _model_kind(source, curve) in ('decay', 'damped_cosine')
+                summaries[-1]['hasAuthorModel'] = bool(curve.get('author_simulation'))
                 summaries[-1].update(points=len(curve['x']), comparisonType=(
                     'published' if curve.get('author_simulation') else
                     'repeat' if curve.get('calibration_curve_id') else
@@ -63,7 +88,7 @@ def measured_grid(root, grid_id):
 
 def _unavailable(reason):
     return {'available': False, 'simulation': [], 'residual': [], 'role': [],
-            'model': '', 'method': '', 'metrics': {}, 'reason': reason}
+            'model': '', 'method': '', 'metrics': {}, 'reason': reason, 'engine':None}
 
 
 def _within_trace(x, measured, kind, calibration=None):
@@ -180,16 +205,19 @@ def detail(root, curve_id):
             np.isfinite(x).all() and np.isfinite(measured).all()):
         raise ValueError(f'Invalid literature measurements: {curve_id}')
     author = curve.get('author_simulation')
+    author_result = None
     if author:
         t, y = (np.asarray(author[key], dtype=float) for key in ('x','y'))
         if t.ndim != 1 or len(t)<2 or y.shape!=t.shape or not np.isfinite(y).all() or not (
                 np.isfinite(t).all() and np.all(np.diff(t)>0)):
             raise ValueError(f'Invalid published simulation: {curve_id}')
         prediction = np.interp(x,t,y,left=np.nan,right=np.nan)
-        result = _score(measured, prediction, ['published']*len(x), np.ones(len(x),dtype=bool),
-                        author['model'], '使用作者随数据发布的模型曲线，在实测坐标上线性插值。模型覆盖范围以外只显示实测值。')
-        result.update(simulation_x=t.tolist(), simulation_y=y.tolist())
-    elif curve.get('model_kind'):
+        author_result = _score(measured, prediction, ['published']*len(x), np.ones(len(x),dtype=bool),
+                               author['model'], '使用作者随数据发布的模型曲线，在实测坐标上线性插值。模型覆盖范围以外只显示实测值。')
+        author_result.update(engine='author', simulation_x=t.tolist(), simulation_y=y.tolist())
+    kind = _model_kind(source, curve)
+    local_issue = None
+    if kind:
         calibration = None
         reference = curve.get('calibration_curve_id')
         if reference:
@@ -203,11 +231,24 @@ def detail(root, curve_id):
             if calibration.shape != measured.shape or not np.isfinite(calibration).all():
                 raise ValueError(f'Invalid literature calibration: {reference}')
         try:
-            result = _within_trace(x,measured,curve['model_kind'],calibration)
+            result = _within_trace(x,measured,kind,calibration)
             if reference:
                 result['calibration_curve_id'] = reference
+            if result['available']:
+                result['engine'] = 'RB model' if kind=='rb_decay' else 'QuTiP'
         except ModuleNotFoundError:
             result = _unavailable('本机缺少对照求解器依赖，仍可查看论文实测。')
+        if not result['available'] and author_result:
+            local_issue = result['reason']
+            result = author_result
+    elif author_result:
+        result = author_result
     else:
         result = _unavailable(curve.get('comparison_reason') or '缺少与此观测量匹配的模拟、控制条件或已验证的模型。')
-    return {**{k:v for k,v in curve.items() if k!='author_simulation'}, 'source':source, 'comparison':result}
+    extra = {}
+    if author_result and author_result is not result:
+        extra['authorComparison'] = author_result
+    if local_issue:
+        extra['localModelIssue'] = local_issue
+    return {**{k:v for k,v in curve.items() if k!='author_simulation'}, 'source':source,
+            'observableKey':_observable_key(curve), 'comparison':result, **extra}

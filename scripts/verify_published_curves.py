@@ -30,18 +30,23 @@ def audit(root):
             if not comp['available']:
                 modes['measurementOnly'] += 1
                 continue
-            scored = []
-            for measured, simulated, residual, role in zip(curve['y'], comp['simulation'],
-                                                            comp['residual'],comp['role'], strict=True):
-                if simulated is None and residual is None:
-                    continue
-                if not math.isclose(measured-simulated, residual, abs_tol=1e-12):
-                    raise ValueError(f'Residual sign or units: {entry["id"]}')
-                if role != 'calibration':
-                    scored.append(residual)
-            if len(scored)!=comp['metrics']['count'] or not math.isclose(
-                    math.sqrt(sum(r*r for r in scored)/len(scored)),comp['metrics']['rmse'],abs_tol=1e-12):
-                raise ValueError(f'Invalid score: {entry["id"]}')
+            comparisons = [comp]
+            if curve.get('authorComparison'):
+                comparisons.append(curve['authorComparison'])
+                modes['withAdditionalAuthorModel'] += 1
+            for model in comparisons:
+                scored = []
+                for measured, simulated, residual, role in zip(curve['y'], model['simulation'],
+                                                                model['residual'], model['role'], strict=True):
+                    if simulated is None and residual is None:
+                        continue
+                    if not math.isclose(measured-simulated, residual, abs_tol=1e-12):
+                        raise ValueError(f'Residual sign or units: {entry["id"]}')
+                    if role != 'calibration':
+                        scored.append(residual)
+                if len(scored)!=model['metrics']['count'] or not math.isclose(
+                        math.sqrt(sum(r*r for r in scored)/len(scored)),model['metrics']['rmse'],abs_tol=1e-12):
+                    raise ValueError(f'Invalid score: {entry["id"]}')
             modes[entry['comparisonType']] += 1
         results.append({'source':paper['id'],'points':points,'curves':len(paper['curves']),**modes})
         print(results[-1],flush=True)

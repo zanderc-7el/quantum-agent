@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
@@ -37,10 +38,14 @@ class PublicationsTest(unittest.TestCase):
         self.assertAlmostEqual(result['residual'][2],.2)
         self.assertEqual(result['metrics']['count'],2)
         self.assertEqual(result['role'],['published']*4)
+        self.assertEqual(result['engine'],'author')
+        self.assertNotIn('authorComparison',curve)
         self.assertAlmostEqual(result['metrics']['rmse'],np.sqrt((.05**2+.2**2)/2))
 
     def test_measurement_only_and_missing(self):
-        self.assertFalse(detail(self.root,'only')['comparison']['available'])
+        only = detail(self.root,'only')['comparison']
+        self.assertFalse(only['available'])
+        self.assertIsNone(only['engine'])
         with self.assertRaises(APIError):
             detail(self.root,'unknown')
 
@@ -87,3 +92,46 @@ class PublicationsTest(unittest.TestCase):
             self.assertEqual(trace['y'],row['y'])
         with self.assertRaises(APIError):
             measured_grid(root, 'missing')
+
+    def test_published_and_local_models_are_independent(self):
+        import qutip
+        project = Path(__file__).resolve().parents[1]
+        source = json.loads((project/'data/published/optical/manifest.json').read_bytes())['sources'][0]
+        curve = next(v for v in source['curves'] if v['id']=='arnold-converted-ramsey-mean')
+        # Distort only the author's archived fit. The local model must be
+        # recomputed from the calibration subset of measured observations.
+        curve['author_simulation']['y'] = [0]*len(curve['author_simulation']['y'])
+        (self.root/'data/published/test/manifest.json').write_text(
+            json.dumps({'sources':[{**source,'curves':[curve]}]}),encoding='utf-8')
+        with patch.object(qutip,'mesolve',wraps=qutip.mesolve) as solver:
+            changed = detail(self.root,curve['id'])
+        solver.assert_called_once()
+        original = detail(project,curve['id'])
+        local = changed['comparison']
+        author = changed['authorComparison']
+        self.assertEqual(local['engine'],'QuTiP')
+        self.assertEqual(local['simulation'],original['comparison']['simulation'])
+        self.assertEqual(author['engine'],'author')
+        self.assertNotEqual(author['simulation'],original['authorComparison']['simulation'])
+        self.assertEqual(author['metrics']['count'],len(curve['x']))
+        self.assertEqual(local['metrics']['count'],local['role'].count('holdout'))
+        self.assertEqual(changed['observableKey'],'detected_excited_probability')
+        np.testing.assert_allclose(np.array(curve['y'])-local['simulation'],local['residual'])
+        np.testing.assert_allclose(np.array(curve['y'])-author['simulation'],author['residual'])
+
+    def test_offline_author_comparison_survives_missing_local_solver(self):
+        project = Path(__file__).resolve().parents[1]
+        source = json.loads((project/'data/published/optical/manifest.json').read_bytes())['sources'][0]
+        (self.root/'data/published/test/manifest.json').write_text(json.dumps({'sources':[source]}))
+        with patch('backend.qutip_publications._within_trace',side_effect=ModuleNotFoundError):
+            result = detail(self.root,'arnold-mw-t1-mean')
+        self.assertTrue(result['comparison']['available'])
+        self.assertEqual(result['comparison']['engine'],'author')
+        self.assertTrue(result['localModelIssue'])
+        self.assertNotIn('authorComparison',result)
+
+    def test_analytic_rb_is_not_labelled_as_qutip(self):
+        project = Path(__file__).resolve().parents[1]
+        rb = detail(project,'xiong-rb-241023083034-0')
+        self.assertEqual(rb['comparison']['engine'],'RB model')
+        self.assertIsNone(rb['observableKey'])
