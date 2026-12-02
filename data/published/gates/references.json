@@ -1,0 +1,35 @@
+[
+  {
+    "id": "storz-remote-bell",
+    "title": "Loophole-free Bell inequality violation with superconducting circuits",
+    "authors": "Simon Storz et al.",
+    "year": 2023,
+    "paper_url": "https://doi.org/10.1038/s41586-023-05885-0",
+    "data_url": "https://doi.org/10.3929/ethz-b-000624026",
+    "license": "见 ETH 馆藏条目",
+    "description": "远端超导电路的 Bell 测试。图 2b 并列展示实验密度矩阵与主方程预测。这里只索引论文与 ETH 馆藏。",
+    "curves": []
+  },
+  {
+    "id": "arute-sycamore-benchmark",
+    "title": "Quantum supremacy using a programmable superconducting processor",
+    "authors": "Frank Arute et al.",
+    "year": 2019,
+    "paper_url": "https://doi.org/10.1038/s41586-019-1666-5",
+    "data_url": "https://doi.org/10.5061/dryad.k6t1rj8",
+    "license": "CC0 1.0",
+    "description": "Sycamore 随机电路、实测比特串及读出校准压缩包。这里只索引原始归档，访问数据页可按电路规模下载。",
+    "curves": []
+  },
+  {
+    "id": "arute-sycamore-fermi-hubbard",
+    "title": "Observation of separated dynamics of charge and spin in the Fermi-Hubbard model",
+    "authors": "Frank Arute et al.",
+    "year": 2020,
+    "paper_url": "https://arxiv.org/abs/2010.07965",
+    "data_url": "https://doi.org/10.5061/dryad.crjdfn32v",
+    "license": "见 Dryad 数据页",
+    "description": "16 比特处理器运行费米-哈伯德模型。作者提供含原始采样、处理结果及元数据的 Cirq JSON 文件。这里只索引原始归档。",
+    "curves": []
+  }
+]

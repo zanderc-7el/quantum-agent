@@ -13,6 +13,7 @@ data/
 !data/
 data/*
 !data/.gitkeep
+!data/published/
 logs/
 reports/
 adapters/arclight_runtime/offline_rb_analysis/
