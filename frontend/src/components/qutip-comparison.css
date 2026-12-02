@@ -120,6 +120,238 @@
   height: 8px;
   border-radius: 3px;
 }
+.pub-workbench {
+  --pub-ink: #79bdff;
+  --pub-model: #ffad76;
+  --pub-hold: #5bcab1;
+}
+:root[data-theme="light"] .pub-workbench {
+  --pub-ink: #346caf;
+  --pub-model: #c16529;
+  --pub-hold: #137c74;
+}
+.pub-workbench .science-card-title,
+.pub-chart-controls,
+.pub-links,
+.pub-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+.pub-workbench .science-card-title > span,
+.pub-links small {
+  color: var(--science-muted);
+  font-size: 0.9em;
+}
+.pub-filters,
+.pub-picks {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 12px;
+  margin-block: 14px;
+}
+.pub-filters {
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+}
+.pub-paginated {
+  grid-template-columns: minmax(0, 3fr) minmax(130px, 1fr) minmax(0, 2.5fr);
+}
+.pub-workbench select,
+.pub-workbench input {
+  max-width: 100%;
+}
+.pub-paper {
+  padding: 16px 0 12px;
+  border-bottom: 1px solid var(--science-line);
+}
+.pub-paper h4,
+.pub-evidence h4 {
+  margin: 8px 0 4px;
+  overflow-wrap: anywhere;
+}
+.pub-paper p,
+.pub-method p,
+.pub-evidence p {
+  margin: 6px 0;
+}
+.pub-paper a {
+  color: var(--teal);
+  text-underline-offset: 3px;
+}
+.pub-evidence {
+  margin-top: 20px;
+}
+.pub-evidence .pub-metrics {
+  gap: 12px 25px;
+  margin: 12px 0 18px;
+}
+.pub-metrics dd {
+  font-size: 1.3em;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.pub-metrics small {
+  font-size: 0.7em;
+  font-weight: normal;
+}
+.pub-chart-controls {
+  justify-content: space-between;
+}
+.pub-chart-controls label {
+  cursor: pointer;
+}
+.pub-chart figure {
+  border: 1px solid var(--science-line);
+  border-radius: 8px;
+  padding: 14px;
+  margin: 10px 0;
+}
+.pub-chart figcaption {
+  font-weight: 650;
+}
+.pub-chart svg {
+  width: 100%;
+  max-height: 445px;
+  display: block;
+}
+.pub-chart svg text {
+  fill: var(--science-ink);
+  font: 12px sans-serif;
+}
+.pub-grid {
+  stroke: var(--science-line);
+  stroke-width: 1px;
+}
+.pub-reference {
+  stroke: var(--science-muted);
+  stroke-dasharray: 5 4;
+  fill: none;
+}
+.pub-model {
+  fill: none;
+  stroke: var(--pub-model);
+  stroke-width: 2.2;
+}
+.pub-observed {
+  fill: var(--pub-ink);
+}
+.pub-bin {
+  fill: var(--pub-ink);
+  fill-opacity: 0.83;
+  stroke: var(--science-card);
+  stroke-width: 0.3;
+}
+.pub-bin-key {
+  display: inline-block;
+  width: 9px;
+  height: 8px;
+  background: var(--pub-ink);
+}
+.pub-sweep {
+  margin-block: 14px;
+}
+.pub-heatmap {
+  border: 1px solid var(--science-line);
+  border-radius: 8px;
+  margin: 8px 0;
+  padding: 14px;
+}
+.pub-heatmap figcaption {
+  font-weight: 650;
+}
+.pub-heatmap svg {
+  display: block;
+  width: 100%;
+  max-height: 380px;
+}
+.pub-heatmap svg text {
+  fill: var(--science-ink);
+  font: 12px sans-serif;
+}
+.pub-heatmap svg rect {
+  cursor: pointer;
+  shape-rendering: crispEdges;
+}
+.pub-heatmap label {
+  max-width: 230px;
+  margin-top: 12px;
+}
+.pub-heldout {
+  fill: var(--pub-hold);
+}
+.pub-errors {
+  stroke: var(--pub-ink);
+  opacity: 0.58;
+  stroke-width: 1;
+  fill: none;
+}
+.pub-cursor {
+  stroke: var(--science-ink);
+  fill: none;
+  stroke-width: 1.2;
+}
+.pub-legend {
+  font-size: 0.86em;
+  color: var(--science-muted);
+  margin: 4px 0 8px;
+}
+.pub-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pub-dot,
+.pub-diamond {
+  width: 8px;
+  height: 8px;
+  display: inline-block;
+}
+.pub-dot {
+  background: var(--pub-ink);
+  border-radius: 50%;
+}
+.pub-diamond {
+  background: var(--pub-hold);
+  transform: rotate(45deg);
+}
+.pub-line,
+.pub-dash {
+  width: 20px;
+  height: 0;
+  display: inline-block;
+}
+.pub-line {
+  border-top: 2px solid var(--pub-model);
+}
+.pub-dash {
+  border-top: 1px dashed var(--science-muted);
+}
+.pub-inspect {
+  color: var(--science-muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9em;
+}
+.pub-method {
+  margin-block: 16px;
+}
+.pub-method h5 {
+  font-size: 1em;
+  margin: 0 0 3px;
+}
+.pub-provenance dl > div {
+  max-width: 100%;
+}
+@media (max-width: 650px) {
+  .pub-picks,
+  .pub-paginated,
+  .pub-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pub-chart figure {
+    padding: 8px;
+  }
+}
 @media (max-width: 800px) {
   .qutip-grid {
     grid-template-columns: minmax(0, 1fr);

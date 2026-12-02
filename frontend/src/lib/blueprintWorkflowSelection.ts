@@ -9,7 +9,10 @@ export function blueprintRouteUrl(current: string, view: WorkspaceView, hash: st
   const url = new URL(current);
   // A link names a task on the blueprint only. Leaving it must not pin the next navigation.
   url.searchParams.delete("workflow");
-  if (view !== "science" || hash.startsWith("#science?")) url.searchParams.delete("qutipJob");
+  if (view !== "science" || hash.startsWith("#science?")) {
+    url.searchParams.delete("qutipJob");
+    url.searchParams.delete("qutipPublications");
+  }
   if (view === "blueprint" && explicitId) url.searchParams.set("workflow", explicitId);
   url.hash = hash;
   return url.pathname + url.search + url.hash;

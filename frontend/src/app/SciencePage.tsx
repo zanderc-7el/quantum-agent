@@ -46,7 +46,7 @@ export default function SciencePage({
         <p role="status">{connection === "live" ? "找不到来源工作流" : "正在读取来源工作流…"}</p>
       ) : (
         <ScienceWorkbench
-          key={comparisonSource ? comparisonKey : (workflow?.id ?? "standalone")}
+          key={comparisonSource ? comparisonKey : "standalone"}
           comparisonSource={comparisonSource}
           gateway={gateway}
           workflow={workflow}

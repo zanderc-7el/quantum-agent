@@ -2,6 +2,7 @@ import BlochProtocolTimeline from "./BlochProtocolTimeline";
 import BlochLabWorkspace from "./BlochLabWorkspace";
 import ReadoutCalibrationImport from "./ReadoutCalibrationImport";
 import QutipComparison, { JOB_QUERY } from "./QutipComparison";
+import { PUBLICATIONS_QUERY } from "./PublicationComparison";
 import AnnotatedPulseChart, { type PulseFigureParameters } from "./AnnotatedPulseChart";
 import SciencePulseSequence from "./SciencePulseSequence";
 import { blochDefaults, deriveBlochReplay } from "../lib/blochReplay";
@@ -573,10 +574,18 @@ function PanelError({ value }: { value: string }) {
 }
 
 export default function ScienceWorkbench(props: ScienceWorkbenchProps) {
+  // A pinned paper is independent of the asynchronously selected local workflow.
+  const publication = new URLSearchParams(globalThis.location?.search).has(PUBLICATIONS_QUERY);
+  const workflowKey = useRef(props.workflow?.id ?? "workspace");
+  const lastWorkflow = useRef(props.workflow?.id);
+  if (props.workflow?.id !== lastWorkflow.current) {
+    if (!publication) workflowKey.current = props.workflow?.id ?? "workspace";
+    lastWorkflow.current = props.workflow?.id;
+  }
   return (
     <ScienceWorkspace
       key={JSON.stringify([
-        props.workflow?.id ?? "workspace",
+        workflowKey.current,
         props.comparisonSource?.workflowId,
         props.comparisonSource?.nodeId,
         props.comparisonSource?.attemptId,
@@ -589,10 +598,15 @@ export default function ScienceWorkbench(props: ScienceWorkbenchProps) {
 }
 function ScienceWorkspace(props: ScienceWorkbenchProps) {
   const reportId = useRef(new URLSearchParams(globalThis.location?.search).get(JOB_QUERY) ?? "").current;
+  const publicationLink = useRef(new URLSearchParams(globalThis.location?.search).has(PUBLICATIONS_QUERY)).current;
   const routedToQutip = props.comparisonSource?.engine === "qutip";
-  const [engine, setEngine] = useState(routedToQutip || reportId ? "qutip" : "bloch");
+  const [engine, setEngine] = useState(routedToQutip || reportId || publicationLink ? "qutip" : "bloch");
   const [tab, setTab] = useState<string>(
-    props.comparisonSource ? (props.comparisonSource.panel ?? "compare") : reportId ? "compare" : "pulse",
+    props.comparisonSource
+      ? (props.comparisonSource.panel ?? "compare")
+      : reportId || publicationLink
+        ? "compare"
+        : "pulse",
   );
   const [records, setRecords] = useState<ScienceRecord[]>([]);
   const [overview, setOverview] = useState<ScienceOverview>();
@@ -843,6 +857,7 @@ function ScienceWorkspace(props: ScienceWorkbenchProps) {
                 onClick={() => {
                   const url = new URL(location.href);
                   url.searchParams.delete(JOB_QUERY);
+                  url.searchParams.delete(PUBLICATIONS_QUERY);
                   history.replaceState(null, "", url);
                   setEngine("bloch");
                 }}

@@ -5,6 +5,7 @@ import { operationId, type WorkspaceGateway, type Configuration } from "../lib/w
 import { type ScienceRecord } from "../lib/scienceGateway";
 import { publishedVersions, type PublishedConfiguration } from "../lib/workflowCreationBinding";
 import QutipGrid, { observableLabels, observableUnit, type GridPoint } from "./QutipGrid";
+import PublicationComparison, { PUBLICATIONS_QUERY } from "./PublicationComparison";
 import "./qutip-comparison.css";
 
 export const JOB_QUERY = "qutipJob";
@@ -391,6 +392,7 @@ function ComparisonView({
     name,
     x: rows.map(row => row.coordinate),
     y: rows.map(row => row[field] ?? null),
+    pointsOnly: ["i", "q", "measured", "residual"].includes(field),
     xUnit: axis.unit,
     yUnit: unit,
   });
@@ -429,7 +431,10 @@ function ComparisonView({
             makeSeries("独立复测", unit, "measured"),
             makeSeries("QuTiP 预测", unit, "predicted"),
           ])}
-          {plot("残差 · 实测 − 预测", [makeSeries("残差", unit, "residual")])}
+          {plot("残差 · 实测 − 预测", [
+            makeSeries("残差", unit, "residual"),
+            { ...makeSeries("零偏差", unit, "residual"), y: rows.map(() => 0), pointsOnly: false },
+          ])}
           {finite(residualMetric) && <p>残差统计使用 {residualMetric} 个有效配对点。</p>}
         </>
       ) : (
@@ -630,19 +635,53 @@ function ExplorationView({
   );
 }
 
-export default function QutipComparison({
-  gateway,
-  source,
-  reportId,
-  records,
-  Plot,
-}: {
+interface QutipProps {
   gateway: WorkspaceGateway;
   source?: ResultComparisonSource;
   reportId?: string;
   records: ScienceRecord[];
   Plot: Plot;
-}) {
+}
+
+export default function QutipComparison(props: QutipProps) {
+  const [published, setPublished] = useState(() =>
+    new URLSearchParams(globalThis.location?.search).has(PUBLICATIONS_QUERY),
+  );
+  const [visitedLocal, setVisitedLocal] = useState(!published);
+  const lastPublication = useRef("1");
+  const pick = (next: boolean) => {
+    if (next === published) return;
+    const url = new URL(location.href);
+    if (next) url.searchParams.set(PUBLICATIONS_QUERY, lastPublication.current);
+    else {
+      lastPublication.current = url.searchParams.get(PUBLICATIONS_QUERY) ?? "1";
+      url.searchParams.delete(PUBLICATIONS_QUERY);
+    }
+    history.replaceState(null, "", url);
+    if (!next) setVisitedLocal(true);
+    setPublished(next);
+  };
+  return (
+    <>
+      <div role="group" aria-label="实测数据来源" className="qutip-engine">
+        <button aria-pressed={!published} onClick={() => pick(false)}>
+          本机实验
+        </button>
+        <button aria-pressed={published} onClick={() => pick(true)}>
+          论文实验
+        </button>
+      </div>
+      {visitedLocal && (
+        <div hidden={published}>
+          <LocalComparison {...props} />
+        </div>
+      )}
+      {published && <PublicationComparison gateway={props.gateway} />}
+    </>
+  );
+}
+
+function LocalComparison({ gateway, source, reportId, records, Plot }: QutipProps) {
   const [sources, setSources] = useState<Source[]>([]);
   const [version, setVersion] = useState<string | null>();
   const [calibration, setCalibration] = useState("");
