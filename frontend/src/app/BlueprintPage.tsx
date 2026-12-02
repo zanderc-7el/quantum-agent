@@ -12,6 +12,8 @@ import type {
 } from "../types";
 import { reportUrl } from "../lib/remoteGateway";
 import type { Health, RemoteGateway } from "../lib/remoteGateway";
+import type { WorkspaceGateway } from "../lib/workspaceGateway";
+import StationOverview from "../components/StationOverview";
 import type { WorkspaceView } from "../lib/resultComparisonRoute";
 import { currentResultComparisonSource, type ResultComparisonSource } from "../lib/resultComparisonSource";
 import { blueprintAttemptContext } from "../lib/blueprintLiveFeed";
@@ -45,6 +47,8 @@ import StatusBadge from "./StatusBadge";
 
 export interface BlueprintPageProps {
   gateway: RemoteGateway;
+  workspaceApi: WorkspaceGateway;
+  connected: boolean;
   workflow: Workflow;
   node: ExperimentNode;
   workflows: Workflow[];
@@ -74,6 +78,8 @@ export interface BlueprintPageProps {
 
 export default function BlueprintPage({
   gateway,
+  workspaceApi,
+  connected,
   workflow,
   node,
   workflows,
@@ -241,6 +247,13 @@ export default function BlueprintPage({
               </aside>
             )}
           </div>
+          <StationOverview
+            key={workflow.id}
+            api={workspaceApi}
+            workflow={workflow}
+            selected={node}
+            connected={connected}
+          />
           <div className="rp-selected-result">
             <div className="rp-section-heading">
               <h2>{node.label} · 测量结果</h2>

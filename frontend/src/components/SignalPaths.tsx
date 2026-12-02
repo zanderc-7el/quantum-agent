@@ -13,7 +13,15 @@ const kind: Record<string, string> = {
   adc: "采集器",
   other: "其他",
 };
-export default function SignalPaths({ scope, paths = [] }: { scope: string; paths?: SignalPath[] }) {
+export default function SignalPaths({
+  scope,
+  paths = [],
+  onInspect,
+}: {
+  scope: string;
+  paths?: SignalPath[];
+  onInspect?: (path: SignalPath) => void;
+}) {
   const [selection, setSelection] = useState<{ scope: string; id: string }>();
   const [zoom, setZoom] = useState(1);
   const selected = selection?.scope === scope ? paths.find(p => p.id === selection.id) : undefined;
@@ -47,7 +55,10 @@ export default function SignalPaths({ scope, paths = [] }: { scope: string; path
                 key={p.id}
                 aria-pressed={selected?.id === p.id}
                 className={selected?.id === p.id ? "primary" : "secondary"}
-                onClick={() => setSelection({ scope, id: p.id })}
+                onClick={() => {
+                  setSelection({ scope, id: p.id });
+                  onInspect?.(p);
+                }}
               >
                 {p.label} · {p.confirmation === "confirmed" ? "已确认" : "待核实"}
               </button>

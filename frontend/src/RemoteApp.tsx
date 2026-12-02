@@ -484,6 +484,8 @@ export default function RemoteApp() {
           (workflow && node ? (
             <BlueprintPage
               gateway={gateway}
+              workspaceApi={workspaceApi}
+              connected={connection === "live"}
               workflow={workflow}
               node={node}
               workflows={workflows}
@@ -605,6 +607,9 @@ export default function RemoteApp() {
         <Dialog label="运行环境" onClose={() => setModal(null)}>
           <RuntimeSettings
             gateway={gateway}
+            workspaceApi={workspaceApi}
+            workflow={workflow}
+            node={node}
             catalog={catalog}
             health={health}
             connection={connection}

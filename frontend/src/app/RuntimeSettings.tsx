@@ -1,13 +1,18 @@
 import { RefreshCw } from "lucide-react";
-import type { AdapterIdentity, Catalog } from "../types";
+import type { AdapterIdentity, Catalog, ExperimentNode, Workflow } from "../types";
 import type { ConnectionState, Health, RemoteGateway } from "../lib/remoteGateway";
+import type { WorkspaceGateway } from "../lib/workspaceGateway";
 import LocalArchivePanel from "../components/LocalArchivePanel";
+import StationOverview from "../components/StationOverview";
 import { HardwareStatus, jsonText } from "../components/RemotePanels";
 import { connectionLabels } from "./labels";
 
 /** Read-only view of the local service, the model service and the measurement executor. */
 export default function RuntimeSettings({
   gateway,
+  workspaceApi,
+  workflow,
+  node,
   catalog,
   health,
   connection,
@@ -15,6 +20,9 @@ export default function RuntimeSettings({
   onRecheck,
 }: {
   gateway: RemoteGateway;
+  workspaceApi: WorkspaceGateway;
+  workflow?: Workflow;
+  node?: ExperimentNode;
   catalog?: Catalog;
   health?: Health;
   connection: ConnectionState;
@@ -24,6 +32,13 @@ export default function RuntimeSettings({
   return (
     <>
       <h2>运行环境与连接</h2>
+      <StationOverview
+        api={workspaceApi}
+        workflow={workflow}
+        selected={node}
+        connected={connection === "live"}
+        settings
+      />
       <LocalArchivePanel gateway={gateway} />
       <details>
         <summary>服务连接</summary>
