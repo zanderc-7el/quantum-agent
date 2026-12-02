@@ -1,10 +1,10 @@
 # 科学工作台 QuTiP 仿真实测对照
 
-验收入口为 [科学工作台](http://127.0.0.1:18766/#science)。进入「仿真实测对照 → QuTiP」。此端口使用 `quantum-control-platform-next` 的数据库和前端。八号机原工作台继续使用 8765。
+八号机的正式入口为 [科学工作台](http://127.0.0.1:8765/#science)。进入「仿真实测对照 → QuTiP」。正式应用从 `quantum-control-platform` 启动。源码验收可用 `quantum-control-platform-next` 的 [18766 工作台](http://127.0.0.1:18766/#science)。
 
 ## 在 Windows 启动
 
-在项目根目录用 PowerShell 运行。正式采集需由实验人员独立执行，本模块只读已有归档。
+在项目根目录用 PowerShell 安装 QuTiP 和构建前端。正式采集需由实验人员独立执行，本模块只读已有归档。
 
 ```powershell
 python -m pip install -r requirements-qutip.txt
@@ -12,10 +12,11 @@ Set-Location frontend
 npm.cmd ci
 npm.cmd run build
 Set-Location ..
-python -B -X utf8=0 -m backend.server --port 18766
 ```
 
-服务器使用执行上述命令的 Python。QuTiP 计算记录保存在 `data/qutip.sqlite`，迁机时可随数据库保存。源目录、控制文件和原始数据必须保持对应，任务重试会核对摘要。准备跨机复现时，从工作区另行携带获准使用的归档，保持登记中的相对路径及原始字节。源代码仓库只提交读取代码和证据登记，不携带采集产物。
+在正式目录运行 `scripts/start.ps1` 启动 8765，并确认启动脚本选用的 Python 已安装 QuTiP。要在开发目录启动独立验收服务，可运行 `python -B -X utf8=0 -m backend.server --port 18766`。
+
+QuTiP 计算记录保存在 `data/qutip.sqlite`，迁机时可随数据库保存。源目录、控制文件和原始数据必须保持对应，任务重试会核对摘要。准备跨机复现时，从工作区另行携带获准使用的归档，保持登记中的相对路径及原始字节。源代码仓库只提交读取代码和证据登记，不携带采集产物。
 
 ## A 数据和本地引擎
 
