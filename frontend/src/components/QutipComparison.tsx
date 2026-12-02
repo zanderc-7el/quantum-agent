@@ -988,7 +988,10 @@ export default function QutipComparison({ gateway, source, reportId, records, Pl
   if (jobId && !publicationId && !nativeDatasets.some(d => d.id === "job-" + jobId)) {
     nativeDatasets.push({
       id: "job-" + jobId,
-      label: job ? displayDate(job.createdAt) + " · " + statuses[job.status] : "仿真记录",
+      label: job
+        ? [job.orderedQubits?.join(" → "), displayDate(job.createdAt), job.mode === "simulation" ? "仿真" : "对照", statuses[job.status]]
+            .filter(Boolean).join(" · ")
+        : "正在载入记录…",
     });
   }
   const choosePublication = (id: string) => {
@@ -1473,7 +1476,8 @@ export default function QutipComparison({ gateway, source, reportId, records, Pl
               {(["html", "csv", "json"] as const).map(kind => (
                 <a
                   key={kind}
-                  href={`/api${endpoint}/jobs/${encodeURIComponent(job.id)}/export?format=${kind}`}
+                  aria-disabled={busy}
+                  href={busy ? undefined : `/api${endpoint}/jobs/${encodeURIComponent(job.id)}/export?format=${kind}`}
                   download
                 >
                   {kind === "html" ? "导出 HTML 报告" : `导出 ${kind.toUpperCase()}`}

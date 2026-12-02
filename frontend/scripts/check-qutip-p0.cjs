@@ -60,6 +60,8 @@ async function main() {
     assert.equal(exported.status,"completed");
     assert.equal(exported.comparison.rows.length,41);
     assert.equal(exported.comparison.metrics.comparableCount,0);
+    assert.equal(exported.comparison.metrics.excludedCount,0);
+    assert.deepEqual(exported.mask,{});
     assert.ok(Number.isFinite(exported.comparison.metrics.periodBias));
     assert.notEqual(exported.calibrationSource.operationId,exported.targetSource.operationId);
     assert.match(fs.readFileSync(path.join(output,"q11-report.html"),"utf8"),/QuTiP/);
