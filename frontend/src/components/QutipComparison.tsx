@@ -1,11 +1,17 @@
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { finite, formatScience as format, type PlotSeries } from "../lib/scienceModels";
 import { type ResultComparisonSource } from "../lib/resultComparisonSource";
 import { operationId, type WorkspaceGateway, type Configuration } from "../lib/workspaceGateway";
 import { type ScienceRecord } from "../lib/scienceGateway";
 import { publishedVersions, type PublishedConfiguration } from "../lib/workflowCreationBinding";
 import QutipGrid, { observableLabels, observableUnit, type GridPoint } from "./QutipGrid";
-import PublicationComparison, { PUBLICATIONS_QUERY } from "./PublicationComparison";
+import PublicationComparison, { PUBLICATIONS_QUERY, type PublicationCatalog } from "./PublicationComparison";
+import NativeObservableChart from "./NativeObservableChart";
+import ComparisonDatasetPicker, {
+  experimentKey,
+  initialPublication,
+  selectPublication,
+} from "./ComparisonDatasetPicker";
 import "./qutip-comparison.css";
 
 export const JOB_QUERY = "qutipJob";
@@ -437,15 +443,20 @@ function ComparisonView({
           ])}
           {finite(residualMetric) && <p>残差统计使用 {residualMetric} 个有效配对点。</p>}
         </>
+      ) : hasProjection || hasIQ ? (
+        <NativeObservableChart
+          observed={
+            hasProjection
+              ? [makeSeries("实测投影", unit, "measured")]
+              : [makeSeries("实测 I", unit, "i"), makeSeries("实测 Q", unit, "q")]
+          }
+          simulated={[makeSeries(modelQuantity, modelUnit, "population")]}
+          xLabel={axis.label ?? axisNames[axis.name] ?? axis.name}
+          cursor={selected}
+          onPoint={setSelected}
+        />
       ) : (
-        <div className="qutip-grid">
-          {plot(`QuTiP 预测 · ${modelQuantity}`, [makeSeries(modelQuantity, modelUnit, "population")])}
-          {hasProjection
-            ? plot("独立复测 · I/Q 投影", [makeSeries("实测投影", unit, "measured")])
-            : hasIQ
-              ? plot("独立复测 · 接收 I/Q", [makeSeries("实测 I", unit, "i"), makeSeries("实测 Q", unit, "q")])
-              : null}
-        </div>
+        plot(`QuTiP 预测 · ${modelQuantity}`, [makeSeries(modelQuantity, modelUnit, "population")])
       )}
       {rows.length > 0 && (
         <details className="qutip-points" open={!!selectedPoint || undefined}>
@@ -643,45 +654,14 @@ interface QutipProps {
   Plot: Plot;
 }
 
-export default function QutipComparison(props: QutipProps) {
-  const [published, setPublished] = useState(() =>
-    new URLSearchParams(globalThis.location?.search).has(PUBLICATIONS_QUERY),
+export default function QutipComparison({ gateway, source, reportId, records, Plot }: QutipProps) {
+  const [publications, setPublications] = useState<PublicationCatalog>();
+  const [publicationId, setPublicationId] = useState(() =>
+    source || reportId ? "" : new URLSearchParams(globalThis.location?.search).get(PUBLICATIONS_QUERY) || "1",
   );
-  const [visitedLocal, setVisitedLocal] = useState(!published);
-  const lastPublication = useRef("1");
-  const pick = (next: boolean) => {
-    if (next === published) return;
-    const url = new URL(location.href);
-    if (next) url.searchParams.set(PUBLICATIONS_QUERY, lastPublication.current);
-    else {
-      lastPublication.current = url.searchParams.get(PUBLICATIONS_QUERY) ?? "1";
-      url.searchParams.delete(PUBLICATIONS_QUERY);
-    }
-    history.replaceState(null, "", url);
-    if (!next) setVisitedLocal(true);
-    setPublished(next);
-  };
-  return (
-    <>
-      <div role="group" aria-label="实测数据来源" className="qutip-engine">
-        <button aria-pressed={!published} onClick={() => pick(false)}>
-          本机实验
-        </button>
-        <button aria-pressed={published} onClick={() => pick(true)}>
-          论文实验
-        </button>
-      </div>
-      {visitedLocal && (
-        <div hidden={published}>
-          <LocalComparison {...props} />
-        </div>
-      )}
-      {published && <PublicationComparison gateway={props.gateway} />}
-    </>
-  );
-}
-
-function LocalComparison({ gateway, source, reportId, records, Plot }: QutipProps) {
+  const [publicationError, setPublicationError] = useState("");
+  const [catalogAttempt, setCatalogAttempt] = useState(0);
+  const publication = useMemo(() => selectPublication(publications, publicationId), [publications, publicationId]);
   const [sources, setSources] = useState<Source[]>([]);
   const [version, setVersion] = useState<string | null>();
   const [calibration, setCalibration] = useState("");
@@ -737,6 +717,31 @@ function LocalComparison({ gateway, source, reportId, records, Plot }: QutipProp
       (!source.stage || s.stage === source.stage),
   );
   const bound = matching.length === 1 ? matching[0] : undefined;
+  useEffect(() => {
+    let live = true;
+    setPublicationError("");
+    gateway
+      .get<PublicationCatalog>(endpoint + "/publications")
+      .then(result => {
+        if (live) setPublications(result);
+      })
+      .catch(e => {
+        if (live) setPublicationError(errorText(e));
+      });
+    return () => {
+      live = false;
+    };
+  }, [gateway, catalogAttempt]);
+  useEffect(() => {
+    if (publicationId !== "1" || !publications) return;
+    const id = initialPublication(publications)?.id ?? "";
+    setPublicationId(id);
+    if (id) {
+      const url = new URL(location.href);
+      url.searchParams.set(PUBLICATIONS_QUERY, id);
+      history.replaceState(null, "", url);
+    }
+  }, [publicationId, publications]);
   useEffect(() => {
     let live = true;
     setError("");
@@ -856,6 +861,7 @@ function LocalComparison({ gateway, source, reportId, records, Plot }: QutipProp
     setChanged(false);
     setJobId(id);
     const url = new URL(location.href);
+    url.searchParams.delete(PUBLICATIONS_QUERY);
     if (id) url.searchParams.set(JOB_QUERY, id);
     else url.searchParams.delete(JOB_QUERY);
     history.replaceState(null, "", url);
@@ -944,6 +950,77 @@ function LocalComparison({ gateway, source, reportId, records, Plot }: QutipProp
   const first = job?.calibrationSource ?? sources.find(s => s.id === calibration);
   const second = job?.mode === "simulation" ? undefined : (job?.targetSource ?? sources.find(s => s.id === target));
   const archived = sources.filter(s => s.procedureId === methodId);
+  const experiment = publication ? (publication.curve?.experiment ?? "reference") : experimentKey(methodId);
+  const nativeMethods = useMemo(() => {
+    if (catalog.some(m => m.id === "sq_rabi_amplitude") || !sources.some(s => s.procedureId === "sq_rabi_amplitude")) {
+      return catalog;
+    }
+    return [{ id: "sq_rabi_amplitude", label: methods.sq_rabi_amplitude }, ...catalog];
+  }, [catalog, sources]);
+  const matchingMethod = nativeMethods.find(m => experimentKey(m.id) === experiment);
+  const experimentSources = sources.filter(s => experimentKey(s.procedureId) === experiment);
+  const experimentJobs = jobs.filter(
+    j =>
+      j.status === "completed" &&
+      (j.procedureId || j.targetSource?.procedureId) &&
+      experimentKey(j.procedureId ?? j.targetSource!.procedureId) === experiment,
+  );
+  const nativeDatasets = [
+    ...(matchingMethod
+      ? [
+          {
+            id: "setup",
+            label: experimentSources.length
+              ? [...new Set(experimentSources.map(s => s.orderedQubits.join(" → ")))].join("、") + " · 采集记录"
+              : matchingMethod.label + " · 仿真参数",
+          },
+        ]
+      : []),
+    ...experimentJobs.map(j => ({
+      id: "job-" + j.id,
+      label:
+        (j.orderedQubits ?? j.targetSource?.orderedQubits ?? []).join(" → ") +
+        " · " +
+        displayDate(j.createdAt) +
+        ((j.mode ?? (j.calibrationSource ? "comparison" : "simulation")) === "simulation" ? " · 仿真" : " · 对照"),
+    })),
+  ];
+  if (jobId && !publicationId && !nativeDatasets.some(d => d.id === "job-" + jobId)) {
+    nativeDatasets.push({
+      id: "job-" + jobId,
+      label: job ? displayDate(job.createdAt) + " · " + statuses[job.status] : "仿真记录",
+    });
+  }
+  const choosePublication = (id: string) => {
+    if (!id) return;
+    if (jobId) historySelection("");
+    setPublicationId(id);
+    const url = new URL(location.href);
+    url.searchParams.delete(JOB_QUERY);
+    url.searchParams.set(PUBLICATIONS_QUERY, id);
+    history.replaceState(null, "", url);
+  };
+  const chooseNative = (method: string, id?: string) => {
+    setPublicationId("");
+    selectMethod(method);
+    historySelection(id ?? "");
+  };
+  const pickExperiment = (key: string, native?: string) => {
+    const curves = publications?.sources.flatMap(p => p.curves.filter(c => c.experiment === key)) ?? [];
+    const preferred =
+      curves.find(c => c.hasLocalModel && c.hasAuthorModel) ?? curves.find(c => c.hasLocalModel) ?? curves[0];
+    if (preferred && (publication || !native)) choosePublication(preferred.id);
+    else if (native) chooseNative(native);
+    else if (preferred) choosePublication(preferred.id);
+  };
+  const pickDataset = (id: string, native?: string) => {
+    if (id.startsWith("source-")) {
+      const paper = publications?.sources.find(p => "source-" + p.id === id);
+      if (paper) choosePublication(paper.curves.find(c => c.experiment === experiment)?.id ?? id);
+    } else if (native) {
+      chooseNative(native, id.startsWith("job-") ? id.slice(4) : undefined);
+    }
+  };
   const isExploration = methodId !== "sq_rabi_amplitude" && (!calibration || !target);
   const availableResources = chips.find(v => v.id === chip)?.qubits ?? [];
   const targetCount = paired ? 2 : 1;
@@ -961,14 +1038,61 @@ function LocalComparison({ gateway, source, reportId, records, Plot }: QutipProp
       r.scope.resourceId === second?.orderedQubits[0] &&
       (!second?.chipVersionId || r.scope.chipVersionId === second.chipVersionId),
   );
-  return (
-    <article className="science-card qutip-comparison">
+  const header = (
+    <>
       <header className="science-card-title">
         <h3>QuTiP 仿真实测对照</h3>
         <span className="science-pill">
           {version ? `QuTiP ${version}` : version === null ? "本机未安装 QuTiP" : "读取引擎…"}
         </span>
       </header>
+      <ComparisonDatasetPicker
+        methods={nativeMethods}
+        catalog={publications}
+        publication={publication}
+        nativeMethod={methodId}
+        nativeDatasets={nativeDatasets}
+        datasetValue={jobId ? "job-" + jobId : "setup"}
+        disabled={busy}
+        onExperiment={pickExperiment}
+        onDataset={pickDataset}
+        onCurve={choosePublication}
+      />
+      {publicationError && (
+        <p className="science-error" role="alert">
+          {publicationError} <button onClick={() => setCatalogAttempt(v => v + 1)}>重新加载数据集</button>
+        </p>
+      )}
+    </>
+  );
+  if (publication && publications) {
+    return (
+      <article className="science-card qutip-comparison pub-workbench">
+        {header}
+        <PublicationComparison
+          gateway={gateway}
+          catalog={publications}
+          paper={publication.paper}
+          curve={publication.curve}
+          onSelect={choosePublication}
+        />
+      </article>
+    );
+  }
+  if (publicationId && !publications && !publicationError) {
+    return (
+      <article className="science-card qutip-comparison pub-workbench">
+        {header}
+        <p role="status">正在读取数据集…</p>
+      </article>
+    );
+  }
+  return (
+    <article className="science-card qutip-comparison pub-workbench">
+      {header}
+      {publicationId && publications && !publication && (
+        <p role="status">链接中的数据已不在此目录，可重新选择数据集。</p>
+      )}
       {source && version !== undefined && !bound && (
         <p className="qutip-notice">该采集尚无匹配的 QuTiP 来源。请手动选择记录。</p>
       )}
@@ -978,26 +1102,6 @@ function LocalComparison({ gateway, source, reportId, records, Plot }: QutipProp
           void run();
         }}
       >
-        {!!catalog.length && (
-          <label className="science-field">
-            <span>实验</span>
-            <select
-              aria-label="QuTiP 实验"
-              value={methodId}
-              disabled={busy}
-              onChange={e => selectMethod(e.currentTarget.value)}
-            >
-              {!catalog.some(item => item.id === "sq_rabi_amplitude") && (
-                <option value="sq_rabi_amplitude">幅度 Rabi</option>
-              )}
-              {catalog.map(item => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
         {archived.length > 0 && (
           <div className="science-form">
             <label className="science-field">

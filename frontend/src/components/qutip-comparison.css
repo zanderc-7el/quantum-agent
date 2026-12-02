@@ -144,18 +144,29 @@
   color: var(--science-muted);
   font-size: 0.9em;
 }
-.pub-filters,
-.pub-picks {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 12px;
-  margin-block: 14px;
+.comparison-picks,
+.comparison-overlay-picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 16px;
+  margin-block: 12px;
 }
-.pub-filters {
-  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+.comparison-picks .science-field,
+.comparison-overlay-picks .science-field {
+  flex: 1 1 155px;
+  min-width: 0;
 }
-.pub-paginated {
-  grid-template-columns: minmax(0, 3fr) minmax(130px, 1fr) minmax(0, 2.5fr);
+.comparison-picks .science-field:nth-child(2) {
+  flex: 2 1 240px;
+}
+.comparison-overlay-picks {
+  max-width: 440px;
+}
+.comparison-picks select,
+.comparison-overlay-picks select {
+  width: 100%;
+  text-overflow: ellipsis;
 }
 .pub-workbench select,
 .pub-workbench input {
@@ -343,10 +354,9 @@
   max-width: 100%;
 }
 @media (max-width: 650px) {
-  .pub-picks,
-  .pub-paginated,
-  .pub-filters {
-    grid-template-columns: minmax(0, 1fr);
+  .comparison-picks .science-field,
+  .comparison-picks .science-field:nth-child(2) {
+    flex-basis: 100%;
   }
   .pub-chart figure {
     padding: 8px;

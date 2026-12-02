@@ -88,7 +88,8 @@ class QutipJobs:
     def list(self):
         with closing(sqlite3.connect(self.path)) as db:
             rows = db.execute('SELECT document FROM jobs ORDER BY rowid DESC LIMIT 100')
-            keys = ('id','status','completed','total','calibrationSource','targetSource','createdAt','engineVersion')
+            keys = ('id','status','completed','total','calibrationSource','targetSource','createdAt',
+                    'engineVersion','procedureId','mode','orderedQubits')
             return {'jobs': [{key: job.get(key) for key in keys} for job in (json.loads(row[0]) for row in rows)]}
 
     def create(self, body):

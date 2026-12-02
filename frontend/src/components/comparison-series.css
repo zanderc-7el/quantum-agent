@@ -1,0 +1,35 @@
+.pub-chart {
+  --cmp-author: #c9a3ff;
+  --cmp-extra-0: #66d2c3;
+  --cmp-extra-1: #f299b2;
+  --cmp-extra-2: #d2c779;
+}
+:root[data-theme="light"] .pub-chart {
+  --cmp-author: #7745aa;
+  --cmp-extra-0: #167d75;
+  --cmp-extra-1: #b33d68;
+  --cmp-extra-2: #786113;
+}
+.cmp-key {
+  display: inline-block;
+  width: 19px;
+  border-top: 2px solid currentColor;
+}
+.cmp-key.dashed {
+  border-top-style: dashed;
+}
+.cmp-key.dot,
+.cmp-key.square {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid currentColor;
+}
+.cmp-key.dot {
+  background: currentColor;
+  border-radius: 50%;
+}
+.pub-chart .pub-inspect {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}

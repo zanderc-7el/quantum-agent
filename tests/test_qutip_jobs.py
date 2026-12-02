@@ -64,6 +64,9 @@ class DurableQ11Comparison(unittest.TestCase):
         completed = self.wait(first['id'])
         self.assertEqual('completed', completed['status'], completed.get('error'))
         self.assertEqual((completed['completed'], completed['total']), (41, 41))
+        entry, = self.jobs.list()['jobs']
+        self.assertEqual((entry['mode'], entry['procedureId'], entry['orderedQubits']),
+                         ('comparison', 'sq_rabi_amplitude', ['Q11']))
         comp = completed['comparison']
         metrics = comp['metrics']
         self.assertLess(abs(metrics['predictedPeriod'] - .345), .015)

@@ -24,7 +24,6 @@ async function main() {
     });
     await page.goto(origin + "/#science");
     await page.getByRole("button", { name: "仿真实测对照", exact: true }).click();
-    await page.getByRole("button", { name: "QuTiP", exact: true }).click();
     const card = page.locator(".qutip-comparison");
     const current = card.locator(".qutip-run").getByRole("status");
     const start = card.getByRole("button", { name: "运行仿真", exact: true });
@@ -47,6 +46,7 @@ async function main() {
     const finished = [];
     for (const id of ["sq_t1","sq_rabi_time","sq_spectroscopy","sq_ramsey","sq_echo","ro_resonator_survey"]) {
       await method.selectOption(id);
+      await card.getByLabel("数据集", { exact: true }).selectOption("setup");
       await start.click();
       const job = await waitDone();
       assert.equal(job.mode,"comparison");

@@ -1,12 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { WorkspaceGateway } from "../lib/workspaceGateway";
-import PublicationChart, { numeric, type PublishedTrace } from "./PublicationChart";
+import PublicationChart, { numeric, supportsOverlay, type OverlayTrace, type PublishedTrace } from "./PublicationChart";
 import PublicationGrid from "./PublicationGrid";
 
 export const PUBLICATIONS_QUERY = "qutipPublications";
 const endpoint = "/science/qutip/publications";
-const pageSize = 80;
-const experiments: Record<string, string> = {
+export const experiments: Record<string, string> = {
   t1: "能量弛豫 T₁",
   ramsey: "Ramsey",
   echo: "自旋回波",
@@ -23,8 +22,10 @@ const experiments: Record<string, string> = {
   allxy: "AllXY",
   conditional_phase: "条件相位",
   logical_error: "逻辑错误率",
+  conditional_ramsey: "条件 Ramsey",
+  resonator_spectroscopy: "腔谱",
 };
-interface Curve {
+export interface Curve {
   id: string;
   label: string;
   experiment: string;
@@ -42,8 +43,11 @@ interface Curve {
   comparisonType?: "published" | "repeat" | "model" | "measurement";
   error_definition?: string;
   grid_id?: string;
+  observableKey?: string | null;
+  hasLocalModel?: boolean;
+  hasAuthorModel?: boolean;
 }
-interface Paper {
+export interface Paper {
   id: string;
   title: string;
   authors: string | string[];
@@ -55,15 +59,12 @@ interface Paper {
   curves: Curve[];
   license_url?: string;
 }
-interface Catalog {
+export interface PublicationCatalog {
   sources: Paper[];
   counts: { sources: number; curves: number; points: number; numericSources: number };
 }
-interface Detail extends Curve, PublishedTrace {}
-function route(value: string) {
-  const url = new URL(location.href);
-  url.searchParams.set(PUBLICATIONS_QUERY, value);
-  history.replaceState(null, "", url);
+interface Detail extends Curve, PublishedTrace {
+  localModelIssue?: string;
 }
 const nameOf = (p: Paper) => (Array.isArray(p.authors) ? p.authors.join(", ") : p.authors);
 function SourceLink({ href, children }: { href?: string; children: string }) {
@@ -122,7 +123,7 @@ function FieldDetails({ curve }: { curve: Detail }) {
     </details>
   );
 }
-function TraceView({ curve }: { curve: Detail }) {
+function TraceView({ curve, overlays }: { curve: Detail; overlays: OverlayTrace[] }) {
   const c = curve.comparison;
   const holdout = c.role?.filter(r => r === "holdout").length ?? 0;
   const repeat = c.role?.includes("repeat");
@@ -135,7 +136,7 @@ function TraceView({ curve }: { curve: Detail }) {
   return (
     <section className="pub-evidence" aria-label="曲线证据">
       <h4>{curve.label}</h4>
-      {curve.description && <p>{curve.description}</p>}
+      <PublicationChart trace={curve} overlays={overlays} />
       <dl className="pub-metrics">
         <div>
           <dt>实测样点</dt>
@@ -166,279 +167,208 @@ function TraceView({ curve }: { curve: Detail }) {
             ),
         )}
       </dl>
-      <PublicationChart trace={curve} />
+      {curve.description && <p>{curve.description}</p>}
       {curve.error_definition && <p>误差棒 · {curve.error_definition}</p>}
       <section className="pub-method">
-        <h5>
-          {c.available ? (holdout ? "同一曲线留点验证" : repeat ? "跨次采集预测" : "论文实验与模型对照") : "仅实测"}
-        </h5>
+        <h5>{c.available ? (holdout ? "留出点验证" : repeat ? "跨次采集预测" : "模型对照") : "仅实测"}</h5>
         {c.calibration_curve_id && (
           <a href={`?qutipPublications=${encodeURIComponent(c.calibration_curve_id)}#science`}>查看校准采集</a>
         )}
         {c.model && <p>{c.model}</p>}
         {c.method && <p>{c.method}</p>}
         {c.reason && <p>{c.reason}</p>}
+        {curve.localModelIssue && <p>{curve.localModelIssue}</p>}
       </section>
       <FieldDetails curve={curve} />
     </section>
   );
 }
-export default function PublicationComparison({ gateway }: { gateway: WorkspaceGateway }) {
-  const initial = useRef(new URLSearchParams(globalThis.location?.search).get(PUBLICATIONS_QUERY) ?? "1").current;
-  const [catalog, setCatalog] = useState<Catalog>();
-  const [catalogError, setCatalogError] = useState("");
-  const [detailError, setDetailError] = useState("");
-  const [retry, setRetry] = useState(0);
-  const [readAgain, setReadAgain] = useState(0);
-  const [search, setSearch] = useState("");
-  const [experiment, setExperiment] = useState("");
-  const [evidenceType, setEvidenceType] = useState("");
-  const [paperId, setPaperId] = useState("");
-  const [curveId, setCurveId] = useState(initial);
+interface ComparisonProps {
+  gateway: WorkspaceGateway;
+  catalog: PublicationCatalog;
+  paper: Paper;
+  curve?: Curve;
+  onSelect: (id: string) => void;
+}
+
+export default function PublicationComparison({ gateway, catalog, paper, curve, onSelect }: ComparisonProps) {
   const [detail, setDetail] = useState<Detail>();
-  const [missingLink, setMissingLink] = useState(false);
-  useEffect(() => {
-    let live = true;
-    setCatalogError("");
-    gateway
-      .get<Catalog>(endpoint)
-      .then(v => {
-        if (!live) return;
-        setCatalog(v);
-        const source = v.sources.find(s => s.curves.some(k => k.id === initial) || "source-" + s.id === initial);
-        if (source) setPaperId(source.id);
-        else if (initial !== "1") setMissingLink(true);
-      })
-      .catch(err => {
-        if (live) setCatalogError(err instanceof Error ? err.message : String(err));
-      });
-    return () => {
-      live = false;
-    };
-  }, [gateway, retry, initial]);
-  const q = search.trim().toLocaleLowerCase();
-  const papers = useMemo(
-    () =>
-      (catalog?.sources ?? []).flatMap(s => {
-        const paperMatches =
-          !q || [s.title, nameOf(s), s.year, s.description].join(" ").toLocaleLowerCase().includes(q);
-        const curves = s.curves.filter(
-          k =>
-            (!evidenceType || evidenceType === k.comparisonType) &&
-            (!experiment || k.experiment === experiment) &&
-            (paperMatches ||
-              [k.label, k.id, k.experiment, experiments[k.experiment]].join(" ").toLocaleLowerCase().includes(q)),
-        );
-        const reference =
-          !s.curves.length && !experiment && (!evidenceType || evidenceType === "reference") && paperMatches;
-        return curves.length || reference ? [{ ...s, curves }] : [];
-      }),
-    [catalog, evidenceType, experiment, q],
-  );
-  const paper = papers.find(s => s.id === paperId) ?? papers.find(s => s.curves.length > 0) ?? papers[0];
-  const curves = paper?.curves ?? [];
-  const index = Math.max(
-    0,
-    curves.findIndex(k => k.id === curveId),
-  );
-  const curve = curves[index];
-  const activePage = Math.floor(index / pageSize);
-  const pages = Math.ceil(curves.length / pageSize);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const id = curve?.id;
-  const types = Array.from(new Set(catalog?.sources.flatMap(s => s.curves.map(k => k.experiment)) ?? [])).sort();
-  useEffect(() => {
-    if (catalog && !missingLink) route(id ?? (paper ? "source-" + paper.id : "1"));
-  }, [catalog, id, paper?.id, missingLink, experiment, evidenceType, search]);
   useEffect(() => {
     let live = true;
+    setError("");
     setDetail(undefined);
-    setDetailError("");
     if (id)
       gateway
         .get<Detail>(endpoint + "/curves/" + encodeURIComponent(id))
-        .then(v => {
-          if (live) setDetail(v);
+        .then(result => {
+          if (live) setDetail(result);
         })
         .catch(err => {
-          if (live) setDetailError(err instanceof Error ? err.message : String(err));
+          if (live) setError(err instanceof Error ? err.message : String(err));
         });
     return () => {
       live = false;
     };
-  }, [id, gateway, readAgain]);
-  const choosePaper = (id: string) => {
-    setPaperId(id);
-    const s = papers.find(p => p.id === id);
-    const k = s?.curves[0];
-    setCurveId(k?.id ?? "");
-    route(k?.id ?? "source-" + id);
-    setMissingLink(false);
-  };
-  const chooseCurve = (id: string) => {
-    if (!paper || !id) return;
-    setCurveId(id);
-    setPaperId(paper.id);
-    route(id);
-    setMissingLink(false);
-  };
-  const clearLink = () => {
-    setMissingLink(false);
-    route("1");
-  };
+  }, [id, gateway, attempt]);
+
+  const selected = detail?.id === id ? detail : undefined;
   return (
-    <article className="science-card qutip-comparison pub-workbench">
-      <header className="science-card-title">
-        <h3>论文实验与仿真对照</h3>
-        {catalog && (
-          <span>
-            {catalog.counts.sources} 项来源 · {catalog.counts.curves.toLocaleString()} 条实测曲线 ·{" "}
-            {catalog.counts.points.toLocaleString()} 个实测点
-          </span>
-        )}
-      </header>
-      {catalogError && (
+    <>
+      {id && !selected && !error && <p role="status">正在读取实测曲线…</p>}
+      {error && (
         <p className="science-error" role="alert">
-          {catalogError} <button onClick={() => setRetry(r => r + 1)}>重新加载目录</button>
+          {error} <button onClick={() => setAttempt(v => v + 1)}>重新加载曲线</button>
         </p>
       )}
-      {!catalog && !catalogError && <p role="status">正在读取论文目录…</p>}
-      {catalog && (
-        <>
-          <div className="pub-filters">
+      {selected && (
+        <MeasuredComparison key={selected.id} gateway={gateway} catalog={catalog} paper={paper} curve={selected} />
+      )}
+      {!curve && <p>此来源暂无可绘制的实测曲线。</p>}
+      <PublicationGrid gateway={gateway} gridId={selected?.grid_id} curveId={id} onSelect={onSelect} />
+      <details className="pub-paper">
+        <summary>
+          数据来源 · {nameOf(paper)} · {paper.year}
+        </summary>
+        <h4>{paper.title}</h4>
+        {paper.description && <p>{paper.description}</p>}
+        <div className="pub-links">
+          <SourceLink href={paper.paper_url}>论文</SourceLink>
+          <SourceLink href={paper.data_url}>原始数据</SourceLink>
+          <small>
+            {paper.license_url ? <SourceLink href={paper.license_url}>{paper.license}</SourceLink> : paper.license}
+          </small>
+        </div>
+      </details>
+    </>
+  );
+}
+
+function MeasuredComparison({
+  gateway,
+  catalog,
+  paper,
+  curve,
+}: Omit<ComparisonProps, "onSelect" | "curve"> & { curve: Detail }) {
+  const [archives, setArchives] = useState<Curve[]>([]);
+  const [archiveError, setArchiveError] = useState("");
+  const [archiveAttempt, setArchiveAttempt] = useState(0);
+  const [overlayId, setOverlayId] = useState("");
+  const [overlayPage, setOverlayPage] = useState(0);
+  const [overlay, setOverlay] = useState<OverlayTrace>();
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  // A shared observable key identifies a calibrated quantity across datasets.
+  useEffect(() => {
+    if (!curve.observableKey) return;
+    let live = true;
+    setArchiveError("");
+    gateway
+      .get<{ items: Curve[] }>("/science/qutip/overlays")
+      .then(result => {
+        if (live) setArchives(result.items);
+      })
+      .catch(err => {
+        if (live) setArchiveError(err instanceof Error ? err.message : String(err));
+      });
+    return () => {
+      live = false;
+    };
+  }, [gateway, curve.observableKey, archiveAttempt]);
+  const candidates = useMemo(() => {
+    const data = catalog.sources.flatMap(s =>
+      s.curves
+        .filter(
+          k =>
+            k.id !== curve.id &&
+            supportsOverlay(curve, k) &&
+            (s.id === paper.id || (!!curve.observableKey && curve.observableKey === k.observableKey)),
+        )
+        .map(k => ({
+          id: k.id,
+          label: s.id === paper.id ? k.label : k.label + " · " + s.year + " " + nameOf(s),
+          archive: false,
+        })),
+    );
+    return [
+      ...data,
+      ...archives
+        .filter(k => !!curve.observableKey && curve.observableKey === k.observableKey && supportsOverlay(curve, k))
+        .map(k => ({ id: k.id, label: k.label, archive: true })),
+    ];
+  }, [archives, catalog, curve, paper.id]);
+  const candidate = candidates.find(k => k.id === overlayId);
+  useEffect(() => {
+    let live = true;
+    setOverlay(undefined);
+    setError("");
+    if (candidate) {
+      const prefix = candidate.archive ? "/science/qutip/overlays/" : endpoint + "/curves/";
+      gateway
+        .get<OverlayTrace>(prefix + encodeURIComponent(candidate.id))
+        .then(result => {
+          if (live) setOverlay(result);
+        })
+        .catch(err => {
+          if (live) setError(err instanceof Error ? err.message : String(err));
+        });
+    }
+    return () => {
+      live = false;
+    };
+  }, [gateway, candidate?.id, candidate?.archive, attempt]);
+  const size = 80;
+  return (
+    <>
+      {candidates.length > 0 && (
+        <div className="comparison-overlay-picks">
+          {candidates.length > size && (
             <label className="science-field">
-              <span>检索</span>
-              <input
-                type="search"
-                placeholder="论文、作者或曲线"
-                value={search}
-                onChange={e => {
-                  setSearch(e.target.value);
-                  clearLink();
-                }}
-              />
-            </label>
-            <label className="science-field">
-              <span>实验类型</span>
+              <span>叠加范围</span>
               <select
-                value={experiment}
+                aria-label="叠加范围"
+                value={overlayPage}
                 onChange={e => {
-                  setExperiment(e.target.value);
-                  clearLink();
+                  setOverlayPage(Number(e.target.value));
+                  setOverlayId("");
                 }}
               >
-                <option value="">全部实验</option>
-                {types.map(t => (
-                  <option key={t} value={t}>
-                    {experiments[t] ?? t}
+                {Array.from({ length: Math.ceil(candidates.length / size) }, (_, i) => (
+                  <option key={i} value={i}>
+                    {i * size + 1}–{Math.min((i + 1) * size, candidates.length)}
                   </option>
                 ))}
               </select>
             </label>
-            <label className="science-field">
-              <span>对照来源</span>
-              <select
-                value={evidenceType}
-                onChange={e => {
-                  setEvidenceType(e.target.value);
-                  clearLink();
-                }}
-              >
-                <option value="">全部来源</option>
-                <option value="published">作者实测与模拟</option>
-                <option value="repeat">跨次采集预测</option>
-                <option value="model">可尝试模型重建</option>
-                <option value="measurement">仅实测数据</option>
-                <option value="reference">仅文献索引</option>
-              </select>
-            </label>
-          </div>
-          {missingLink && <p role="status">链接中的论文曲线未收录。可从下方目录重新选择。</p>}
-          {!paper ? (
-            <p role="status">没有符合条件的论文或曲线。</p>
-          ) : (
-            <>
-              <div className={pages > 1 ? "pub-picks pub-paginated" : "pub-picks"}>
-                <label className="science-field">
-                  <span>论文来源</span>
-                  <select value={paper.id} onChange={e => choosePaper(e.target.value)}>
-                    {papers.map(s => (
-                      <option key={s.id} value={s.id}>
-                        {s.year} · {s.title} ({s.curves.length})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {pages > 1 && (
-                  <label className="science-field">
-                    <span>曲线范围</span>
-                    <select
-                      value={activePage}
-                      onChange={e => chooseCurve(curves[Number(e.target.value) * pageSize].id)}
-                    >
-                      {Array.from({ length: pages }, (_, i) => (
-                        <option key={i} value={i}>
-                          {i * pageSize + 1}–{Math.min((i + 1) * pageSize, curves.length)} / {curves.length}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                {!!curve && (
-                  <label className="science-field">
-                    <span>实验曲线</span>
-                    <select value={curve.id} onChange={e => chooseCurve(e.target.value)}>
-                      {curves.slice(activePage * pageSize, (activePage + 1) * pageSize).map(k => (
-                        <option key={k.id} value={k.id}>
-                          {k.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-              </div>
-              <header className="pub-paper">
-                <h4>{paper.title}</h4>
-                <p>
-                  {nameOf(paper)} · {paper.year}
-                </p>
-                <div className="pub-links">
-                  <SourceLink href={paper.paper_url}>论文</SourceLink>
-                  <SourceLink href={paper.data_url}>原始数据</SourceLink>
-                  <small>
-                    {paper.license_url ? (
-                      <SourceLink href={paper.license_url}>{paper.license}</SourceLink>
-                    ) : (
-                      paper.license
-                    )}
-                  </small>
-                </div>
-                {paper.description && <p>{paper.description}</p>}
-              </header>
-              {!curve && <p>仅收录来源，暂无可绘制的实测曲线。</p>}
-              <PublicationGrid
-                gateway={gateway}
-                gridId={detail?.id === id ? detail?.grid_id : undefined}
-                curveId={id}
-                onSelect={next => {
-                  if (!curves.some(k => k.id === next)) {
-                    setSearch("");
-                    setExperiment("");
-                    setEvidenceType("");
-                  }
-                  chooseCurve(next);
-                }}
-              />
-              {id && !detailError && detail?.id !== id && <p role="status">正在读取实测曲线…</p>}
-              {detailError && (
-                <p className="science-error" role="alert">
-                  {detailError} <button onClick={() => setReadAgain(r => r + 1)}>重新加载曲线</button>
-                </p>
-              )}
-              {detail && detail.id === id && <TraceView key={detail.id} curve={detail} />}
-            </>
           )}
-        </>
+          <label className="science-field">
+            <span>叠加实测</span>
+            <select aria-label="叠加实测" value={overlayId} onChange={e => setOverlayId(e.target.value)}>
+              <option value="">无</option>
+              {candidates.slice(overlayPage * size, (overlayPage + 1) * size).map(k => (
+                <option key={k.id} value={k.id}>
+                  {k.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       )}
-    </article>
+      {archiveError && (
+        <details>
+          <summary>归档叠加数据未载入</summary>
+          {archiveError} <button onClick={() => setArchiveAttempt(v => v + 1)}>重试</button>
+        </details>
+      )}
+      {error && (
+        <p role="alert" className="science-error">
+          {error} <button onClick={() => setAttempt(v => v + 1)}>重试叠加</button>
+        </p>
+      )}
+      {overlayId && !error && overlay?.id !== overlayId && <p role="status">正在载入叠加曲线…</p>}
+      <TraceView curve={curve} overlays={overlay && overlay.id === overlayId ? [overlay] : []} />
+    </>
   );
 }

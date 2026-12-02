@@ -23,9 +23,9 @@ async function main() {
     });
     await page.goto(origin + "/#science");
     await page.getByRole("button", { name: "仿真实测对照", exact: true }).click();
-    await page.getByRole("heading", { name: "复用实验配置，逐点核对" }).waitFor();
-    await page.getByRole("button", { name: "QuTiP", exact: true }).click();
     const card = page.locator(".qutip-comparison");
+    await card.getByLabel("QuTiP 实验").selectOption("sq_rabi_amplitude");
+    await card.getByLabel("数据集", { exact: true }).selectOption("setup");
     await card.getByRole("button", { name: "运行仿真", exact: true }).waitFor();
     await card.getByLabel("校准记录").selectOption("q11-rabi-amplitude-measure");
     await card.getByLabel("验证记录").selectOption("q11-rabi-amplitude-verify");
@@ -36,8 +36,10 @@ async function main() {
     await card.getByRole("status").filter({ hasText: "已完成 · 41 / 41 点" }).waitFor({ timeout: 35000 });
     assert.match(await card.innerText(), /缺少与复测读出设置/);
     assert.match(await card.innerText(), /周期残差/);
-    await card.getByRole("img", { name: "独立复测 · 接收 I/Q" }).waitFor();
-    await card.getByRole("img", { name: "QuTiP 预测 · 激发态布居 P₁" }).waitFor();
+    const comparison = card.getByRole("img", { name: "独立复测与 QuTiP 预测" });
+    await comparison.waitFor();
+    assert.equal(await comparison.locator('[data-series="measured"]').count(), 2);
+    assert.equal(await comparison.locator('[data-series="model"] path').count(), 1);
     await card.locator(".qutip-result").screenshot({path:path.join(output,"q11-comparison.png")});
     await card.getByText("逐点数据", { exact: true }).click();
     await card.getByRole("button", { name: "0.02", exact: true }).click();

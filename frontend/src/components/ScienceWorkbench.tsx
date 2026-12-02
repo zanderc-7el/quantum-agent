@@ -600,7 +600,7 @@ function ScienceWorkspace(props: ScienceWorkbenchProps) {
   const reportId = useRef(new URLSearchParams(globalThis.location?.search).get(JOB_QUERY) ?? "").current;
   const publicationLink = useRef(new URLSearchParams(globalThis.location?.search).has(PUBLICATIONS_QUERY)).current;
   const routedToQutip = props.comparisonSource?.engine === "qutip";
-  const [engine, setEngine] = useState(routedToQutip || reportId || publicationLink ? "qutip" : "bloch");
+  const linkedArchive = !!props.comparisonSource && !props.comparisonSource.panel && !routedToQutip;
   const [tab, setTab] = useState<string>(
     props.comparisonSource
       ? (props.comparisonSource.panel ?? "compare")
@@ -820,7 +820,6 @@ function ScienceWorkspace(props: ScienceWorkbenchProps) {
       <div className="science-content">
         {props.comparisonSource &&
           !routedToQutip &&
-          (tab === "signals" || engine === "bloch") &&
           tab === (props.comparisonSource.panel ?? "compare") && (
             <div aria-live="polite">
               {linked.status === "loading" && <p role="status">正在载入该节点的指定采集记录…</p>}
@@ -851,24 +850,7 @@ function ScienceWorkspace(props: ScienceWorkbenchProps) {
         {tab === "bloch" && <BlochPanel {...panel} />}
         {tab === "compare" && (
           <>
-            <div className="qutip-engine" role="group" aria-label="仿真引擎">
-              <button
-                aria-pressed={engine === "bloch"}
-                onClick={() => {
-                  const url = new URL(location.href);
-                  url.searchParams.delete(JOB_QUERY);
-                  url.searchParams.delete(PUBLICATIONS_QUERY);
-                  history.replaceState(null, "", url);
-                  setEngine("bloch");
-                }}
-              >
-                Bloch
-              </button>
-              <button aria-pressed={engine === "qutip"} onClick={() => setEngine("qutip")}>
-                QuTiP
-              </button>
-            </div>
-            {engine === "qutip" ? (
+            {!linkedArchive && (
               <QutipComparison
                 gateway={props.gateway}
                 records={panel.records}
@@ -876,11 +858,12 @@ function ScienceWorkspace(props: ScienceWorkbenchProps) {
                 reportId={new URLSearchParams(globalThis.location?.search).get(JOB_QUERY) ?? undefined}
                 Plot={Plot}
               />
-            ) : (
-              (!props.comparisonSource ||
-                props.comparisonSource.panel === "signals" ||
-                routedToQutip ||
-                linked.status === "ready") && <ComparePanel {...panel} />
+            )}
+            {(linkedArchive ? linked.status === "ready" : !props.comparisonSource && panel.records.some(r => r.kind === "measurement")) && (
+              <details className="science-card" open={linkedArchive || undefined}>
+                <summary>归档记录配对与读出标定</summary>
+                <ComparePanel {...panel} />
+              </details>
             )}
           </>
         )}
