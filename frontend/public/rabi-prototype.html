@@ -968,130 +968,9 @@
         stroke: #fffefa;
         stroke-width: 1.5;
       }
-      .signal-link-caption {
-        padding: 10px 12px;
-        background: #f0f4eb;
-        border-radius: 7px;
-        display: grid;
-        grid-template-columns: minmax(0, auto) 1fr;
-        gap: 2px 15px;
-        align-items: baseline;
-      }
-      .signal-link-caption strong {
-        font-size: 14px;
-        color: #20483e;
-      }
-      .signal-link-caption p {
-        margin: 0;
-        color: #3b564b;
-        font-size: 13px;
-        line-height: 1.6;
-      }
-      @media (max-width: 700px) {
-        .signal-link-caption {
-          display: block;
-        }
-        .signal-link-caption p {
-          margin-top: 3px;
-        }
-        .signal-link-head {
-          gap: 8px;
-        }
-      }
       @media (prefers-reduced-motion: reduce) {
         #linkDiagram .sl-marker {
           display: none;
-        }
-      }
-
-      .signal-state {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px 14px;
-        margin-top: 12px;
-        border-top: 1px solid var(--border, #d7dfd5);
-        padding-top: 10px;
-      }
-      .signal-state-copy {
-        min-width: 0;
-        flex: 1;
-      }
-      .signal-state-copy strong {
-        font-size: 14px;
-        font-weight: 650;
-      }
-      .signal-state-copy p {
-        font-size: 12px;
-        color: #4a6358;
-        line-height: 1.6;
-        margin: 5px 0 0;
-      }
-      .signal-state-switch {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        margin-top: 5px;
-        flex-wrap: wrap;
-      }
-      .signal-state-switch button {
-        padding: 4px 8px;
-        font-size: 12px;
-        line-height: 1.3;
-        min-height: 28px;
-      }
-      .signal-state-switch button[aria-pressed="true"] {
-        border-color: #428a77;
-        background: #e5f2e9;
-        color: #15584a;
-      }
-      #linkIqView {
-        width: clamp(95px, 20%, 142px);
-        flex: none;
-        overflow: visible;
-      }
-      #linkIqView .sl-iq-axis {
-        stroke: #9daea1;
-        fill: none;
-        stroke-width: 1.2;
-      }
-      #linkIqView text {
-        fill: #425f50;
-        font: 13px var(--sans, sans-serif);
-      }
-      #linkIqView g path {
-        stroke: #c1cdc2;
-        stroke-width: 1.6;
-        stroke-dasharray: 3 4;
-        fill: none;
-      }
-      #linkIqView g circle {
-        stroke: #acbbae;
-        stroke-width: 1.3;
-        fill: #fbfcf7;
-      }
-      #linkIqView g.is-current path {
-        stroke: #087b70;
-        stroke-width: 2.7;
-        stroke-dasharray: none;
-      }
-      #linkIqView g.is-current circle {
-        fill: #087b70;
-        stroke: #087b70;
-      }
-      #linkIqView g.is-current text {
-        fill: #075c52;
-        font-weight: 700;
-      }
-      @media (max-width: 430px) {
-        .signal-state {
-          gap: 7px;
-        }
-        .signal-state-copy strong {
-          font-size: 13px;
-        }
-        #linkIqView {
-          width: 104px;
         }
       }
       .bx-panel {
@@ -1422,6 +1301,338 @@
           gap: 6px 9px;
         }
       }
+
+      #cavityCompare {
+        min-width: 0;
+        color: var(--ink);
+      }
+      #cavityCompare .cv-header,
+      #cavityCompare .cv-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px 12px;
+        flex-wrap: wrap;
+      }
+      #cavityCompare h3 {
+        margin: 0;
+        font-size: clamp(15px, 1.18vw, 19px);
+        line-height: 1.35;
+      }
+      #cavityCompare .cv-switch {
+        display: inline-flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 1px;
+        width: max-content;
+        border-radius: 6px;
+        padding: 2px;
+        background: #edf1ea;
+        border: 1px solid var(--border);
+      }
+      #cavityCompare button {
+        padding: 3px 8px;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.45;
+        white-space: nowrap;
+        font-weight: 600;
+      }
+      #cavityCompare button[aria-pressed="true"] {
+        background: var(--card);
+        border-color: #c8d6cd;
+        color: var(--ink);
+      }
+      #cavityCompare button:hover {
+        color: var(--teal);
+      }
+      #cavityCompare .cv-figure {
+        margin: 9px 0 8px;
+        background: #f8faf6;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 6px 7px 0;
+      }
+      #cavityCompare .cv-legend {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 5px 15px;
+        font-size: 12px;
+        color: var(--ink);
+        font-weight: 600;
+        padding-left: 3px;
+      }
+      #cavityCompare .cv-legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      #cavityCompare .cv-legend i {
+        width: 19px;
+        border-top: 2px solid #65538f;
+      }
+      #cavityCompare .cv-legend .cv-input-key {
+        border-top: 2px dashed #087b70;
+      }
+      #cavityWaves {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      #cavityCompare .cv-controls {
+        margin: 7px 0 8px;
+      }
+      #cavityCompare .cv-tune {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex: 1;
+        min-width: 132px;
+        max-width: 280px;
+      }
+      #cavityCompare .cv-tune label {
+        font-size: 12px;
+        color: var(--ink);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      #cavityOffset {
+        font: 11px var(--mono);
+        color: var(--muted);
+      }
+      #cavityTuning {
+        display: block;
+        flex: 1;
+        min-width: 48px;
+        max-width: 150px;
+        width: 60px;
+        margin: 0;
+        accent-color: #65538f;
+        cursor: pointer;
+      }
+      #cavityTuning:focus-visible {
+        outline: 2px solid #d48639;
+        outline-offset: 3px;
+      }
+      #cavityCompare .cv-readings {
+        display: grid;
+        grid-template-columns: 1.25fr 1fr 1fr;
+        border-block-start: 1px solid var(--border);
+        padding-top: 6px;
+      }
+      #cavityCompare .cv-readings div {
+        display: flex;
+        flex-direction: column;
+        padding-inline: 8px;
+        border-inline-start: 1px solid var(--border);
+      }
+      #cavityCompare .cv-readings div:first-child {
+        padding-left: 0;
+        border: 0;
+      }
+      #cavityCompare .cv-readings small {
+        font-size: 11px;
+        color: var(--muted);
+      }
+      #cavityCompare .cv-readings strong,
+      #cavityIqValue {
+        font: 600 13px/1.55 var(--mono);
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+      #cavityCompare .cv-note,
+      #cavityCompare .cv-iq p {
+        font-size: 12px;
+        line-height: 1.45;
+        color: var(--muted);
+        margin: 5px 0 0;
+      }
+      #cavityCompare .cv-receiver {
+        margin-top: 7px;
+        border-block-start: 1px solid var(--border);
+        padding-top: 5px;
+      }
+      #cavityCompare summary {
+        font-size: 12px;
+        color: var(--teal);
+        font-weight: 630;
+      }
+      #cavityCompare .cv-iq {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      #cavityCompare .cv-iq svg {
+        width: 33%;
+        max-width: 148px;
+        min-width: 100px;
+      }
+      #cavityCompare .cv-iq text {
+        font:
+          11px system-ui,
+          sans-serif;
+        fill: #536965;
+      }
+      #cavityCompare .cv-iq div {
+        min-width: 0;
+      }
+      @media (max-width: 550px) {
+        #cavityCompare .cv-figure {
+          padding: 5px 4px 0;
+        }
+        #cavityCompare .cv-header {
+          gap: 4px 8px;
+        }
+        #cavityCompare .cv-header h3 {
+          font-size: 15px;
+        }
+        #cavityCompare button {
+          padding: 3px 6px;
+        }
+      }
+
+      .hero-title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      #jumpRabi {
+        font-size: 12px;
+        min-height: 26px;
+        padding: 3px 7px;
+        color: var(--teal);
+      }
+      #linkStageText {
+        margin: 8px 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.55;
+      }
+      @media (max-width: 820px) {
+        #circuitLink:not(:has(.link-explainer[open])) #linkStageText {
+          display: none;
+        }
+      }
+      #readoutBench {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: stretch;
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+      #readoutBench > section {
+        min-width: 0;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--card);
+        padding: clamp(13px, 1.5vw, 22px);
+      }
+      #readoutBench .signal-link-head {
+        align-items: baseline;
+        gap: 4px 10px;
+      }
+      #frontBlock {
+        color: var(--teal);
+        font-size: 12px;
+        font-weight: 600;
+      }
+      #linkDiagram {
+        margin-block: 8px;
+        max-height: 290px;
+      }
+      .link-runline {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 5px;
+      }
+      #linkStageTitle {
+        font-size: 13px;
+        color: var(--ink);
+      }
+      .link-explainer {
+        margin-top: 7px;
+        border-top: 1px solid var(--border);
+        padding-top: 6px;
+      }
+      .link-explainer summary {
+        font-size: 12px;
+        color: var(--teal);
+        font-weight: 630;
+      }
+      .link-explainer p {
+        font-size: 13px;
+        line-height: 1.55;
+        margin: 6px 0;
+      }
+      #linkDiagram .sl-in-port {
+        fill: #087b70;
+        font: 600 12px var(--sans);
+      }
+      #linkDiagram .sl-out-port {
+        fill: #65538f;
+        font: 600 12px var(--sans);
+      }
+      @media (max-width: 820px) {
+        #readoutBench {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 8px;
+        }
+        #readoutBench > section {
+          padding: 10px 12px;
+        }
+        #linkDiagram {
+          max-height: 210px;
+          margin: 4px auto;
+        }
+        .hero {
+          padding: 10px 0;
+          gap: 6px;
+        }
+        .hero h1 {
+          font-size: 25px;
+        }
+        .hero p {
+          font-size: 12px;
+        }
+        .signal-link-head h2 {
+          font-size: 16px;
+        }
+        .signal-link-controls button {
+          min-height: 25px;
+          font-size: 11px;
+          padding: 2px 6px;
+        }
+        .link-explainer {
+          margin-top: 4px;
+          padding-top: 3px;
+        }
+        .link-runline strong {
+          font-size: 12px;
+        }
+      }
+      @media (max-width: 540px) {
+        .bar-inner {
+          min-height: 39px;
+        }
+        .hero p {
+          display: none;
+        }
+        #controls > button,
+        #controls select {
+          font-size: 12px;
+          min-height: 28px;
+          padding: 3px 7px;
+        }
+        #readoutBench {
+          margin-bottom: 10px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -1442,8 +1653,11 @@
     <div class="page">
       <header class="hero">
         <div>
-          <h1>单比特校准蓝图</h1>
-          <p>跟随实验工作块，查看控制信号、读出链路和模拟响应。</p>
+          <div class="hero-title">
+            <h1>单比特校准蓝图</h1>
+            <button id="jumpRabi" hidden>跳到 Rabi 定幅</button>
+          </div>
+          <p>跟随蓝图，观察同一束微波经过读出腔前后的变化。</p>
         </div>
         <div class="controls" id="controls">
           <button class="primary" id="play">
@@ -1461,7 +1675,111 @@
           <span class="notice" id="linkState"></span><button id="standalone" hidden>打开独立演示</button>
         </div>
       </header>
-      <div class="layout">
+      <div id="readoutBench" aria-label="腔读出信号与工程链路">
+        <section class="signal-link" id="circuitLink" aria-labelledby="linkHeading">
+          <header class="signal-link-head">
+            <h2 id="linkHeading">微波测控链路</h2>
+            <span id="frontBlock"></span>
+          </header>
+          <svg
+            id="linkDiagram"
+            role="img"
+            aria-label="射频波形产生板通过 XY 线驱动比特。量子读取激励板向馈线发射读出脉冲，馈线与读出腔耦合，腔与比特色散耦合。馈线输出经接收链进入量子读取采集板。"
+          ></svg>
+
+          <div class="link-runline">
+            <strong id="linkStageTitle"></strong>
+            <div class="signal-link-controls" aria-label="电路讲解控制">
+              <button type="button" id="linkPlay" aria-pressed="false">
+                <span aria-hidden="true">▶</span> 播放链路
+              </button>
+              <button type="button" id="linkNext">下一段 <span aria-hidden="true">→</span></button>
+            </div>
+          </div>
+          <p id="linkStageText"></p>
+          <details class="link-explainer">
+            <summary>链路说明与辅助板卡</summary>
+            <dl class="signal-link-aux" aria-label="工程图中的参考和辅助通道">
+              <div>
+                <dt>基准同步产生</dt>
+                <dd>向生成与采集板卡分发基准和同步信号，使各通道按同一时基工作。</dd>
+              </div>
+              <div>
+                <dt>中频波形产生 · 辅助支路</dt>
+                <dd>FPGA / DAC 经低通滤波连接可调耦合器。该支路在本页的单比特演示中闲置。</dd>
+              </div>
+            </dl>
+          </details>
+        </section>
+        <section id="cavityCompare" aria-labelledby="cavityTitle">
+          <header class="cv-header">
+            <h3 id="cavityTitle">读出微波 · 入射与出射</h3>
+            <div class="cv-switch" role="group" aria-label="读出对照波形视图">
+              <button type="button" id="cavityEnvelope" aria-pressed="true">包络</button>
+              <button type="button" id="cavityCarrier" aria-pressed="false">载波放大</button>
+            </div>
+          </header>
+          <figure class="cv-figure">
+            <figcaption class="cv-legend">
+              <span><i class="cv-input-key" aria-hidden="true"></i>入射 · 馈线输入</span>
+              <span><i class="cv-output-key" aria-hidden="true"></i>出射 · 馈线输出</span>
+            </figcaption>
+            <svg id="cavityWaves" role="img" aria-label="读出腔馈线的入射和透射波形"></svg>
+          </figure>
+          <div class="cv-controls">
+            <div class="cv-switch" role="group" aria-label="比特制备态">
+              <button type="button" id="linkBit0" aria-pressed="true">|0⟩ 基态</button>
+              <button type="button" id="linkBit1" aria-pressed="false">|1⟩ 激发态</button>
+            </div>
+            <div class="cv-tune">
+              <label for="cavityTuning"
+                >调腔 <output id="cavityOffset" for="cavityTuning">0 MHz</output></label
+              >
+              <input
+                type="range"
+                id="cavityTuning"
+                min="-8"
+                max="8"
+                step="0.5"
+                value="0"
+                aria-label="腔中心附加频移"
+              />
+            </div>
+          </div>
+          <div class="cv-readings" aria-live="off">
+            <div><small>当前腔频</small><strong id="cavityFrequency"></strong></div>
+            <div><small>稳态透射 |S₂₁|</small><strong id="cavityDepth"></strong></div>
+            <div><small>输出相移</small><strong id="cavityPhase"></strong></div>
+          </div>
+          <p class="cv-note" id="cavityNote"></p>
+          <details class="cv-receiver">
+            <summary>查看接收端 I/Q 与积分窗</summary>
+            <div class="cv-iq">
+              <svg
+                id="cavityIqPlot"
+                viewBox="0 0 156 93"
+                role="img"
+                aria-label="两种制备态在采集窗内的模拟 I/Q 均值"
+              >
+                <path d="M13 47 H149 M23 79 V12" fill="none" stroke="#a1b0a7" />
+                <text x="145" y="61">I</text>
+                <text x="9" y="14">Q</text>
+                <text x="12" y="59">0</text>
+                <path id="cavityIqVector" fill="none" stroke="#665294" stroke-width="1.6" />
+                <circle id="cavityIqPoint0" r="4" stroke="#665294" stroke-width="1.5" />
+                <circle id="cavityIqPoint1" r="4" stroke="#665294" stroke-width="1.5" />
+                <text id="cavityIqLabel0">|0⟩</text>
+                <text id="cavityIqLabel1">|1⟩</text>
+              </svg>
+              <div>
+                <strong id="cavityIqValue"></strong>
+                <p id="cavityIqNote"></p>
+              </div>
+            </div>
+          </details>
+        </section>
+      </div>
+      <div class="layout" id="blueprintWorkspace">
         <aside class="rail" aria-label="实验蓝图工作块">
           <h2>蓝图工作块</h2>
           <div class="map-wrap">
@@ -1478,9 +1796,8 @@
             <div class="block-heading-row">
               <span id="blockMeta"></span>
               <div class="block-actions">
-                <a class="circuit-shortcut" id="circuitShortcut" href="#circuitLink" hidden>查看测控链路 ↓</a>
+                <a class="circuit-shortcut" href="#readoutBench">返回读出对照 ↑</a>
                 <button id="follow" hidden>回到当前执行</button>
-                <button id="jumpRabi" hidden>跳到 Rabi 定幅</button>
               </div>
             </div>
             <h2 id="blockLabel"></h2>
@@ -1653,72 +1970,297 @@
               <p id="genericNext"></p>
             </div>
           </section>
-          <section class="signal-link" id="circuitLink" aria-labelledby="linkHeading" hidden>
-            <header class="signal-link-head">
-              <div>
-                <h2 id="linkHeading">微波测控链路 · 腔与比特</h2>
-                <p>按 GJQ-100 工程图重绘。沿高亮线路，跟踪一次驱动、读出和采集。</p>
-              </div>
-              <div class="signal-link-controls" aria-label="电路讲解控制">
-                <button type="button" id="linkPlay" aria-pressed="false">
-                  <span aria-hidden="true">▶</span> 播放链路
-                </button>
-                <button type="button" id="linkNext">下一段 <span aria-hidden="true">→</span></button>
-              </div>
-            </header>
-            <svg
-              id="linkDiagram"
-              role="img"
-              aria-label="射频波形产生板通过 XY 线驱动比特。量子读取激励板向馈线发射读出脉冲，馈线与读出腔耦合，腔与比特色散耦合。馈线输出经接收链进入量子读取采集板。"
-            ></svg>
-            <div class="signal-link-caption" aria-live="polite" aria-atomic="true">
-              <strong id="linkStageTitle"></strong>
-              <p id="linkStageText"></p>
-            </div>
-            <dl class="signal-link-aux" aria-label="工程图中的参考和辅助通道">
-              <div>
-                <dt>基准同步产生</dt>
-                <dd>向生成与采集板卡分发基准和同步信号，使各通道按同一时基工作。</dd>
-              </div>
-              <div>
-                <dt>中频波形产生 · 辅助支路</dt>
-                <dd>FPGA / DAC 经低通滤波连接可调耦合器。该支路在本页的单比特演示中闲置。</dd>
-              </div>
-            </dl>
-            <div class="signal-state">
-              <div class="signal-state-copy">
-                <strong>同一个读出脉冲，换一个比特状态</strong>
-                <div class="signal-state-switch" role="group" aria-label="选择示意比特状态">
-                  <button type="button" id="linkBit0" aria-pressed="true">|0⟩ 基态</button>
-                  <button type="button" id="linkBit1" aria-pressed="false">|1⟩ 激发态</button>
-                </div>
-                <p id="linkBitExplanation" aria-live="polite"></p>
-              </div>
-              <svg
-                id="linkIqView"
-                viewBox="0 0 146 82"
-                role="img"
-                aria-label="I/Q 平面的定性示意。切换状态会改变高亮方向和响应点。"
-              >
-                <path class="sl-iq-axis" d="M15 43 H135 m-5 -3 5 3 -5 3 M30 74 V7 m-3 5 3 -5 3 5" />
-                <text x="138" y="47">I</text>
-                <text x="17" y="12">Q</text>
-                <g id="linkIq0">
-                  <path d="M30 43 L95 20" />
-                  <circle cx="95" cy="20" r="4.3" />
-                  <text x="104" y="23">|0⟩</text>
-                </g>
-                <g id="linkIq1">
-                  <path d="M30 43 L95 65" />
-                  <circle cx="95" cy="65" r="4.3" />
-                  <text x="104" y="70">|1⟩</text>
-                </g>
-              </svg>
-            </div>
-          </section>
         </main>
       </div>
     </div>
+    <script id="cavity-transfer-model">
+      // Linear weak-probe transmission of a side-coupled resonator, with unity through background.
+      // The physical voltage is Re{(I+jQ) exp(+j 2π f_probe (t−t_start))}.
+      window.CavityTransfer = (() => {
+        const plan = Object.freeze({
+          centerGHz: 6.742, // unperturbed |0⟩ resonance, also the default probe
+          stateShiftMHz: 4, // conditional frequency difference 2χ between the two prepared states
+          lineWidthMHz: 8, // full loaded linewidth κ/2π, in MHz
+          notchDepth: 0.72, // on-resonance field subtracted from the direct transmission
+          amplitude: 0.3,
+          startNs: 64,
+          endNs: 384,
+          edgeNs: 16,
+          gateStartNs: 96,
+          gateEndNs: 352,
+          stopNs: 512,
+        });
+
+        function incident(t) {
+          if (t <= plan.startNs || t >= plan.endNs) return 0;
+          const edge = Math.min(1, (t - plan.startNs) / plan.edgeNs, (plan.endNs - t) / plan.edgeNs);
+          return plan.amplitude * Math.sin((Math.PI * edge) / 2) ** 2;
+        }
+
+        function phasor(i, q) {
+          return { i, q, magnitude: Math.hypot(i, q), phaseDeg: (Math.atan2(q, i) * 180) / Math.PI };
+        }
+
+        // Unity background and symmetric coupling: S21 = 1 − η/(1+j·2Δf/B).
+        // Both the frequency sweep and the time trace use this same pole.
+        function steadyAtDetuning(detuningMHz) {
+          const normalizedDetuning = (2 * detuningMHz) / plan.lineWidthMHz;
+          const cavityI = plan.notchDepth / (1 + normalizedDetuning ** 2);
+          return phasor(1 - cavityI, normalizedDetuning * cavityI);
+        }
+
+        function simulate(bit = 0, offsetMHz = 0, probeGHz = plan.centerGHz) {
+          const state = Number(bit);
+          if ((state !== 0 && state !== 1) || !Number.isFinite(offsetMHz) || !Number.isFinite(probeGHz))
+            throw new RangeError("Expected state 0 or 1 and finite frequencies.");
+          const cavityShiftMHz = offsetMHz + state * plan.stateShiftMHz;
+          const cavityGHz = plan.centerGHz + cavityShiftMHz / 1000;
+          const detuningMHz = (probeGHz - plan.centerGHz) * 1000 - cavityShiftMHz;
+          const halfWidthPerNs = (Math.PI * plan.lineWidthMHz) / 1000;
+          const angularDetuning = (2 * Math.PI * detuningMHz) / 1000;
+          const steady = steadyAtDetuning(detuningMHz);
+          const cavityI = 1 - steady.i,
+            cavityQ = -steady.q;
+          // One ns of free evolution. Use the exact propagator for each midpoint-held drive sample.
+          const decay = Math.exp(-halfWidthPerNs);
+          const rotI = decay * Math.cos(angularDetuning);
+          const rotQ = -decay * Math.sin(angularDetuning);
+          let fieldI = 0,
+            fieldQ = 0;
+          let sumI = 0,
+            sumQ = 0;
+          const samples = [{ t: 0, input: 0, i: 0, q: 0 }];
+          for (let t = 1; t <= plan.stopNs; t++) {
+            const drive = incident(t - 0.5);
+            const equilibriumI = drive * cavityI,
+              equilibriumQ = drive * cavityQ;
+            const relativeI = fieldI - equilibriumI,
+              relativeQ = fieldQ - equilibriumQ;
+            fieldI = equilibriumI + rotI * relativeI - rotQ * relativeQ;
+            fieldQ = equilibriumQ + rotQ * relativeI + rotI * relativeQ;
+            const input = incident(t);
+            const i = input - fieldI,
+              q = -fieldQ;
+            if (t > plan.gateStartNs && t <= plan.gateEndNs) {
+              const previous = samples[t - 1];
+              sumI += (previous.i + i) / 2;
+              sumQ += (previous.q + q) / 2;
+            }
+            samples.push({ t, input, i, q });
+          }
+          const gateNs = plan.gateEndNs - plan.gateStartNs;
+          const iq = phasor(sumI / gateNs, sumQ / gateNs);
+
+          // Interpolate only the slow complex envelope. Reconstruct the RF at the requested
+          // sub-nanosecond time so neither channel aliases a GHz tone onto the 1 ns envelope grid.
+          function rfAt(t) {
+            if (!Number.isFinite(t) || t < 0 || t > plan.stopNs)
+              throw new RangeError("Readout time is outside the display window.");
+            const index = Math.floor(t);
+            const a = samples[index],
+              b = samples[Math.min(index + 1, plan.stopNs)];
+            const fraction = t - index;
+            const i = a.i + fraction * (b.i - a.i),
+              q = a.q + fraction * (b.q - a.q);
+            const angle = 2 * Math.PI * probeGHz * (t - plan.startNs);
+            return {
+              input: incident(t) * Math.cos(angle),
+              output: i * Math.cos(angle) - q * Math.sin(angle),
+            };
+          }
+          return { bit: state, offsetMHz, probeGHz, cavityGHz, detuningMHz, steady, iq, samples, rfAt };
+        }
+
+        return { plan, steadyAtDetuning, simulate };
+      })();
+    </script>
+    <script id="cavity-readout-view">
+      (() => {
+        const root = document.getElementById("cavityCompare");
+        const get = (id) => root.querySelector("#" + id);
+        const model = window.CavityTransfer;
+        const plan = model.plan;
+        let state = 0;
+        let tuning = 0;
+        let probeGHz = plan.centerGHz;
+        let carrier = false;
+        let cases = [];
+        let drawnWidth = 0;
+        const signed = (x, places = 1) => {
+          const nearZero = Math.abs(x) < 0.5 * 10 ** -places;
+          return (nearZero ? 0 : x)
+            .toFixed(places)
+            .replace(/^(?=[1-9]|0\.(?=.*[1-9]))/, "+")
+            .replace("-", "−");
+        };
+        const svgNs = "http://www.w3.org/2000/svg";
+        function node(tag, attrs, text) {
+          const result = document.createElementNS(svgNs, tag);
+          for (const [key, value] of Object.entries(attrs)) result.setAttribute(key, String(value));
+          if (text !== undefined) result.textContent = text;
+          return result;
+        }
+
+        function paintWaves() {
+          const svg = get("cavityWaves");
+          const w = Math.max(220, Math.round(svg.getBoundingClientRect().width) || 420);
+          drawnWidth = w;
+          const small = w < 350;
+          const left = small ? 33 : 39,
+            right = w - 13,
+            top = 17,
+            bottom = 98,
+            height = 134;
+          const current = cases[state];
+          const center = (plan.startNs + plan.endNs) / 2;
+          const maxY = 0.4;
+          const minY = carrier ? -maxY : 0;
+          const minT = carrier ? -400 : 0,
+            maxT = carrier ? 400 : plan.stopNs;
+          const x = (t) => left + ((right - left) * (t - minT)) / (maxT - minT);
+          const y = (v) => bottom - ((bottom - top) * (v - minY)) / (maxY - minY);
+          const out = [];
+          const line = (x1, y1, x2, y2, color, dash) =>
+            node("line", { x1, y1, x2, y2, stroke: color, ...(dash ? { "stroke-dasharray": dash } : {}) });
+          const text = (xx, yy, label, anchor = "start", fill = "#586e65", size = 10) =>
+            node("text", { x: xx, y: yy, "text-anchor": anchor, fill, "font-size": size }, label);
+          const ticks = carrier ? [-400, -200, 0, 200, 400] : [0, 128, 256, 384, 512];
+          const tickYs = carrier ? [-0.4, 0, 0.4] : [0, 0.2, 0.4];
+          for (const t of ticks) {
+            out.push(line(x(t), top, x(t), bottom, "#d8e2d9", "2 4"), text(x(t), bottom + 15, t, "middle"));
+          }
+          for (const v of tickYs) {
+            out.push(
+              line(left, y(v), right, y(v), v === 0 ? "#a9b9ae" : "#d8e2d9"),
+              text(left - 4, y(v) + 3, v === 0 ? "0" : v.toFixed(1), "end"),
+            );
+          }
+          if (!carrier) {
+            out.push(
+              line(x(plan.endNs), top, x(plan.endNs), bottom, "#8c9d91", "3 3"),
+              text(x(plan.endNs) - 4, top + 10, "关断", "end"),
+            );
+          }
+          const samples = carrier
+            ? Array.from({ length: 321 }, (_, i) => {
+                const dt = minT + ((maxT - minT) * i) / 320;
+                const rf = current.rfAt(center + dt / 1000);
+                return { t: dt, input: rf.input, output: rf.output };
+              })
+            : current.samples.map((s) => ({ t: s.t, input: s.input, output: Math.hypot(s.i, s.q) }));
+          for (const [name, id, color] of [
+            ["output", "cavityTransmitted", "#65538f"],
+            ["input", "cavityIncident", "#087b70"],
+          ]) {
+            const d = samples
+              .map((s, i) => (i ? "L" : "M") + x(s.t).toFixed(2) + " " + y(s[name]).toFixed(2))
+              .join(" ");
+            out.push(
+              node("path", {
+                id,
+                d,
+                fill: "none",
+                stroke: color,
+                "stroke-width": name === "input" ? 1.8 : 2.4,
+                "stroke-linejoin": "round",
+                ...(name === "input" ? { "stroke-dasharray": "5 3" } : {}),
+              }),
+            );
+          }
+          out.push(
+            text(left, 13, "幅度 (a.u.)"),
+            text(
+              (left + right) / 2,
+              height - 3,
+              carrier ? "相对读出脉冲中心的时间 (ps)" : "相对单次触发的时间 (ns)",
+              "middle",
+            ),
+          );
+          svg.setAttribute("viewBox", "0 0 " + w + " " + height);
+          svg.setAttribute(
+            "aria-label",
+            carrier
+              ? "读出脉冲中心前后 400 ps 的入射和透射载波，共用相位参考"
+              : "芯片馈线输入与输出的包络，关断后出射端仍有腔场衰减",
+          );
+          svg.replaceChildren(...out);
+          get("cavityEnvelope").setAttribute("aria-pressed", String(!carrier));
+          get("cavityCarrier").setAttribute("aria-pressed", String(carrier));
+        }
+
+        function paintIq() {
+          const iqScale = 300;
+          const x = (i) => 23 + iqScale * i;
+          const y = (q) => 47 - iqScale * q;
+          cases.forEach((item, n) => {
+            const cx = x(item.iq.i),
+              cy = y(item.iq.q);
+            const dot = get("cavityIqPoint" + n),
+              tag = get("cavityIqLabel" + n);
+            dot.setAttribute("cx", cx);
+            dot.setAttribute("cy", cy);
+            dot.setAttribute("fill", n === state ? "#665294" : "#fffefa");
+            tag.setAttribute("x", cx);
+            tag.setAttribute("y", Math.min(86, Math.max(13, cy + (n === 0 ? -9 : 15))));
+            tag.setAttribute("text-anchor", "middle");
+            if (n === state) get("cavityIqVector").setAttribute("d", "M23 47 L" + cx + " " + cy);
+          });
+          const { iq } = cases[state];
+          get("cavityIqValue").textContent = "I = " + iq.i.toFixed(3) + "，Q = " + signed(iq.q, 3) + " a.u.";
+          get("cavityIqNote").textContent =
+            "以同一探测源解调，取 " +
+            plan.gateStartNs +
+            "–" +
+            plan.gateEndNs +
+            " ns 窗内的复包络均值。实心点为当前制备态。";
+        }
+
+        function refreshModel() {
+          cases = [0, 1].map((n) => model.simulate(n, tuning, probeGHz));
+          const current = cases[state];
+          get("cavityOffset").textContent = signed(tuning, 1).replace(".0", "") + " MHz";
+          get("cavityTuning").setAttribute("aria-valuetext", get("cavityOffset").textContent);
+          get("cavityFrequency").textContent = current.cavityGHz.toFixed(4).replace(/0$/, "") + " GHz";
+          get("cavityDepth").textContent = current.steady.magnitude.toFixed(3);
+          get("cavityPhase").textContent = signed(current.steady.phaseDeg, 1) + "°";
+          get("cavityNote").textContent =
+            "腔模型 · 探测源 " +
+            probeGHz.toFixed(4).replace(/0$/, "") +
+            " GHz，幅度 " +
+            plan.amplitude.toFixed(2) +
+            " a.u.。切换比特状态或调腔，观察出射波改变。探测脉冲关断后仍可看到腔的衰减尾波。";
+          paintWaves();
+          paintIq();
+        }
+
+        get("cavityTuning").addEventListener("input", (e) => {
+          tuning = Number(e.target.value);
+          refreshModel();
+        });
+        get("cavityCarrier").addEventListener("click", () => {
+          carrier = true;
+          paintWaves();
+        });
+        get("cavityEnvelope").addEventListener("click", () => {
+          carrier = false;
+          paintWaves();
+        });
+        window.renderCavityReadout = (bit, fGHz = plan.centerGHz) => {
+          const nextState = bit === 1 ? 1 : 0;
+          const nextProbe = Number.isFinite(fGHz) && fGHz > 0 ? fGHz : plan.centerGHz;
+          if (state === nextState && probeGHz === nextProbe && cases.length) return;
+          state = nextState;
+          probeGHz = nextProbe;
+          refreshModel();
+        };
+        window.renderCavityReadout(0);
+        if ("ResizeObserver" in window)
+          new ResizeObserver(() => {
+            const w = get("cavityWaves").getBoundingClientRect().width;
+            if (w > 0 && Math.round(w) !== drawnWidth) paintWaves();
+          }).observe(root);
+      })();
+    </script>
     <script>
       const RabiPlots = (() => {
         const teal = "#087b70";
@@ -1907,6 +2449,11 @@
         const el = (id) => document.getElementById(id);
         const svg = el("linkDiagram");
         const playButton = el("linkPlay");
+        let probeGHz = window.CavityTransfer.plan.centerGHz;
+        window.setCircuitProbe = (frequency) => {
+          probeGHz = frequency;
+          window.renderCavityReadout(bit, probeGHz);
+        };
         const nextButton = el("linkNext");
         const stages = ["drive", "probe", "couple", "receive"];
         const titles = {
@@ -1953,17 +2500,18 @@
           const width = Math.round(svg.getBoundingClientRect().width);
           if (width < 1) return;
           lastWidth = width;
-          const compact = width < 640;
-          const w = compact ? 354 : 766;
-          const h = compact ? 308 : 214;
-          const txW = compact ? 128 : 149;
-          const qX = compact ? 264 : 396;
-          const driveY = 54;
-          const cavityY = 123;
-          const busY = compact ? 203 : 179;
-          const rxX = compact ? 3 : 614;
-          const rxY = compact ? 274 : busY;
-          const chipX = compact ? 184 : 311;
+          const compact = width < 490;
+          const small = compact && matchMedia("(max-width:820px)").matches;
+          const w = compact ? 354 : Math.min(766, Math.max(545, width));
+          const h = small ? 218 : compact ? 290 : 214;
+          const txW = compact ? 128 : Math.round(w * 0.202);
+          const qX = compact ? 264 : Math.round(w * 0.515);
+          const driveY = small ? 35 : 54;
+          const cavityY = small ? 81 : 123;
+          const busY = small ? 139 : compact ? 191 : 179;
+          const rxX = compact ? 3 : w - txW - 3;
+          const rxY = small ? 193 : compact ? 258 : busY;
+          const chipX = compact ? 184 : qX - 82;
           const chipW = compact ? 162 : 170;
           const isDrive = phase === "drive";
           const isProbe = phase === "probe";
@@ -1993,7 +2541,7 @@
             `<marker id="sl-arrow-${id}" markerUnits="userSpaceOnUse" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0 0 L6 3.5 L0 7Z" fill="${color}"/></marker>`;
           const particle = (d, color) =>
             `<circle class="sl-marker" r="4.5" fill="${color}"><animateMotion dur="1.6s" repeatCount="indefinite" path="${d}"/></circle>`;
-          const wireX = compact ? 164 : 227;
+          const wireX = compact ? 164 : (txW + qX - 65) / 2;
           svg.dataset.phase = phase;
           svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
           svg.style.height = Math.round(Math.min(width / w, 1.12) * h) + "px";
@@ -2004,7 +2552,7 @@
             marker("rx", "#5d66a4"),
             "</defs>",
             `<rect class="sl-chip" x="${chipX}" y="3" width="${chipW}" height="${busY + 14}" rx="9"/>`,
-            text(chipTop, 23, "芯片 · 单比特通道", "sl-board-detail"),
+            small ? "" : text(chipTop, 23, "芯片 · 单比特通道", "sl-board-detail"),
             line(drive, "sl-xy", isDrive, "xy"),
             line(probe, "sl-rf", isProbe, "rf"),
             line(receive, "sl-rx", isReceive, "rx"),
@@ -2013,9 +2561,11 @@
             text(qX + 9, (driveY + cavityY) / 2 + 4, "色散耦合", "sl-wire-label", "start"),
             text(wireX, driveY - 11, "XY 控制线"),
             text(wireX, driveY + 20, "滤波 · 合路", "sl-board-detail"),
-            text(wireX, busY - 12, "读出馈线"),
-            text(wireX, busY + 19, "衰减 · 滤波", "sl-board-detail"),
-            text(compact ? 225 : 543, rxY - 12, "环行器 · 放大链"),
+            text(wireX, busY - 11, "读出馈线"),
+            text(qX - (compact ? 29 : 42), busY + 17, "入射", "sl-in-port"),
+            text(qX + (compact ? 29 : 42), busY + 17, "出射", "sl-out-port"),
+            text(wireX, busY + 16, "衰减 · 滤波", "sl-board-detail"),
+            text(compact ? 225 : (qX + rxX) / 2, rxY - 12, "环行器 · 放大链"),
             box(3, driveY, txW, "射频波形产生", "FPGA → DAC", isDrive, "sl-control"),
             box(
               qX - 61,
@@ -2060,14 +2610,8 @@
             explanation =
               "采集板对两种已知制备态分别解调、积分。重复采集形成两组 I/Q 点，可用来标定或复核判别边界。";
           el("linkStageText").textContent = explanation;
-          for (const n of [0, 1]) {
-            el("linkBit" + n).setAttribute("aria-pressed", String(bit === n));
-            el("linkIq" + n).classList.toggle("is-current", bit === n);
-          }
-          el("linkBitExplanation").textContent =
-            "制备 |" +
-            bit +
-            "⟩ 后的复响应由高亮向量表示。图中点位仅作定性示意，实际位置需用两种制备态分别标定。";
+          for (const n of [0, 1]) el("linkBit" + n).setAttribute("aria-pressed", String(bit === n));
+          window.renderCavityReadout(bit, probeGHz);
           draw();
         }
 
@@ -2101,16 +2645,11 @@
           advance();
         });
         window.updateCircuitLink = (nextKind, stage, options = {}) => {
-          const panel = el("circuitLink");
-          if (!nextKind) {
-            stop();
-            selectedId = "";
-            kind = "";
-            manual = false;
-            panel.hidden = true;
-            return;
-          }
-          panel.hidden = false;
+          el("frontBlock").textContent = options.label
+            ? (options.following ? "蓝图 · " : "浏览 · ") + options.label
+            : "腔读出演示";
+          if (nextKind !== "readout-frequency") window.setCircuitProbe(window.CavityTransfer.plan.centerGHz);
+          if (!nextKind) nextKind = "readout-frequency";
           const id = options.selectedId || nextKind;
           if (kind !== nextKind || selectedId !== id) {
             stop();
@@ -2144,9 +2683,8 @@
         const teal = "#087b70",
           copper = "#a4532e",
           indigo = "#5d66a4";
-        const resonator = 6.742,
+        const resonator = window.CavityTransfer.plan.centerGHz,
           qubit = 4.982; // GHz; the existing frontend demo's reference frequencies
-        const readoutWidth = 0.004; // GHz
         const iqSigma = 0.42; // a.u., single-component readout noise
         const optimumAmplitude = 0.18;
         const trace = (label, color, points) => ({ label, color, points });
@@ -2163,7 +2701,9 @@
           const center = readout ? resonator : qubit;
           const axis = grid(17, center - 0.02, center + 0.02);
           const points = pointsAt(axis, (f) =>
-            readout ? 0.98 - 0.7 * lorentz(f, center, readoutWidth) : 1 + 47 * lorentz(f, center, 0.0045),
+            readout
+              ? window.CavityTransfer.steadyAtDetuning((f - center) * 1000).magnitude
+              : 1 + 47 * lorentz(f, center, 0.0045),
           );
           const extremum = points.reduce((best, p) => ((readout ? p.y < best.y : p.y > best.y) ? p : best));
           const quantity = readout ? "探测频率" : "驱动频率";
@@ -2177,7 +2717,7 @@
             series: [trace(readout ? "模拟透射幅度" : "模拟激发布居", teal, points)],
             variable: quantity,
             method: readout
-              ? "固定探测强度，扫过一段频率，寻找读出腔的透射谷。"
+              ? "在基态、附加腔移为 0 MHz 的条件下扫探测频率，寻找稳态透射谷。"
               : "固定驱动强度与时长，只改变驱动频率，每次驱动后读出。",
             control(step) {
               if (!step) return null;
@@ -2528,6 +3068,7 @@
         const $ = (id) => root.querySelector("#" + id);
         const plot = $("scopePlot");
         // All times are in ns. GHz × ns gives cycles; pulse phase is referenced to its own start.
+        const readoutPlan = window.CavityTransfer.plan;
         const plan = {
           xy: {
             name: "XY 驱动",
@@ -2539,15 +3080,15 @@
           },
           ro: {
             name: "读出激励",
-            f: window.BlockModels.get("readout-frequency").control(1).reference,
-            start: 64,
-            end: 384,
-            edge: 16,
-            amplitude: 0.3,
+            f: readoutPlan.centerGHz,
+            start: readoutPlan.startNs,
+            end: readoutPlan.endNs,
+            edge: readoutPlan.edgeNs,
+            amplitude: readoutPlan.amplitude,
             phase: 0,
             color: "#087b70",
           },
-          gate: { start: 96, end: 352, color: "#705690" },
+          gate: { start: readoutPlan.gateStartNs, end: readoutPlan.gateEndNs, color: "#705690" },
           stop: 400,
         };
         let view = "timing",
@@ -3246,6 +3787,8 @@
         function drawPlots() {
           if (!model || panel.hidden) return;
           const count = shownCount();
+          if (binding.kind === "readout-frequency")
+            window.setCircuitProbe(count ? model.control(count).value : window.CavityTransfer.plan.centerGHz);
           window.drawBlockControl?.(byId("blockControlPlot"), model, count);
           drawResponse(count);
         }
@@ -3703,10 +4246,10 @@
           window.drawBlueprintEdges?.(edges, selected?.id ?? null);
           window.updateCircuitLink?.(selected?.kind ?? null, isRabi ? run.stage : null, {
             selectedId: selected?.id ?? null,
+            label: selected?.label,
             progress: isRabi ? run.count : 0,
             following: !inspectedId,
           });
-          $("circuitShortcut").hidden = $("circuitLink").hidden;
         }
         function peakIndex(values) {
           return values.reduce(

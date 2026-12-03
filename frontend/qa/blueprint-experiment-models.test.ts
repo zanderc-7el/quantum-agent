@@ -7,6 +7,9 @@ const html = readFileSync(new URL("../public/rabi-prototype.html", import.meta.u
 const script = html.match(/<script id="blueprint-experiment-models">([\s\S]*?)<\/script>/)?.[1];
 assert.ok(script, "the portable demo includes its experiment models");
 const browser = { window: {} };
+const cavityScript = html.match(/<script id="cavity-transfer-model">([\s\S]*?)<\/script>/)?.[1];
+assert.ok(cavityScript);
+runInNewContext(cavityScript, browser);
 runInNewContext(script, browser);
 interface Model {
   total: number;
@@ -35,4 +38,14 @@ test("the independent IQ retest keeps the training boundary and generates fresh 
   assert.equal(second.boundary?.fromStep, 1);
   assert.equal(first.boundary?.value, second.boundary?.value);
   assert.notDeepEqual(first.series[0].points, second.series[0].points);
+});
+
+test("the nominal cavity sweep uses the same steady transmission as the feedline waveform", () => {
+  const readout = models.get("readout-frequency");
+  const { CavityTransfer } = browser.window as {
+    CavityTransfer: { plan: { centerGHz: number }; steadyAtDetuning(mhz: number): { magnitude: number } };
+  };
+  for (const p of readout.series[0].points) {
+    assert.equal(p.y, CavityTransfer.steadyAtDetuning((p.x - CavityTransfer.plan.centerGHz) * 1000).magnitude);
+  }
 });
