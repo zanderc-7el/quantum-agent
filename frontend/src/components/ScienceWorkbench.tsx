@@ -1,5 +1,7 @@
 import BlochProtocolTimeline from './BlochProtocolTimeline';
 import BlochLabWorkspace from './BlochLabWorkspace';
+import {PUBLICATIONS_QUERY} from './PublicationComparison';
+import QutipComparison, {JOB_QUERY} from './QutipComparison';
 import ReadoutCalibrationImport from './ReadoutCalibrationImport';
 import {blochDefaults,deriveBlochReplay} from '../lib/blochReplay';
 import type {BlochReplay} from '../lib/blochReplay';
@@ -83,11 +85,27 @@ function useCalculation({gateway,workflow,refresh,notify}:PanelProps,kind:string
 function Actions({busy,onPreview,onSave}:{busy:boolean;onPreview:()=>void;onSave?:()=>void}){return <div className="science-actions"><button className="science-primary" disabled={busy} onClick={onPreview}>{busy?'正在计算…':'更新预览'}</button>{onSave&&<button disabled={busy} onClick={onSave}>保存计算记录</button>}<small>修改参数不下发仪器</small></div>;}
 function PanelError({value}:{value:string}){return value?<div role="alert" className="science-error">{value}</div>:null;}
 
-export default function ScienceWorkbench(props:ScienceWorkbenchProps){return <ScienceWorkspace key={JSON.stringify([props.workflow?.id??'workspace',props.comparisonSource?.workflowId,props.comparisonSource?.nodeId,props.comparisonSource?.attemptId,props.comparisonSource?.panel])} {...props}/>;}
-function ScienceWorkspace(props:ScienceWorkbenchProps){const [tab,setTab]=useState<string>(props.comparisonSource?(props.comparisonSource.panel??'compare'):'pulse');const [records,setRecords]=useState<ScienceRecord[]>([]);const [overview,setOverview]=useState<ScienceOverview>();const [error,setError]=useState('');const [notice,setNotice]=useState('');const [recordId,setRecordId]=useState('');const [attemptId,setAttemptId]=useState('');const [binding,setBinding]=useState(false);const mounted=useRef(true);
- const [linked,setLinked]=useState<{status:'idle'|'loading'|'ready'|'error';record?:ScienceRecord;message?:string}>({status:props.comparisonSource?'loading':'idle'});const [linkRetry,setLinkRetry]=useState(0);
- const comparisonKey=JSON.stringify([props.comparisonSource?.workflowId,props.comparisonSource?.nodeId,props.comparisonSource?.attemptId,props.comparisonSource?.panel]);
- useEffect(()=>{let active=true;const source=props.comparisonSource;if(!source)return;setTab(source.panel??'compare');setLinked({status:'loading'});
+export default function ScienceWorkbench(props:ScienceWorkbenchProps){
+ const comparisonQuery = new URLSearchParams(globalThis.location?.search);
+ const publication = comparisonQuery.has(PUBLICATIONS_QUERY) || comparisonQuery.has(JOB_QUERY) || comparisonQuery.get("qutipSetup") === "1";
+ const workflowKey = useRef(props.workflow?.id ?? 'workspace');
+ const lastWorkflow = useRef(props.workflow?.id);
+ if (props.workflow?.id !== lastWorkflow.current) {
+   if (!publication) workflowKey.current = props.workflow?.id ?? 'workspace';
+   lastWorkflow.current = props.workflow?.id;
+ }
+ return <ScienceWorkspace key={JSON.stringify([workflowKey.current,props.comparisonSource?.workflowId,props.comparisonSource?.nodeId,props.comparisonSource?.attemptId,props.comparisonSource?.panel,props.comparisonSource?.operationId])} {...props}/>;}
+function ScienceWorkspace(props:ScienceWorkbenchProps){
+ const reportId = useRef(new URLSearchParams(globalThis.location?.search).get(JOB_QUERY) ?? '').current;
+ const initialQuery = useRef(new URLSearchParams(globalThis.location?.search)).current;
+ const publicationLink = initialQuery.has(PUBLICATIONS_QUERY) || initialQuery.get("qutipSetup") === "1";
+ const routedToQutip = props.comparisonSource?.engine === 'qutip';
+ const linkedArchive = !!props.comparisonSource && !props.comparisonSource.panel && !routedToQutip;
+ const [tab,setTab] = useState<string>(props.comparisonSource ? (props.comparisonSource.panel ?? 'compare') : reportId || publicationLink ? 'compare' : 'pulse');
+ const [records,setRecords]=useState<ScienceRecord[]>([]);const [overview,setOverview]=useState<ScienceOverview>();const [error,setError]=useState('');const [notice,setNotice]=useState('');const [recordId,setRecordId]=useState('');const [attemptId,setAttemptId]=useState('');const [binding,setBinding]=useState(false);const mounted=useRef(true);
+ const [linked,setLinked]=useState<{status:'idle'|'loading'|'ready'|'error';record?:ScienceRecord;message?:string}>({status:props.comparisonSource&&!routedToQutip?'loading':'idle'});const [linkRetry,setLinkRetry]=useState(0);
+ const comparisonKey=JSON.stringify([props.comparisonSource?.workflowId,props.comparisonSource?.nodeId,props.comparisonSource?.attemptId,props.comparisonSource?.panel,props.comparisonSource?.operationId]);
+ useEffect(()=>{let active=true;const source=props.comparisonSource;if(!source||source.engine==='qutip')return;setTab(source.panel??'compare');setLinked({status:'loading'});
   if(!props.workflow)return ()=>{active=false;};
   if(props.workflow.id!==source.workflowId){setLinked({status:'error',message:'节点来源与当前任务不一致，请从该任务的测量结果重新打开'});return ()=>{active=false;};}
   void loadComparisonSource(props.gateway,source,()=>active).then(record=>{if(active)setLinked({status:'ready',record});}).catch(e=>{if(active)setLinked({status:'error',message:errorText(e)});});
@@ -113,10 +131,18 @@ function ScienceWorkspace(props:ScienceWorkbenchProps){const [tab,setTab]=useSta
  <nav className="science-tabs" aria-label="科学工具">{tabs.map(([id,label])=><button key={id} className={tab===id?'active':''} aria-pressed={tab===id} onClick={()=>{setTab(id);setNotice('');}}>{label}</button>)}</nav>
  <PanelError value={error}/>{notice&&<div className="science-notice" role="status">{notice}</div>}
  <div className="science-content">
- {props.comparisonSource&&tab===(props.comparisonSource.panel??'compare')&&<div aria-live="polite">{linked.status==='loading'&&<p role="status">正在载入该节点的指定采集记录…</p>}{linked.status==='error'&&<><PanelError value={linked.message??'指定采集载入失败'}/><button onClick={()=>setLinkRetry(value=>value+1)}>重试载入该次采集</button></>}{linked.status==='ready'&&<p className="science-note">已载入所选采集</p>}</div>}
+ {props.comparisonSource&&!routedToQutip&&tab===(props.comparisonSource.panel??'compare')&&<div aria-live="polite">{linked.status==='loading'&&<p role="status">正在载入该节点的指定采集记录…</p>}{linked.status==='error'&&<><PanelError value={linked.message??'指定采集载入失败'}/><button onClick={()=>setLinkRetry(value=>value+1)}>重试载入该次采集</button></>}{linked.status==='ready'&&<p className="science-note">已载入所选采集</p>}</div>}
  {tab==='pulse'&&<PulsePanel key={JSON.stringify([props.workflow?.id,props.workflow?.currentNodeId])} {...panel}/>}{tab==='signals'&&(props.comparisonSource?.panel==='signals'
    ? linked.status==='ready'&&linked.record&&<article className="science-card"><h3>本次测量的信号与反馈</h3><SignalRecordEvidence key={linked.record.id} record={linked.record} gateway={props.gateway}/></article>
-   : <SignalPanel {...panel}/>)}{tab==='bloch'&&<BlochPanel {...panel}/>}{tab==='compare'&&(!props.comparisonSource||props.comparisonSource.panel==='signals'||linked.status==='ready')&&<ComparePanel {...panel}/>}{tab==='stability'&&<StabilityPanel {...panel}/>}{tab==='drag'&&<DragPanel {...panel}/>}{tab==='shelve'&&<ShelvePanel {...panel}/>}{tab==='flux'&&<FluxPanel {...panel}/>}
+   : <SignalPanel {...panel}/>)}{tab==='bloch'&&<BlochPanel {...panel}/>}
+ {tab==='compare'&&<>
+   {!linkedArchive && <QutipComparison gateway={props.gateway} records={panel.records}
+     source={props.comparisonSource?.panel ? undefined : props.comparisonSource}
+     reportId={new URLSearchParams(globalThis.location?.search).get(JOB_QUERY) ?? undefined} Plot={Plot}/>}
+   {(linkedArchive ? linked.status==='ready' : !props.comparisonSource && panel.records.some(r=>r.kind==='measurement')) &&
+     <details className="science-card" open={linkedArchive||undefined}><summary>归档记录配对与读出标定</summary><ComparePanel {...panel}/></details>}
+ </>}
+ {tab==='stability'&&<StabilityPanel {...panel}/>}{tab==='drag'&&<DragPanel {...panel}/>}{tab==='shelve'&&<ShelvePanel {...panel}/>}{tab==='flux'&&<FluxPanel {...panel}/>}
  {['pulse','drag','shelve'].includes(tab)&&<NativePulseCompiler key={tab} workflow={props.workflow} gateway={props.gateway} kind={tab as 'pulse'|'drag'|'shelve'} renderResult={result=><Result result={result}/>}/>}
  {tab==='temperature'&&<article className="science-card"><h3>稀释制冷机</h3><div className="science-temperature">{overview?.temperature?.value==null?'—':fmt(overview.temperature.value)}<small>{overview?.temperature?.unit??'K'}</small></div><span className="science-pill">{overview?.temperature?.value==null?'待接线':'已连接'}</span><p>温度由已接入的传感器记录提供。当前无温度时不显示估算值。</p>{overview?.temperature?.updatedAt&&<p>更新时间：{overview.temperature.updatedAt}</p>}<Details value={overview?.temperature??{status:'not_connected',value:null}} title="温度接口状态"/></article>}
  </div>

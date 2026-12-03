@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "createdAt": "2026-12-01",
+  "createdAt": "2026-12-03",
   "releaseType": "incremental_complete_source_snapshot",
-  "parentCommit": "ba77dad16ee2baf02895d5e530ae527c887d2284",
+  "parentCommit": "af4566cb5f00eb162a71343a7dc935fdb24ef135",
   "fileManifestIncludesSelf": false,
   "files": [
     {
@@ -2121,6 +2121,61 @@
       "sha256": "22419a78a7ea31b237e3c6a91af2146439c114534f8193ba6ac10110f3e766b1"
     },
     {
+      "path": "backend/qutip_archive_overlays.py",
+      "bytes": 1932,
+      "sha256": "b345c7b7595d51d7239dc99f4a9a98eb426c8e3833df70b519df4fe42fda6f80"
+    },
+    {
+      "path": "backend/qutip_experiments.py",
+      "bytes": 10447,
+      "sha256": "4cc155f9496237e6b8cc52c1ca8105e2b31f57bb824bc815d0ad04b587221bdc"
+    },
+    {
+      "path": "backend/qutip_extended_models.py",
+      "bytes": 20564,
+      "sha256": "23ea812f0f68da61af1db90652079d5cd83790ae16fd5ac88fc0d962088b15ea"
+    },
+    {
+      "path": "backend/qutip_extended_sources.py",
+      "bytes": 9014,
+      "sha256": "b6d579640d0f3c2f9899f25c3d33f13d35c5f686a6c61cbd1ce934539e379883"
+    },
+    {
+      "path": "backend/qutip_jobs.py",
+      "bytes": 14508,
+      "sha256": "dee1c8e11a06285d0f373b5b4c917534649f9b34875510ad3711b4f263d4068d"
+    },
+    {
+      "path": "backend/qutip_models.py",
+      "bytes": 16318,
+      "sha256": "3d9e77f285cdefe0a1be4e0ec61891dbdd6451932c49d05fcfc3c283017b4d11"
+    },
+    {
+      "path": "backend/qutip_pair_sources.py",
+      "bytes": 8491,
+      "sha256": "198ead1813904ba6841ddfe568258ba9d5de9245691cfbdb3a442752b0893c5f"
+    },
+    {
+      "path": "backend/qutip_publication_runs.py",
+      "bytes": 6056,
+      "sha256": "7968863f6eaee966b5728cab60c4ff9f679e85f88ef1b66b1469a89480494954"
+    },
+    {
+      "path": "backend/qutip_publications.py",
+      "bytes": 23625,
+      "sha256": "02271d25285bf43be2bd4eded1925bcb8a6246095e1c954558dbb253ebefeb7e"
+    },
+    {
+      "path": "backend/qutip_report.py",
+      "bytes": 9017,
+      "sha256": "771ee56d26ce8184ce38453997ea318d00308469267a9b8e6d17a8895e817299"
+    },
+    {
+      "path": "backend/qutip_sources.py",
+      "bytes": 13726,
+      "sha256": "8f36a0b110cc3eb53058670b414985245fe52f143adf7b9368503abf7982204f"
+    },
+    {
       "path": "backend/rabi_attention.py",
       "bytes": 3111,
       "sha256": "9aaf40da1cd284e3a21fec7b0449b3cffb794738c80b4ace0c623e19431745b8"
@@ -2227,8 +2282,8 @@
     },
     {
       "path": "backend/server.py",
-      "bytes": 33148,
-      "sha256": "b3ffcd788c3012cd419ef45de041f9be442cef84f272d511284a8d9be4b74605"
+      "bytes": 37348,
+      "sha256": "2e3e69549b3953413098ee2077370b92a28e89107857314154d852f0f02ed5a3"
     },
     {
       "path": "backend/shot_accounting.py",
@@ -2356,6 +2411,11 @@
       "sha256": "d3398a6410c6802f21fa1d04196f20d4e801d6f0b0c6818eb96f0969e2def782"
     },
     {
+      "path": "config/qutip-single-archives.json",
+      "bytes": 20475,
+      "sha256": "b61facdb912506c059d1e9a660bd0e6005894532e6353e1bf431e7f4df80193d"
+    },
+    {
       "path": "config/reporting.example.json",
       "bytes": 109,
       "sha256": "4421b71cf163a77bcfad743c62bb6809fc502dcbf9fc90ac27137b07256aa8b6"
@@ -2369,6 +2429,66 @@
       "path": "data/.gitkeep",
       "bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "data/published/coherence/build.py",
+      "bytes": 12688,
+      "sha256": "1fd64bb338bdbf45b4fceee0800fcff01b3831a3559e855bb4f307f4cbaea047"
+    },
+    {
+      "path": "data/published/coherence/manifest.json",
+      "bytes": 7641526,
+      "sha256": "412a0db783927096e187128d239cdbbcd32f018793237abd7e18634bb676b123"
+    },
+    {
+      "path": "data/published/feedback/build.py",
+      "bytes": 3563,
+      "sha256": "73ac5f7615e760f78e9602992909ccc7447f4fbc5ebeaefa16d7c34b81461f21"
+    },
+    {
+      "path": "data/published/feedback/manifest.json",
+      "bytes": 5709,
+      "sha256": "17aad04de07bf01184b5087877b4aa8ddd0c1b708024d9dfd656348b09f20b31"
+    },
+    {
+      "path": "data/published/gates/README.md",
+      "bytes": 3630,
+      "sha256": "ada36d753025b67446e5a55319f28955e61560c4396fd05fc489434a1cfa3928"
+    },
+    {
+      "path": "data/published/gates/extract.py",
+      "bytes": 24072,
+      "sha256": "e9cc095e93717199452544c6db0cb0251ad2d5de34f16ecb41a73fbb8e7ce10b"
+    },
+    {
+      "path": "data/published/gates/manifest.json",
+      "bytes": 3099386,
+      "sha256": "cf7cefd3a03d240072dd89ea445200ade3e2975044f53f9be655f4573b07ad54"
+    },
+    {
+      "path": "data/published/gates/references.json",
+      "bytes": 1572,
+      "sha256": "6c20016f1796d56658a94aa6ab388f1151429cef129477b6136d3d90b01a5e26"
+    },
+    {
+      "path": "data/published/optical/build.py",
+      "bytes": 4486,
+      "sha256": "d196b1c9f9c020ae092b5ef5ee506080a4268424b51dbe36d542a2decce54427"
+    },
+    {
+      "path": "data/published/optical/manifest.json",
+      "bytes": 147456,
+      "sha256": "a036accef06f73c9837b0c980cf3319afdae4e27c51a9310aed6217cd4f08329"
+    },
+    {
+      "path": "data/published/reservoirs/build.py",
+      "bytes": 4669,
+      "sha256": "f9ee6857a2710211474dfa38bfca56d566e7a2d96d9bceff85721e06f83915d9"
+    },
+    {
+      "path": "data/published/reservoirs/manifest.json",
+      "bytes": 100319,
+      "sha256": "6fbf24dac377392b6bbb80843f37a645a39bb3124d0aa5fa5dadb4a882fca562"
     },
     {
       "path": "desktop/.gitignore",
@@ -2464,6 +2584,11 @@
       "path": "desktop/test/services.test.cjs",
       "bytes": 13563,
       "sha256": "7978eac18781cc2b37f011f4a9a72557ad9c270fd86296b17c6fd0972c088ad7"
+    },
+    {
+      "path": "docs/qutip-workbench.md",
+      "bytes": 9858,
+      "sha256": "1c2cde60501c57caa7b6b66d9945d9c46a992a71f211fb29f6bb053ec21c1bc1"
     },
     {
       "path": "frontend/.gitignore",
@@ -2817,8 +2942,8 @@
     },
     {
       "path": "frontend/qa/comparison-route.test.ts",
-      "bytes": 1288,
-      "sha256": "0d5c332eb2f27f60f8fb83bd2e18168c58487527503a772f1ce4a077b3a2ada9"
+      "bytes": 1770,
+      "sha256": "f53977a922e082111b0a2e788e259d78921d98795cab7f07b5677acf1633219a"
     },
     {
       "path": "frontend/qa/conversation-reports.test.ts",
@@ -3031,6 +3156,11 @@
       "sha256": "eb7a6aaa0a574ba33e9a7076527b50a44588dd042999a75acc95f945bd606776"
     },
     {
+      "path": "frontend/qa/publication-calculation.test.ts",
+      "bytes": 5675,
+      "sha256": "5549201fc86ebe19539954c040130dac1de2e2cb02355c7b1316c8814cb52f92"
+    },
+    {
       "path": "frontend/qa/pulse-waveform.test.ts",
       "bytes": 3434,
       "sha256": "75d0e1dbde083c8d13be1f7addf6df9760b62d2949daf62c853fbc5027c0c991"
@@ -3077,8 +3207,8 @@
     },
     {
       "path": "frontend/qa/result-comparison-source.test.ts",
-      "bytes": 4796,
-      "sha256": "fc3b9f318bf8fcd79116741916f7c649e7abb7d6ee2b2783630afa5129b1fbf9"
+      "bytes": 5084,
+      "sha256": "f78c96413ee75fa926b1395190c16096ab81761f30131fc475f98f03dc9da144"
     },
     {
       "path": "frontend/qa/result-source-labels.test.ts",
@@ -3281,6 +3411,16 @@
       "sha256": "cd5c3e26819ca362e81db96384a0af83f68cb4c5942fd25b9774addfb612f020"
     },
     {
+      "path": "frontend/qa/ui-qutip-process.cjs",
+      "bytes": 10983,
+      "sha256": "9db6c0a38860d5654b74bf3d47ff43a51dbd13a6c26f3491219e7bd83df853a8"
+    },
+    {
+      "path": "frontend/qa/ui-qutip-publications.cjs",
+      "bytes": 10040,
+      "sha256": "3a7ed17a3675b107b6d5ac885abd50b02d1bbf0893c08d124991ec174ce07cfa"
+    },
+    {
       "path": "frontend/qa/ui-readonly-smoke.cjs",
       "bytes": 5424,
       "sha256": "211a86f56bd8adb6a8e7c499b45d9ee0844d2b050c6ff28dc87250c31dfd3318"
@@ -3371,6 +3511,16 @@
       "sha256": "6b07468c20135f3ec47fee4fd8b86ed4697614b82239dcec860fc2571d65e303"
     },
     {
+      "path": "frontend/scripts/check-qutip-p0.cjs",
+      "bytes": 6043,
+      "sha256": "8eb2fd95aa05b7291713d2eb60af64f0bb259042844ff17296c430c6a0389ba5"
+    },
+    {
+      "path": "frontend/scripts/check-qutip-p1.cjs",
+      "bytes": 5361,
+      "sha256": "fab68b448cc8384977acdca3853eb162d87aa5d67da52151df7f858be484b58d"
+    },
+    {
       "path": "frontend/scripts/start-preview.mjs",
       "bytes": 1293,
       "sha256": "01363f848ab5145065a86a75f6dab757f2feb7eb79f6f5a2fed539e693a5c878"
@@ -3382,8 +3532,8 @@
     },
     {
       "path": "frontend/src/RemoteApp.tsx",
-      "bytes": 39152,
-      "sha256": "ddc02950437b6ef21f357766d9dd48695804d827725726a517e0daabc8b49dd8"
+      "bytes": 39136,
+      "sha256": "bb176d96093a54cdb33d8d2a655b8b5cabbd5a14a735016b13842fde6d0273fa"
     },
     {
       "path": "frontend/src/assets/station/requirement3-station-register.jpg",
@@ -3439,6 +3589,11 @@
       "path": "frontend/src/components/ChipTopology.tsx",
       "bytes": 6202,
       "sha256": "1a5d8c4e75c62eff95acfbe5eeedf4c82bc68d140d04b08bd97a8a5f3be5d2c2"
+    },
+    {
+      "path": "frontend/src/components/ComparisonDatasetPicker.tsx",
+      "bytes": 6058,
+      "sha256": "d665a5448071daaf55ba26a4b146383486ccb9fc4380852fc19279cefa45615a"
     },
     {
       "path": "frontend/src/components/ConfigurationDiagramEditor.tsx",
@@ -3526,6 +3681,11 @@
       "sha256": "0d9774112efa8dfce7081bfbabece88fe77cdc98b180c438b93c8115b3b823d0"
     },
     {
+      "path": "frontend/src/components/NativeObservableChart.tsx",
+      "bytes": 5934,
+      "sha256": "73236298ec24025a1c2e797b96cb6c805ab891bf43c815b87d7a7b0a9d3b8b29"
+    },
+    {
       "path": "frontend/src/components/NativePulseCompiler.tsx",
       "bytes": 5404,
       "sha256": "12495078ebd7193b2bd64cf1e9a29253bbcfc4cec1629ad3d56839ffa327e91d"
@@ -3566,6 +3726,26 @@
       "sha256": "9fc197d665bb51ed52cad28404bc2d36c4cd0b0e06f286d39925c74c20395d45"
     },
     {
+      "path": "frontend/src/components/PublicationCalculation.tsx",
+      "bytes": 12427,
+      "sha256": "870f6fdfb3d2050fa94e5115f9ec871cde4e7ef2ec694f2627e78baf056b7ea6"
+    },
+    {
+      "path": "frontend/src/components/PublicationChart.tsx",
+      "bytes": 16957,
+      "sha256": "b396b3c628c4b2c373cb91b35d6d0753a851ed2544d76fde8e983d256dc79809"
+    },
+    {
+      "path": "frontend/src/components/PublicationComparison.tsx",
+      "bytes": 14826,
+      "sha256": "e87b688be5beac41d74d9d37d2821b6157be8977151bb02c4a466b11c181d3c8"
+    },
+    {
+      "path": "frontend/src/components/PublicationGrid.tsx",
+      "bytes": 5990,
+      "sha256": "3e0705cb71a7bfb4659f69474b4e79f083b06fe25e85418a8d252346be5f629b"
+    },
+    {
       "path": "frontend/src/components/PulseWaveform.tsx",
       "bytes": 4797,
       "sha256": "e729dd919ca556cc9fb7bd84a12d8a5a6a1ce40696e081cd3ffa140e4ee4979d"
@@ -3574,6 +3754,16 @@
       "path": "frontend/src/components/QuantumMark.tsx",
       "bytes": 280,
       "sha256": "117016e9cb8d151ffde5cd2dbf272b3a4e406e6cd0c83d9758418c05e6e99d2e"
+    },
+    {
+      "path": "frontend/src/components/QutipComparison.tsx",
+      "bytes": 60687,
+      "sha256": "e9e31b70cc739d399fbfffb4d87aab4eea2c1e7864f6978008141b03ff1df464"
+    },
+    {
+      "path": "frontend/src/components/QutipGrid.tsx",
+      "bytes": 9363,
+      "sha256": "8b7c13dc3ad5f0ee94b1d6069dc71c3fe5fd483c88ca33b16b4cf22f549fbd77"
     },
     {
       "path": "frontend/src/components/RabiPrinciple.tsx",
@@ -3647,8 +3837,8 @@
     },
     {
       "path": "frontend/src/components/ScienceWorkbench.tsx",
-      "bytes": 82574,
-      "sha256": "148788820278969a7325ad2081851f95a4950e7689363b119cb83076f574d513"
+      "bytes": 84321,
+      "sha256": "5058a0b18746232552fda990cb49b08e00d32fdf604776fd3482080e2c19e35c"
     },
     {
       "path": "frontend/src/components/SignalPaths.tsx",
@@ -3746,6 +3936,11 @@
       "sha256": "f3295000390d5a0608d92e30e4e75e40661f4bd07e74702a3c9bc6ed7ac5d9cd"
     },
     {
+      "path": "frontend/src/components/comparison-series.css",
+      "bytes": 648,
+      "sha256": "9e74dcfee061f3258bd124004e57f5fbbe26c9f3f8429257ed34143a9ee96b5c"
+    },
+    {
       "path": "frontend/src/components/configuration-diagrams.css",
       "bytes": 4992,
       "sha256": "208db9dee1dc094a90fd6b9c1da8f7f3eb1a56dd25c81f48aaf4fd81361467e5"
@@ -3811,9 +4006,19 @@
       "sha256": "c8adcfa50316b7e90e1611a3fec8bc6d15c390325d172e178998ae2e7023285e"
     },
     {
+      "path": "frontend/src/components/publication-calculation.css",
+      "bytes": 2975,
+      "sha256": "d0eb882a28e7cf941b21b14d3b738207cde7d50f2b213215a9f6e284b48f70f7"
+    },
+    {
       "path": "frontend/src/components/pulse-waveform.css",
       "bytes": 1811,
       "sha256": "e7dd1471df9a62d4640aa40a0525e1918e1dd06626b7874728323325a7515047"
+    },
+    {
+      "path": "frontend/src/components/qutip-comparison.css",
+      "bytes": 7049,
+      "sha256": "1eea58b98c4a87fc224e212bd19a6d8fe2d35b4606ee93ce4aa723936fd0acce"
     },
     {
       "path": "frontend/src/components/readout-withdrawal.css",
@@ -3942,8 +4147,8 @@
     },
     {
       "path": "frontend/src/lib/blueprintWorkflowSelection.ts",
-      "bytes": 3311,
-      "sha256": "0ced2554e7c424411500fb37e6c945d4066147148f7d8520af9fbc35080ca267"
+      "bytes": 3470,
+      "sha256": "08d0d5b3a6a8f23cc722fe56493930bd345a9bc99cd3acd2b15b0cffeb2a82d5"
     },
     {
       "path": "frontend/src/lib/branding.ts",
@@ -4132,13 +4337,13 @@
     },
     {
       "path": "frontend/src/lib/resultComparisonRoute.ts",
-      "bytes": 1465,
-      "sha256": "f9408f4dc5638a09d0d89707a88e09b9ec4e932c554ae1f812ef62baab58badd"
+      "bytes": 2242,
+      "sha256": "58f849b003696223e16ebe01de4649b3f0283f5386e927fe1dee3ad59b0384d3"
     },
     {
       "path": "frontend/src/lib/resultComparisonSource.ts",
-      "bytes": 3033,
-      "sha256": "90731bdd2f809aed41ed0e2cff749bdea7a0e1137c47ac0dcabca3ec51e01f7b"
+      "bytes": 3952,
+      "sha256": "25ebe19436e7438fa6a7205976db500558a1a854b2c5662b5ea3b1ccfc059326"
     },
     {
       "path": "frontend/src/lib/roleGateway.ts",
@@ -4416,6 +4621,11 @@
       "sha256": "6d034a86ca84259d41b631eb3ba7e6d80e7b46961272f93df7f2e3fa8b3b414c"
     },
     {
+      "path": "requirements-qutip.txt",
+      "bytes": 61,
+      "sha256": "7781172b35cb5acfe3f414e6a8f778e1974cc7756caac23a429fa05caa44fdf9"
+    },
+    {
       "path": "scripts/bootstrap_sources.py",
       "bytes": 3092,
       "sha256": "1e54983d407895f503d183f4436a3935abd974b1e9d022b4bd808a13f5c9d0fe"
@@ -4529,6 +4739,11 @@
       "path": "scripts/verify_local_delivery.py",
       "bytes": 4327,
       "sha256": "85d11a635945652ec89442d352767dd5e3fc000aaee8ca58b59dc4b4fe417d3e"
+    },
+    {
+      "path": "scripts/verify_published_curves.py",
+      "bytes": 2821,
+      "sha256": "f54e7abbaaeb2ad47cd43300bf63617f6b618edc5fe8b7f7a4c7431137e9c129"
     },
     {
       "path": "scripts/verify_result_archive_migration.py",
@@ -5089,6 +5304,51 @@
       "path": "tests/test_queue_fairness.py",
       "bytes": 6577,
       "sha256": "03f053ab8cbc911f10e10fead3f1f97e0603c5f2e8c2093105ec507f71e4b1c9"
+    },
+    {
+      "path": "tests/test_qutip_archive_overlays.py",
+      "bytes": 3164,
+      "sha256": "879c02964ab8ad7182da404ca5de2baa0fea12a0448684c666ebbc308c90fdd3"
+    },
+    {
+      "path": "tests/test_qutip_extended_models.py",
+      "bytes": 5661,
+      "sha256": "0a7cd291bdeea33da0d50523038d49badc73396642a45cb73ff35ad49d6bbc9b"
+    },
+    {
+      "path": "tests/test_qutip_extended_sources.py",
+      "bytes": 3891,
+      "sha256": "cdea7cb48505d4cf806d6d0b96a5d4647be595f407b2cfd0571ccc3f7382e81c"
+    },
+    {
+      "path": "tests/test_qutip_jobs.py",
+      "bytes": 13222,
+      "sha256": "42df9f23c604e7bf7802aa917a6fff9eab19361e0cb9f1650c5960131cf064eb"
+    },
+    {
+      "path": "tests/test_qutip_models.py",
+      "bytes": 4655,
+      "sha256": "a1c45b8534f2801b8c6cb9718ffc5af849bd9711a65f3bb3d3c2e3c8397d6394"
+    },
+    {
+      "path": "tests/test_qutip_pair_sources.py",
+      "bytes": 4246,
+      "sha256": "b93576cb7f2e5bbc85d44c76adfd01f275d3beb5b5b66e8ab39304ff4f88bd98"
+    },
+    {
+      "path": "tests/test_qutip_publication_runs.py",
+      "bytes": 5769,
+      "sha256": "a1dbb2b07e47d13876a97136d81a1c61edc60bcd5231e9b9c91a06a5ea5dd35b"
+    },
+    {
+      "path": "tests/test_qutip_publications.py",
+      "bytes": 13045,
+      "sha256": "cfd39cbf15329f309628ed79478d7161bd0a11ec43a04d55367f3a599ca7b612"
+    },
+    {
+      "path": "tests/test_qutip_sources.py",
+      "bytes": 5262,
+      "sha256": "4099637e9a31fc5db2fbf00e008c24f42928b55d2138365829e77a0254ff2c12"
     },
     {
       "path": "tests/test_rabi_attention.py",

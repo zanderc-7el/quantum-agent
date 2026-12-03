@@ -1,0 +1,141 @@
+.pub-comparison-body {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 2.25fr) minmax(255px, 1fr);
+  align-items: start;
+}
+.pub-comparison-body .pub-chart {
+  min-width: 0;
+}
+.publication-calculation {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--science-line);
+  border-radius: 8px;
+  background: var(--science-field);
+  color: var(--science-ink);
+  overflow-wrap: anywhere;
+}
+.publication-calculation header,
+.publication-calculation summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.publication-calculation header {
+  justify-content: space-between;
+}
+.pub-evidence .publication-calculation h4 {
+  margin: 0;
+  font-size: 1em;
+}
+.publication-calculation header span,
+.publication-calculation .calc-plan,
+.publication-calculation .calc-input,
+.publication-calculation .calc-timing,
+.publication-calculation .calc-step-details p {
+  color: var(--science-muted);
+  font-size: 0.88em;
+}
+.publication-calculation .calc-run-button {
+  margin: 4px 0;
+}
+.publication-calculation .calc-timing {
+  font-variant-numeric: tabular-nums;
+}
+.calc-steps {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.calc-steps li {
+  border-block-start: 1px solid var(--science-line);
+}
+.calc-steps summary {
+  cursor: pointer;
+  padding-block: 8px;
+}
+.calc-steps summary::-webkit-details-marker {
+  display: none;
+}
+.calc-steps summary::after {
+  content: "›";
+  color: var(--science-muted);
+}
+.calc-steps details[open] summary::after {
+  transform: rotate(90deg);
+}
+.calc-steps summary small {
+  margin-inline-start: auto;
+  white-space: nowrap;
+  color: var(--science-muted);
+}
+.calc-step-index {
+  border: 1px solid var(--science-line);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.5em;
+  height: 1.5em;
+  font-size: 0.82em;
+}
+.calc-steps li[data-status="completed"] .calc-step-index {
+  color: var(--teal);
+}
+.calc-steps li[data-status="running"] .calc-step-index {
+  border-color: var(--teal);
+}
+.calc-step-details {
+  padding: 0 0 9px;
+}
+.qutip-comparison .calc-step-details dl {
+  display: grid;
+  gap: 5px;
+  font-size: 0.91em;
+}
+.calc-step-details dl > div {
+  display: grid;
+  grid-template-columns: minmax(5em, 0.8fr) minmax(0, 1.2fr);
+  gap: 7px;
+}
+.calc-evolution {
+  margin-top: 10px;
+  border-block-start: 1px solid var(--science-line);
+  padding-top: 9px;
+}
+.calc-evolution summary {
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.calc-evolution figure {
+  margin: 7px 0 0;
+}
+.calc-evolution svg {
+  display: block;
+  width: 100%;
+}
+.calc-evolution figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 0.85em;
+}
+.calc-evolution figcaption span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.calc-evolution figcaption i {
+  width: 12px;
+  height: 2px;
+}
+@media (max-width: 1050px) {
+  .pub-comparison-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .publication-calculation {
+    grid-row: 1;
+  }
+}
