@@ -1,3 +1,4 @@
+import RabiDemoLink from "./components/RabiDemoLink";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
@@ -203,6 +204,7 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
     experiment: "single",
   });
   const lastTick = useRef(performance.now());
+  const rabiDemoViewer = useRef<Window | null>(null);
   const workflow =
     state.workflows.find((w) => w.id === selectedId) || state.workflows[0];
   const node =
@@ -272,7 +274,7 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
       const seconds = Math.min(1, Math.max(0, (now - lastTick.current) / 1000));
       lastTick.current = now;
       if (readSession()?.id !== user.id) { onLogout(); return; }
-      if (document.visibilityState === "visible") store.advance(seconds);
+      if (document.visibilityState === "visible" || (rabiDemoViewer.current && !rabiDemoViewer.current.closed)) store.advance(seconds);
     }, 1000);
     return () => clearInterval(id);
   }, [autoDemo, store.advance]);
@@ -1216,6 +1218,7 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                 </div>
               </div>
               <div className="heading-actions">
+                <RabiDemoLink key={workflow.id} workflow={workflow} demoViewer={rabiDemoViewer} />
                 <button className="secondary" onClick={() => showParameters(workflow, selectedNodeId || undefined)}><PanelRightOpen size={15}/> 实时参数</button>
                 <button className="secondary" onClick={() => setView("chat")}>
                   <MessageSquare size={15} />

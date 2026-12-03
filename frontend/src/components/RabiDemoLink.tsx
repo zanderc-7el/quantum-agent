@@ -1,0 +1,97 @@
+import { useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
+import { ExternalLink } from "lucide-react";
+import type { Workflow } from "../types";
+import type { ConnectionState, RemoteGateway } from "../lib/remoteGateway";
+import { liveFeedBinding, subscribeLiveFeed } from "../lib/blueprintLiveFeed";
+import type { RabiFirstPass } from "../lib/rabiDemoSnapshot";
+import { rabiDemoNode, rabiDemoSnapshot } from "../lib/rabiDemoSnapshot";
+
+interface Props {
+  workflow: Workflow;
+  gateway?: RemoteGateway;
+  connection?: ConnectionState;
+  demoViewer?: RefObject<Window | null>;
+}
+
+export default function RabiDemoLink({ workflow, gateway, connection, demoViewer }: Props) {
+  const popup = useRef<Window | null>(null);
+  const [ready, setReady] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  const [feed, setFeed] = useState<RabiFirstPass>();
+  const node = rabiDemoNode(workflow);
+  const binding = node && liveFeedBinding(workflow.id, node);
+  // Follow the executing Rabi attempt even while the operator inspects a different node.
+  // The customer tab receives only first-pass drive settings, never raw IQ or credentials.
+  const watch = ready && connection === "live" && gateway && workflow.mode === "real" && node?.latestAttemptId && binding &&
+    binding.expectedOperationId === node.latestAttemptId + "/measure" && node.status === "running";
+  useEffect(() => {
+    if (!watch || !gateway || !node || !binding) return;
+    return subscribeLiveFeed({
+      binding,
+      read: (after, op, signal) => gateway.liveSeries(workflow.id, node.id, after, op, signal),
+      onValue: value => {
+        if (value.buffer.points.length) setFeed({ workflowId: workflow.id, nodeId: node.id, points: value.buffer.points });
+      },
+    });
+  }, [watch, gateway, workflow.id, node?.id, binding?.key]);
+
+  const snapshot = node && rabiDemoSnapshot(workflow, node, feed);
+  const disconnected = { type: "rabi-blueprint-disconnected", workflowId: workflow.id };
+  const packet = connection && connection !== "live" ? disconnected : snapshot;
+  const latest = useRef(packet);
+  latest.current = packet;
+
+  useEffect(() => {
+    function receive(event: MessageEvent) {
+      if (!popup.current || event.origin !== location.origin || event.source !== popup.current ||
+          event.data?.type !== "rabi-demo-ready" || event.data.workflowId !== workflow.id) return;
+      if (demoViewer) demoViewer.current = popup.current;
+      setReady(true);
+      if (latest.current) popup.current.postMessage(latest.current, location.origin);
+    }
+    // Also report departure if the operator closes or reloads the blueprint.
+    const detach = () => {
+      if (demoViewer) demoViewer.current = null;
+      if (popup.current && !popup.current.closed) {
+        popup.current.postMessage({ type: "rabi-blueprint-disconnected", workflowId: workflow.id }, location.origin);
+      }
+    };
+    window.addEventListener("message", receive);
+    window.addEventListener("pagehide", detach);
+    return () => {
+      window.removeEventListener("message", receive);
+      window.removeEventListener("pagehide", detach);
+      detach();
+    };
+  }, [workflow.id, demoViewer]);
+
+  useEffect(() => {
+    if (!ready || !popup.current) return;
+    if (popup.current.closed) setReady(false);
+    else if (packet) popup.current.postMessage(packet, location.origin);
+  }, [ready, packet]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const timer = window.setInterval(() => {
+      if (popup.current?.closed) setReady(false);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [ready]);
+
+  if (!node) return null;
+  function open() {
+    if (popup.current && !popup.current.closed) {
+      popup.current.focus();
+      return;
+    }
+    const url = new URL("rabi-prototype.html", document.baseURI);
+    url.searchParams.set("workflow", workflow.id);
+    popup.current = window.open(url, "_blank");
+    setReady(false);
+    setBlocked(!popup.current);
+  }
+  return <><button type="button" className="secondary" onClick={open}><ExternalLink size={15} />Rabi 定幅客户演示</button>
+    {blocked && <span role="status">请允许浏览器为本页打开演示窗口。</span>}</>;
+}

@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { ExperimentNode, MeasurementResult, Workflow } from "../src/types.ts";
+import type { LivePoint } from "../src/lib/liveSeries.ts";
+import { rabiDemoNode, rabiDemoSnapshot } from "../src/lib/rabiDemoSnapshot.ts";
+import { createWorkflow } from "../src/lib/simulator.ts";
+
+const workflow = createWorkflow({ name: "Rabi", machine: "M7", experiment: "single", qubits: 1, target: "Q12", type: "fixed", policy: "autopilot", scenario: "normal" });
+const node = rabiDemoNode(workflow)!;
+const active = { ...node, status: "running", attempt: 1, progress: 50 } satisfies ExperimentNode;
+const real = { ...workflow, mode: "real", status: "running" } satisfies Workflow;
+const running = { ...active, latestAttemptId: "attempt", procedureId: "sq_rabi_amplitude", engineState: "acquiring" };
+const point = (operationId: string, amplitude: number) => ({ operationId, axes: { "q.pi_amp": amplitude } }) as LivePoint;
+
+test("demo coordinates advance with the blueprint, including a pause and completion of the Rabi node", () => {
+  assert.equal(rabiDemoSnapshot(workflow, node).stage, "waiting");
+  const withNode = (n: ExperimentNode) => workflow.nodes.map(item => item.id === n.id ? n : item);
+  const paused = rabiDemoSnapshot({ ...workflow, nodes: withNode(active), status: "paused" }, active);
+  assert.equal(paused.status, "已暂停");
+  assert.equal(paused.stage, "scan");
+  assert.equal(paused.completed, 9);
+  assert.deepEqual(paused.amplitudes, Array.from({length: 9}, (_, i) => i / 16));
+  const completed = { ...active, status: "success", progress: 100 } satisfies ExperimentNode;
+  const done = rabiDemoSnapshot({ ...workflow, nodes: withNode(completed), currentNodeId: workflow.nodes[4].id }, completed);
+  assert.equal(done.stage, "done");
+  assert.equal(done.completed, 17);
+  assert.equal(done.nodeName, workflow.nodes[4].label);
+});
+
+test("a real sweep uses only this first pass's received drive coordinates", () => {
+  const unknown = rabiDemoSnapshot(real, running);
+  assert.equal(unknown.completed, 0);
+  assert.equal(unknown.total, 0);
+  const evidence = rabiDemoSnapshot(real, running, {workflowId: real.id, nodeId: running.id, points: [
+    point("previous/measure", .9), point("attempt/measure", .3), point("attempt/measure", .2),
+    point("attempt/verify", .55), point("attempt/measure", .3),
+  ]});
+  assert.deepEqual(evidence.amplitudes, [.3, .2]);
+  assert.equal(evidence.amplitude, .3);
+  assert.equal(evidence.completed, 2);
+  assert.equal(evidence.total, 0);
+});
+
+test("verification retains first-pass coordinates, and a rejected attempt cannot become a successful fit", () => {
+  const selectionResult = { dataKind: "real", sourceRunId: "attempt/measure", series: [
+    {x: [0, .1, .5], y: [.1, .2, .6], xUnit: "a.u.", fit: false},
+  ], quality: {status: "passed"} } as MeasurementResult;
+  const result = { selectionResult, verificationPending: true, quality: { status: "unverified", reasons: [] } } as MeasurementResult;
+  const verification = rabiDemoSnapshot(real, { ...running, engineState: "verifying", result });
+  assert.equal(verification.stage, "verify");
+  assert.deepEqual(verification.amplitudes, [0, .1, .5]);
+  assert.equal(verification.verified, false);
+  for (const engineState of ["quality_attention", "execution_failed", "preflight_failed"]) {
+    assert.equal(rabiDemoSnapshot(real, { ...running, engineState, status: "attention" }).stage, "stopped");
+  }
+});
+
+test("entering verification before the report arrives preserves the first pass, scoped to this task, node and attempt", () => {
+  const evidence = { workflowId: real.id, nodeId: running.id, points: [point("attempt/measure", .24)] };
+  const verifying = { ...running, engineState: "verifying" };
+  assert.deepEqual(rabiDemoSnapshot(real, verifying, evidence).amplitudes, [.24]);
+  assert.equal(rabiDemoSnapshot(real, { ...verifying, latestAttemptId: "retry" }, evidence).completed, 0);
+  assert.equal(rabiDemoSnapshot({ ...real, id: "another" }, verifying, evidence).completed, 0);
+  assert.equal(rabiDemoSnapshot(real, { ...verifying, id: "another-node" }, evidence).completed, 0);
+});

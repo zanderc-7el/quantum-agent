@@ -1,0 +1,1186 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Rabi 定幅演示</title>
+    <style>
+      :root {
+        --ink: #153633;
+        --muted: #536965;
+        --teal: #087b70;
+        --soft: #e3f1ea;
+        --paper: #f7f8f2;
+        --card: #fffefa;
+        --border: #d7dfd5;
+        --rust: #a1532c;
+        --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        --sans: Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
+        color: var(--ink);
+        font-family: var(--sans);
+        font-synthesis: none;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        line-height: 1.5;
+      }
+      button,
+      select {
+        font: inherit;
+      }
+      button,
+      select,
+      summary {
+        cursor: pointer;
+      }
+      button {
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--ink);
+        border-radius: 6px;
+        padding: 9px 15px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      button:hover:not(:disabled),
+      select:hover {
+        border-color: var(--teal);
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #d48639;
+        outline-offset: 3px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .sitebar {
+        border-bottom: 1px solid var(--border);
+        background: var(--card);
+      }
+      .bar-inner,
+      .page {
+        max-width: 1504px;
+        margin: auto;
+        padding: 0 clamp(18px, 3.4vw, 58px);
+      }
+      .bar-inner {
+        min-height: 62px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .brand-mark {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: var(--ink);
+        display: grid;
+        place-items: center;
+        color: #e1f5c1;
+      }
+      .brand {
+        font-size: 16px;
+        font-weight: 740;
+        letter-spacing: 0.055em;
+      }
+      .bar-path {
+        font-size: 13px;
+        color: var(--muted);
+        border-left: 1px solid var(--border);
+        padding-left: 15px;
+      }
+      .source-indicator {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--teal);
+        font-weight: 630;
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        display: inline-block;
+        background: currentColor;
+      }
+      .page {
+        padding-bottom: 36px;
+      }
+      .hero {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 18px;
+        padding: clamp(22px, 3.1vw, 44px) 0 23px;
+      }
+      .kicker {
+        font-size: 12px;
+        color: var(--teal);
+        font-weight: 650;
+        letter-spacing: 0.08em;
+      }
+      .hero h1 {
+        font-size: clamp(32px, 3.2vw, 49px);
+        line-height: 1.14;
+        letter-spacing: -0.045em;
+        margin: 7px 0 8px;
+        font-weight: 720;
+      }
+      .hero p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .controls {
+        display: flex;
+        gap: 7px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .primary {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: white;
+      }
+      .primary:hover:not(:disabled) {
+        background: var(--teal);
+        color: #fff;
+      }
+      .icon-button {
+        width: 37px;
+        height: 37px;
+        padding: 0;
+      }
+      .icon {
+        width: 16px;
+        height: 16px;
+        display: inline-block;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .speed {
+        padding: 8px 4px;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 218px minmax(0, 1fr);
+        column-gap: 20px;
+        align-items: start;
+      }
+      .rail,
+      .chart,
+      .model {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+      }
+      .rail {
+        padding: 20px 16px 17px;
+      }
+      .rail h2 {
+        font-size: 17px;
+        margin: 0 0 17px;
+      }
+      .steps {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+      .step {
+        display: grid;
+        grid-template-columns: 24px 1fr;
+        gap: 11px;
+        position: relative;
+        padding: 5px 1px 21px;
+        color: var(--muted);
+      }
+      .step:last-child {
+        padding-bottom: 5px;
+      }
+      .step:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        left: 12px;
+        top: 30px;
+        bottom: 0;
+        border-left: 1px solid var(--border);
+      }
+      .step-index {
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border: 1px solid #bacac2;
+        border-radius: 50%;
+        font: 12px var(--mono);
+        color: var(--muted);
+        background: var(--card);
+      }
+      .step strong {
+        display: block;
+        font-size: 14px;
+        font-weight: 625;
+      }
+      .step small {
+        display: block;
+        font-size: 12px;
+        margin-top: 3px;
+      }
+      .step[data-state="current"] strong,
+      .step[data-state="past"] strong {
+        color: var(--teal);
+      }
+      .step[data-state="current"] .step-index {
+        background: var(--teal);
+        border-color: var(--teal);
+        color: white;
+      }
+      .step[data-state="past"] .step-index {
+        background: var(--soft);
+        border-color: var(--soft);
+        color: var(--teal);
+      }
+      .rail-meta {
+        border-top: 1px solid var(--border);
+        margin-top: 17px;
+        padding-top: 13px;
+        display: grid;
+        gap: 4px;
+      }
+      .rail-meta small,
+      .model span,
+      .stat-label {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .rail-meta strong {
+        font-size: 13px;
+      }
+      .rail-meta p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .main {
+        min-width: 0;
+        display: grid;
+        gap: 14px;
+      }
+      .story {
+        background: #173d38;
+        color: #f4f7ee;
+        border-radius: 10px;
+        padding: 20px 24px;
+        position: relative;
+        overflow: hidden;
+      }
+      .story-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .stage-tag {
+        color: #c3e8ba;
+        font-size: 12px;
+        font-weight: 650;
+      }
+      .run-state {
+        display: flex;
+        gap: 7px;
+        align-items: center;
+        font-size: 12px;
+        color: #e4efe7;
+      }
+      .story h2 {
+        font-size: clamp(20px, 1.9vw, 28px);
+        font-weight: 660;
+        line-height: 1.3;
+        margin: 8px 0 5px;
+      }
+      .story p {
+        margin: 0;
+        font-size: 14px;
+        color: #d8e6dd;
+        max-width: 80ch;
+      }
+      .plots {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .chart {
+        overflow: hidden;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .chart-top {
+        padding: 17px 16px 0;
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        justify-content: space-between;
+      }
+      .chart h3 {
+        font-size: 17px;
+        margin: 0;
+      }
+      .chart-top p {
+        font-size: 12px;
+        color: var(--muted);
+        margin: 3px 0 0;
+      }
+      .chart-top .unit {
+        white-space: nowrap;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--teal);
+        background: var(--soft);
+        border-radius: 4px;
+        padding: 2px 7px;
+      }
+      .figure {
+        width: 100%;
+        display: block;
+        margin: auto 0;
+        min-height: 100px;
+      }
+      .fig-note {
+        border-top: 1px solid var(--border);
+        margin: 0;
+        padding: 9px 15px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .readouts {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--card);
+        padding: 13px 0;
+      }
+      .stat {
+        min-width: 0;
+        padding: 0 18px;
+      }
+      .stat:not(:last-child) {
+        border-right: 1px solid var(--border);
+      }
+      .stat-value {
+        display: block;
+        font: 600 clamp(16px, 1.7vw, 25px) / 1.35 var(--mono);
+        color: var(--ink);
+        margin-top: 3px;
+      }
+      .stat-value small {
+        font: 12px var(--sans);
+        color: var(--muted);
+        margin-left: 3px;
+      }
+      .model {
+        font-size: 13px;
+        background: transparent;
+      }
+      .model summary {
+        list-style-position: inside;
+        padding: 10px 15px;
+        font-weight: 650;
+      }
+      .model p {
+        color: var(--muted);
+        margin: 0 15px 12px;
+        font-size: 13px;
+      }
+      .notice {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .connection {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      .connection button {
+        font-size: 12px;
+      }
+      .model-note {
+        color: var(--muted);
+        font-size: 12px;
+        margin: 3px 0 0;
+      }
+      @media (min-width: 1350px) {
+        .layout {
+          grid-template-columns: 235px minmax(0, 1fr);
+          column-gap: 25px;
+        }
+        .rail {
+          padding: 23px 20px;
+        }
+        .main {
+          gap: 16px;
+        }
+        .chart-top {
+          padding: 21px 21px 0;
+        }
+      }
+      @media (max-width: 1050px) {
+        .layout {
+          grid-template-columns: 176px minmax(0, 1fr);
+          gap: 12px;
+        }
+        .rail {
+          padding: 16px 12px;
+        }
+        .hero {
+          align-items: flex-start;
+        }
+        .bar-inner,
+        .page {
+          padding-left: 20px;
+          padding-right: 20px;
+        }
+        .chart-top {
+          padding: 12px 12px 0;
+        }
+        .story {
+          padding: 17px 19px;
+        }
+      }
+      @media (max-width: 810px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .rail {
+          padding: 11px 14px;
+        }
+        .rail h2,
+        .rail-meta {
+          display: none;
+        }
+        .steps {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 3px;
+        }
+        .step,
+        .step:last-child {
+          display: flex;
+          align-items: center;
+          gap: 5px;
+          padding: 0;
+        }
+        .step strong {
+          font-size: 12px;
+        }
+        .step small,
+        .step:after {
+          display: none;
+        }
+        .step-index {
+          width: 20px;
+          height: 20px;
+          font-size: 11px;
+        }
+        .hero {
+          flex-wrap: wrap;
+          padding: 21px 0 16px;
+        }
+        .hero h1 {
+          margin: 4px 0 6px;
+        }
+        .hero p {
+          font-size: 14px;
+        }
+        .plots {
+          gap: 9px;
+        }
+      }
+      @media (max-width: 620px) {
+        .bar-inner,
+        .page {
+          padding-left: 13px;
+          padding-right: 13px;
+        }
+        .bar-inner {
+          min-height: 51px;
+          gap: 9px;
+        }
+        .bar-path {
+          padding-left: 9px;
+        }
+        .plots {
+          grid-template-columns: 1fr;
+        }
+        .story h2 {
+          font-size: 21px;
+        }
+        .step {
+          gap: 4px;
+        }
+        .step strong {
+          font-size: 11px;
+        }
+        .readouts {
+          padding: 10px 0;
+        }
+        .stat {
+          padding: 0 9px;
+        }
+        .stat-label {
+          font-size: 11px;
+        }
+        .controls {
+          gap: 5px;
+        }
+        .hero {
+          gap: 14px;
+        }
+        .chart-top {
+          padding: 14px 16px 0;
+        }
+        .hero p {
+          max-width: 36ch;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="sitebar">
+      <div class="bar-inner">
+        <span class="brand-mark" aria-hidden="true"
+          ><svg width="23" height="21" viewBox="0 0 23 21" fill="none">
+            <path
+              d="M1 12h3c2 0 2-8 4-8s2 14 4 14 2-11 4-11 2 5 4 5h2"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            /></svg></span
+        ><span class="brand">量子测控</span><span class="bar-path">客户演示</span
+        ><span class="source-indicator"><i class="dot"></i><span id="mode">独立演示</span></span>
+      </div>
+    </header>
+    <div class="page">
+      <header class="hero">
+        <div>
+          <div class="kicker">单比特校准 / 幅度扫描</div>
+          <h1>Rabi 定幅</h1>
+          <p>需要多强的脉冲，才能把一个比特从 0 翻到 1？</p>
+        </div>
+        <div class="controls" id="controls">
+          <button class="primary" id="play">
+            <span aria-hidden="true" id="playIcon">▶</span><span id="playLabel">开始演示</span></button
+          ><button id="next">单步推进</button
+          ><select class="speed" id="speed" aria-label="播放速度">
+            <option value="1">1× 速度</option>
+            <option value="2">2× 速度</option>
+            <option value="4">4× 速度</option></select
+          ><button id="reset" class="icon-button" title="重新开始" aria-label="重新开始">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1.7 8M3 4v6h6" /></svg>
+          </button>
+        </div>
+        <div id="connection" class="connection" hidden>
+          <span class="notice" id="linkState"></span><button id="standalone" hidden>打开独立演示</button>
+        </div>
+      </header>
+      <div class="layout">
+        <aside class="rail" aria-label="Rabi 定幅执行步骤">
+          <h2>执行步骤</h2>
+          <ol class="steps" id="steps">
+            <li class="step">
+              <span class="step-index">1</span>
+              <div><strong>准备脉冲</strong><small>固定频率与时长</small></div>
+            </li>
+            <li class="step">
+              <span class="step-index">2</span>
+              <div><strong>逐点扫幅</strong><small>改变强度，观察响应</small></div>
+            </li>
+            <li class="step">
+              <span class="step-index">3</span>
+              <div><strong>选择幅度</strong><small>找到首次翻转的位置</small></div>
+            </li>
+            <li class="step">
+              <span class="step-index">4</span>
+              <div><strong>复核结果</strong><small>检查选定的控制强度</small></div>
+            </li>
+          </ol>
+          <div class="rail-meta">
+            <small>运行来源</small><strong id="railSource">本页演示流程</strong>
+            <p id="railDesc">可暂停或逐点推进。</p>
+          </div>
+        </aside>
+        <main class="main">
+          <section class="story" aria-labelledby="storyTitle">
+            <div class="story-head">
+              <span class="stage-tag" id="stageTag"></span
+              ><span class="run-state"><i class="dot"></i><span id="status"></span></span>
+            </div>
+            <h2 id="storyTitle" aria-live="polite"></h2>
+            <p id="storyText"></p>
+          </section>
+          <div class="plots">
+            <section class="chart">
+              <div class="chart-top">
+                <div>
+                  <h3>控制脉冲</h3>
+                  <p>这次给比特发什么信号？</p>
+                </div>
+                <span class="unit" id="pulseKind">模型时序</span>
+              </div>
+              <svg class="figure" id="pulse" role="img" aria-label="包络、载波示意和读出窗口"></svg>
+              <p class="fig-note" id="pulseNote"></p>
+            </section>
+            <section class="chart">
+              <div class="chart-top">
+                <div>
+                  <h3>模拟响应</h3>
+                  <p>改变驱动幅度后，比特怎样响应？</p>
+                </div>
+                <span class="unit">理想模型</span>
+              </div>
+              <svg class="figure" id="scan" role="img" aria-label="驱动幅度与模拟读出为 1 的概率"></svg>
+              <p class="fig-note" id="scanNote"></p>
+            </section>
+          </div>
+          <div class="readouts">
+            <div class="stat">
+              <span class="stat-label">已扫描点数</span><strong class="stat-value" id="count"></strong>
+            </div>
+            <div class="stat">
+              <span class="stat-label" id="ampLabel">当前驱动幅度</span
+              ><strong class="stat-value" id="amp"></strong>
+            </div>
+            <div class="stat">
+              <span class="stat-label">模拟读到 1 的概率</span><strong class="stat-value" id="prob"></strong>
+            </div>
+          </div>
+          <details class="model">
+            <summary>数据来源与模型假设</summary>
+            <p id="sourceInfo"></p>
+            <p>
+              采用共振驱动下的理想单比特模型，固定脉冲时长与形状，旋转角随幅度成正比。演示设置 π 脉冲幅度为
+              0.40 a.u.，概率 P(1) = sin²(π × 幅度 / 0.80)。a.u.
+              表示相对单位。载波降频绘制，读出窗口只示意先后顺序。图中概率均为模型计算值。
+            </p>
+          </details>
+        </main>
+      </div>
+    </div>
+    <script>
+      const RabiPlots = (() => {
+        const teal = "#087b70";
+        const copper = "#ad5831";
+        const grid = "#dce5e0";
+        const muted = "#556b64";
+        const defaultAxis = Object.freeze(Array.from({ length: 41 }, (_, index) => index / 40));
+
+        // A resonant rotation starts in |0>. The fixed-shape pulse area grows linearly
+        // with its amplitude. 0.4 a.u. is the demo model's chosen pi-pulse amplitude.
+        function response(amplitude) {
+          return Number.isFinite(amplitude) ? Math.sin((Math.PI * amplitude) / 0.8) ** 2 : null;
+        }
+
+        function decimal(value) {
+          return Number(value.toFixed(3)).toString();
+        }
+
+        function line(x1, y1, x2, y2, color, extra = "") {
+          return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" ${extra}/>`;
+        }
+
+        function textAt(x, y, content, anchor = "start", color = muted, extra = "") {
+          return `<text x="${x}" y="${y}" fill="${color}" text-anchor="${anchor}" ${extra}>${content}</text>`;
+        }
+
+        function frame(svg, height, label, content) {
+          svg.setAttribute("viewBox", `0 0 480 ${height}`);
+          svg.setAttribute("role", "img");
+          svg.setAttribute("aria-label", label);
+          svg.innerHTML = `<g font-family="system-ui, sans-serif" font-size="12" font-variant-numeric="tabular-nums">${content.join("")}</g>`;
+        }
+
+        function pulse(svg, { amplitude, visible = true } = {}) {
+          const active = visible && Number.isFinite(amplitude);
+          const left = 42,
+            right = 461,
+            top = 49,
+            baseline = 93,
+            bottom = 137;
+          const x = (time) => left + ((right - left) * time) / 1.5;
+          const extent = Math.max(1, Math.ceil(Math.abs(active ? amplitude : 0)));
+          const y = (value) => baseline - (value * (baseline - top)) / extent;
+          const parts = [
+            textAt(left, 18, "驱动幅度 (a.u.)"),
+            line(195, 14, 212, 14, teal, 'stroke-dasharray="3 2" stroke-width="1.5"'),
+            textAt(217, 18, "包络"),
+            line(266, 14, 284, 14, teal, 'stroke-width="2"'),
+            textAt(289, 18, "载波（降频示意）"),
+            `<rect x="${x(1.12)}" y="${top}" width="${x(1.46) - x(1.12)}" height="${bottom - top}" rx="2" fill="#fbefe4"/>`,
+            textAt((x(1.12) + x(1.46)) / 2, 41, "读出窗口", "middle", copper),
+          ];
+          for (const value of [-extent, 0, extent]) {
+            parts.push(
+              line(
+                left,
+                y(value),
+                right,
+                y(value),
+                value === 0 ? "#9bada4" : grid,
+                value === 0 ? "" : 'stroke-dasharray="3 4"',
+              ),
+            );
+            parts.push(textAt(left - 9, y(value) + 4, decimal(value), "end"));
+          }
+          for (const time of [0, 0.5, 1, 1.5]) {
+            parts.push(line(x(time), bottom, x(time), bottom + 4, "#9bada4"));
+            parts.push(textAt(x(time), bottom + 20, decimal(time), "middle"));
+          }
+          if (active) {
+            const trace = [],
+              upper = [],
+              lower = [];
+            for (let i = 0; i <= 384; i++) {
+              const time = i / 384;
+              const envelope = amplitude * Math.sin(Math.PI * time) ** 2;
+              const xy = (value) => `${x(time).toFixed(2)},${y(value).toFixed(2)}`;
+              upper.push(xy(Math.abs(envelope)));
+              lower.push(xy(-Math.abs(envelope)));
+              trace.push(xy(envelope * Math.cos(2 * Math.PI * 7 * time)));
+            }
+            parts.push(
+              `<polygon points="${upper.concat([...lower].reverse()).join(" ")}" fill="#b9ded5" opacity=".34"/>`,
+            );
+            for (const points of [upper, lower]) {
+              parts.push(
+                `<polyline points="${points.join(" ")}" fill="none" stroke="${teal}" stroke-width="1.25" stroke-dasharray="3 2"/>`,
+              );
+            }
+            parts.push(
+              `<polyline points="${trace.join(" ")}" fill="none" stroke="${teal}" stroke-linejoin="round" stroke-width="2"/>`,
+            );
+            parts.push(line(x(1.12), top, x(1.12), bottom, copper, 'stroke-dasharray="3 3"'));
+          } else {
+            parts.push(textAt(x(0.5), baseline - 12, "等待驱动脉冲", "middle"));
+          }
+          parts.push(textAt(right, 182, "相对时间 t/T（T 为驱动脉宽）", "end"));
+          frame(
+            svg,
+            192,
+            active
+              ? `控制脉冲幅度 ${decimal(amplitude)}，读出在驱动结束后进行`
+              : "控制脉冲尚未发送，显示计划时序",
+            parts,
+          );
+        }
+
+        function scan(svg, { amplitudes = defaultAxis, count = 0, selected, showSelection = false } = {}) {
+          const axis = Array.isArray(amplitudes) ? amplitudes : [];
+          const done = Math.max(0, Math.min(axis.length, Math.floor(count) || 0));
+          const finite = axis.filter(Number.isFinite);
+          const min = finite.reduce((value, point) => Math.min(value, point), 0);
+          const max = finite.reduce((value, point) => Math.max(value, point), 1);
+          const left = 42,
+            right = 461,
+            top = 38,
+            bottom = 143;
+          const x = (value) => left + (max === min ? 0.5 : (value - min) / (max - min)) * (right - left);
+          const y = (probability) => bottom - probability * (bottom - top);
+          const parts = [textAt(left, 17, "读到 1 的概率")];
+          for (const probability of [0, 0.5, 1]) {
+            parts.push(
+              line(
+                left,
+                y(probability),
+                right,
+                y(probability),
+                grid,
+                probability === 0 ? "" : 'stroke-dasharray="3 4"',
+              ),
+            );
+            parts.push(textAt(left - 8, y(probability) + 4, probability * 100 + "%", "end"));
+          }
+          const ticks =
+            max === min ? [min] : [0, 0.25, 0.5, 0.75, 1].map((ratio) => min + (max - min) * ratio);
+          for (const value of ticks) {
+            parts.push(line(x(value), bottom, x(value), bottom + 4, "#9bada4"));
+            parts.push(textAt(x(value), bottom + 20, decimal(value), "middle"));
+          }
+          const points = [];
+          for (let index = 0; index < done; index++) {
+            if (Number.isFinite(axis[index]))
+              points.push({ index, amplitude: axis[index], probability: response(axis[index]) });
+          }
+          const complete = points.length && done === axis.length && showSelection;
+          const current = points.find((point) => point.index === selected) || points[points.length - 1];
+          if (points.length) {
+            const coordinates = points.map(
+              (point) => `${x(point.amplitude).toFixed(2)},${y(point.probability).toFixed(2)}`,
+            );
+            parts.push(
+              `<polyline points="${coordinates.join(" ")}" fill="none" stroke="${teal}" stroke-width="1.7" stroke-linejoin="round"/>`,
+            );
+            for (const point of points) {
+              parts.push(
+                `<circle cx="${x(point.amplitude)}" cy="${y(point.probability)}" r="2.3" fill="${teal}"/>`,
+              );
+            }
+            const best = complete
+              ? points.reduce((peak, point) => (point.probability > peak.probability + 1e-12 ? point : peak))
+              : current;
+            const px = x(best.amplitude),
+              py = y(best.probability);
+            parts.push(line(px, py, px, bottom, copper, 'stroke-dasharray="3 4" opacity=".65"'));
+            parts.push(
+              `<circle cx="${px}" cy="${py}" r="7.6" fill="none" stroke="${copper}" opacity=".35"/><circle cx="${px}" cy="${py}" r="4.2" fill="${copper}" stroke="white" stroke-width="1.5"/>`,
+            );
+            parts.push(
+              textAt(
+                right,
+                17,
+                `${complete ? "峰值点" : "当前点"} · ${decimal(best.amplitude)} a.u.`,
+                "end",
+                copper,
+              ),
+            );
+          } else {
+            parts.push(textAt((left + right) / 2, y(0.5) - 9, "等待首个模拟结果", "middle"));
+          }
+          parts.push(textAt(right, 184, "驱动幅度 (a.u.)", "end"));
+          frame(svg, 194, `已绘制 ${points.length} 个模拟响应点`, parts);
+        }
+
+        return { defaultAxis, response, pulse, scan };
+      })();
+      globalThis.RabiPlots = RabiPlots;
+    </script>
+    <script>
+      (() => {
+        const $ = (id) => document.getElementById(id);
+        const workflowId = new URLSearchParams(location.search).get("workflow");
+        const linked = Boolean(workflowId);
+        const model = globalThis.RabiPlots;
+        const stages = ["prepare", "scan", "select", "verify"];
+        const titles = {
+          waiting: "等待蓝图进入 Rabi 定幅",
+          prepare: "先固定脉冲的频率与时长",
+          scan: "逐档加大驱动，看比特怎样响应",
+          select: "从扫描点中选出候选幅度",
+          verify: "用选定幅度再检查一次",
+          done: "本轮 Rabi 定幅已结束",
+          stopped: "本次执行已停止",
+        };
+        const axis = model.defaultAxis;
+        let demo = { stage: "prepare", count: 0 };
+        let playing = false,
+          timer = 0,
+          snapshot = null,
+          lastSeen = 0,
+          disconnected = false;
+        function stepDemo() {
+          if (demo.stage === "prepare") demo = { stage: "scan", count: 1 };
+          else if (demo.stage === "scan" && demo.count < axis.length) demo.count++;
+          else if (demo.stage === "scan") demo.stage = "select";
+          else if (demo.stage === "select") demo.stage = "verify";
+          else if (demo.stage === "verify") {
+            demo.stage = "done";
+            stop();
+          }
+        }
+        function stop() {
+          clearTimeout(timer);
+          playing = false;
+        }
+        function schedule() {
+          clearTimeout(timer);
+          if (!playing) return;
+          const delay = demo.stage === "scan" ? 520 : 2200;
+          timer = setTimeout(
+            () => {
+              stepDemo();
+              render();
+              schedule();
+            },
+            delay / Number($("speed").value),
+          );
+        }
+        function peakIndex(values) {
+          return values.reduce(
+            (best, value, index) =>
+              model.response(value) > model.response(values[best]) + 1e-12 ? index : best,
+            0,
+          );
+        }
+        function view() {
+          if (!linked)
+            return {
+              stage: demo.stage,
+              count: demo.count,
+              total: axis.length,
+              coords: axis,
+              status:
+                demo.stage === "done"
+                  ? "演示完成"
+                  : playing
+                    ? "正在演示"
+                    : demo.stage === "prepare"
+                      ? "就绪"
+                      : "已暂停",
+              connected: true,
+            };
+          const status = disconnected ? "连接已断开" : snapshot?.status || "等待连接";
+          return {
+            stage: snapshot?.stage || "waiting",
+            count: snapshot?.completed || 0,
+            total: snapshot?.total || 0,
+            coords: snapshot?.amplitudes || [],
+            status,
+            amplitude: snapshot?.amplitude,
+            connected: Boolean(snapshot) && !disconnected,
+          };
+        }
+        function numberText(value) {
+          return Number.isFinite(value) ? Number(value.toFixed(4)).toString() : "—";
+        }
+        function setValue(id, value, unit) {
+          const field = $(id);
+          field.textContent = value;
+          if (unit && value !== "—") {
+            const small = document.createElement("small");
+            small.textContent = unit;
+            field.appendChild(small);
+          }
+        }
+        function render() {
+          const v = view();
+          const idx = stages.indexOf(v.stage);
+          const plotted = Math.min(v.count, v.coords.length);
+          const completeAxis = v.total > 0 && plotted === v.total;
+          const shouldSelect = ["select", "verify", "done"].includes(v.stage) && completeAxis;
+          const currentIndex = v.coords.slice(0, plotted).indexOf(v.amplitude);
+          const chosen = shouldSelect
+            ? peakIndex(v.coords.slice(0, plotted))
+            : currentIndex >= 0
+              ? currentIndex
+              : plotted - 1;
+          const preview = !linked && v.stage === "prepare";
+          const amplitude = preview
+            ? 0.4
+            : shouldSelect
+              ? v.coords[chosen]
+              : (v.amplitude ?? v.coords[chosen]);
+          const known = Number.isFinite(amplitude);
+          const visible = known && (preview || plotted > 0 || linked);
+          const probability = visible && !preview ? model.response(amplitude) : null;
+          const percentage =
+            probability == null ? "—" : (probability * 100).toFixed(1).replace(/\.0$/, "") + "%";
+          const isLost = linked && disconnected;
+          $("stageTag").textContent = idx >= 0 ? "执行步骤 " + (idx + 1) + " / 4" : "蓝图进度";
+          $("storyTitle").textContent = isLost ? "等待重新连接蓝图" : titles[v.stage];
+          const stories = {
+            waiting:
+              snapshot?.detail ||
+              (snapshot
+                ? "等待当前任务进入 Rabi 定幅。"
+                : "从蓝图的 Rabi 演示入口打开本页后，这里会跟随当前任务。"),
+            prepare: "要找出强度的作用，先把频率、时长和波形固定下来。每一档都先驱动比特，再进入读出窗口。",
+            scan: "每一档只改变脉冲强度。右图为这个强度计算一个点：点越高，模型中读到 1 的可能性越大。",
+            select: shouldSelect
+              ? "这轮扫描中，幅度 " +
+                numberText(amplitude) +
+                " a.u. 首次达到已扫描点中的最高模拟概率，可作为下一步复核的候选值。"
+              : "蓝图正在选择幅度。收到完整扫描坐标后，此处可标出模拟响应最高的候选点。",
+            verify: linked
+              ? "蓝图正在复测。这里按首测扫描坐标展示模型预测，复测的真实读数留在测控工作台中。"
+              : "把候选幅度再代入相同模型，检查能否完成预期翻转。后续实验做翻转操作时，可以引用这个控制强度。",
+            done: linked
+              ? "蓝图已完成这一节点。下方保留本页收到的扫描坐标和对应的理想模型响应。"
+              : "从逐档扫描到复核，模型选出了 0.40 a.u. 作为翻转脉冲的幅度。后续单比特操作可以引用这个值。",
+            stopped: "蓝图已停止本次执行。图中保留当前可用的扫描结果。",
+          };
+          if (v.stage === "scan" && known) {
+            const cycle = (((amplitude / 0.8) % 1) + 1) % 1;
+            if (Math.abs(amplitude) < 1e-8)
+              stories.scan =
+                "先看零幅度：没有驱动，比特仍在 0。接下来只提高脉冲强度，观察读到 1 的概率怎样变化。";
+            else if (Math.abs(cycle - 0.5) < 1e-6)
+              stories.scan =
+                "看看橙色的点：此时脉冲恰好让模型中的比特翻到 1。继续加大驱动，比特还会继续旋转。";
+            else if (cycle > 0.5)
+              stories.scan =
+                "脉冲更强，比特也转得更远。越过翻转位置后，比特开始转回去，所以右图读到 1 的概率反而下降。";
+            else if (Math.abs(cycle) < 1e-6)
+              stories.scan =
+                "这档脉冲使模型中的比特转过整圈，重新回到 0。强度更大，并不总会让读到 1 的概率更高。";
+          }
+          if (linked && v.status === "已暂停")
+            stories[v.stage] = "蓝图已暂停。这里保留当前结果，恢复执行后继续跟随同一次任务。";
+          $("storyText").textContent = isLost
+            ? "运行状态暂时不可用。页面保留上次收到的数据，重新连接后继续跟随。"
+            : stories[v.stage];
+          $("status").textContent = v.status;
+          [...$("steps").children].forEach((el, i) => {
+            const past = v.stage === "done" || (idx >= 0 && i < idx);
+            el.dataset.state = past ? "past" : i === idx ? "current" : "future";
+            el.querySelector(".step-index").textContent = past ? "✓" : String(i + 1);
+            if (i === idx) el.setAttribute("aria-current", "step");
+            else el.removeAttribute("aria-current");
+          });
+          const sourceName =
+            snapshot?.source === "replay-blueprint"
+              ? "回放蓝图"
+              : snapshot?.source === "demo-blueprint"
+                ? "演示蓝图"
+                : "测控蓝图";
+          $("mode").textContent = linked ? "跟随蓝图" : "独立演示";
+          $("controls").hidden = linked;
+          $("connection").hidden = !linked;
+          $("standalone").hidden = !linked || v.connected;
+          $("linkState").textContent = v.connected ? "跟随同一次执行" : isLost ? "已断开" : "等待蓝图";
+          $("railSource").textContent = linked ? sourceName : "本页演示流程";
+          $("railDesc").textContent = linked
+            ? v.stage === "waiting"
+              ? v.status
+              : snapshot?.nodeName || "等待源页面"
+            : "可暂停或逐点推进。";
+          $("sourceInfo").textContent = linked
+            ? "进度来自打开本页的蓝图。图中使用已知的驱动幅度，与本页理想模型的预测配对。脉冲形状和频率为模型示意。"
+            : "本页独立运行 41 档幅度扫描。脉冲和概率均为浏览器内的理想模型计算，整段演示可离线运行。";
+          $("playLabel").textContent = playing
+            ? "暂停演示"
+            : demo.stage === "done"
+              ? "再演示一次"
+              : demo.stage === "prepare"
+                ? "开始演示"
+                : "继续演示";
+          $("playIcon").textContent = playing ? "Ⅱ" : "▶";
+          $("next").disabled = playing || demo.stage === "done";
+          $("pulseNote").textContent = preview
+            ? "预览一个固定时长的脉冲；演示开始后，从零幅度逐档扫描。"
+            : "绿线显示驱动信号，虚线包络显示强度怎样随时间变化。";
+          $("scanNote").textContent = shouldSelect
+            ? "橙色标记是已扫描点中首次达到最高模拟概率的幅度。"
+            : linked && v.count > plotted
+              ? "部分已完成的点缺少幅度坐标，图中只绘制已知坐标。"
+              : "每档一个点，橙色标出当前点。100% 表示模型预测一定读到 1。";
+          $("ampLabel").textContent = preview
+            ? "预览脉冲幅度"
+            : shouldSelect
+              ? "模型候选幅度"
+              : "当前驱动幅度";
+          setValue("amp", visible ? numberText(amplitude) : "—", "a.u.");
+          setValue("prob", percentage);
+          setValue("count", v.total > 0 ? v.count + " / " + v.total : v.count > 0 ? v.count + " / —" : "—");
+          model.pulse($("pulse"), { amplitude, visible });
+          model.scan($("scan"), {
+            amplitudes: v.coords,
+            count: plotted,
+            selected: chosen,
+            showSelection: shouldSelect,
+          });
+        }
+        $("play").addEventListener("click", () => {
+          if (linked) return;
+          if (playing) stop();
+          else {
+            if (demo.stage === "done") demo = { stage: "prepare", count: 0 };
+            if (demo.stage === "prepare") stepDemo();
+            playing = true;
+            schedule();
+          }
+          render();
+        });
+        $("next").addEventListener("click", () => {
+          if (!linked && !playing) {
+            stepDemo();
+            render();
+          }
+        });
+        $("reset").addEventListener("click", () => {
+          if (!linked) {
+            stop();
+            demo = { stage: "prepare", count: 0 };
+            render();
+          }
+        });
+        $("speed").addEventListener("change", schedule);
+        $("standalone").addEventListener("click", () => {
+          const url = new URL(location.href);
+          url.searchParams.delete("workflow");
+          location.assign(url);
+        });
+        if (linked) {
+          const opener = window.opener;
+          const setLost = () => {
+            if (!disconnected) {
+              disconnected = true;
+              render();
+            }
+          };
+          const poll = () => {
+            if (!opener || opener.closed || location.origin === "null") {
+              setLost();
+              return;
+            }
+            if (lastSeen && Date.now() - lastSeen > 8000) setLost();
+            opener.postMessage({ type: "rabi-demo-ready", workflowId }, location.origin);
+          };
+          window.addEventListener("message", (event) => {
+            if (!opener || event.origin !== location.origin || event.source !== opener) return;
+            const m = event.data;
+            if (!m || m.workflowId !== workflowId) return;
+            if (m.type === "rabi-blueprint-disconnected") {
+              setLost();
+              return;
+            }
+            if (m.type !== "rabi-blueprint" || !Object.hasOwn(titles, m.stage)) return;
+            const count = Number.isInteger(m.completed) && m.completed >= 0 ? m.completed : 0;
+            const total = Number.isInteger(m.total) && m.total >= 0 ? m.total : 0;
+            const coords =
+              Array.isArray(m.amplitudes) && m.amplitudes.every(Number.isFinite) ? m.amplitudes : [];
+            snapshot = {
+              ...m,
+              completed: count,
+              total,
+              amplitudes: coords,
+              amplitude: Number.isFinite(m.amplitude) ? m.amplitude : undefined,
+            };
+            lastSeen = Date.now();
+            disconnected = false;
+            render();
+          });
+          poll();
+          const heartbeat = setInterval(poll, 2000);
+          window.addEventListener("pagehide", () => clearInterval(heartbeat), { once: true });
+        }
+        render();
+      })();
+    </script>
+  </body>
+</html>
