@@ -2,6 +2,7 @@ import type { ExperimentNode, MeasurementResult, Workflow } from "../types.ts";
 import { buildNodeParameters } from "./nodeParameters.ts";
 import { numericAxisValue } from "./liveSeries.ts";
 import type { LivePoint } from "./liveSeries.ts";
+import { liveFeedBinding } from "./blueprintLiveFeed.ts";
 import { classifyFlowEdges } from "./flowEdgeKinds.ts";
 import type { FlowEdge } from "./flowGeometry.ts";
 
@@ -62,8 +63,73 @@ const demoConnections: [string, string, "rollback"?][] = [
   ["CZXEBCalRetest", "CZXEBCal", "rollback"],
 ];
 
+type ProgressBasis = "status" | "reported" | "node-percent" | "demo" | "unknown";
+
+interface BlueprintNodeProgress {
+  fraction: number | null;
+  attemptKey: string;
+  progressBasis: ProgressBasis;
+  reportedCount?: number;
+  reportedTotal?: number;
+}
+
+function validCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function progressFor(workflow: Workflow, node: ExperimentNode): BlueprintNodeProgress {
+  const attempt = node.latestAttemptId;
+  const telemetry = node.telemetry;
+  const replay = workflow.mode === "replay";
+  const result = node.result;
+  const expected = replay ? result?.sourceRunId
+    : attempt && node.engineState === "acquiring" ? attempt + "/measure"
+    : liveFeedBinding(workflow.id, node).expectedOperationId;
+  const waiting = node.status === "pending" || node.engineState === "stale";
+  const phase = waiting ? "waiting" : replay ? "replay"
+    : attempt && expected === attempt + "/verify" ? "verify" : "measure";
+  const matching = !waiting && !!attempt && !!expected &&
+    telemetry?.controllerAttemptId === attempt && telemetry.controllerOperationId === expected;
+  const job = matching && validCount(telemetry.jobIndex) ? telemetry.jobIndex : null;
+  const attemptKey = JSON.stringify([workflow.id, node.id, attempt ?? node.attempt, phase, job]);
+  if (waiting) return { fraction: 0, progressBasis: "status", attemptKey };
+
+  // A partial receipt can supply a count without a total. Never infer an
+  // acquisition count from the length of a display trace or a fit.
+  const boundResult = replay
+    ? result?.dataKind === "historical" && node.engineState === "historical" && !!attempt
+    : !!expected && result?.sourceRunId === expected;
+  const receiptCount = boundResult ? result?.executionSummary?.pointsCompleted : undefined;
+  const count = matching ? telemetry.completedRows : undefined;
+  const total = matching ? telemetry.totalRows : undefined;
+  const usableCount = validCount(count) && (total === undefined || (validCount(total) && total > 0 && count <= total));
+  const reportedCount = usableCount ? count : validCount(receiptCount) ? receiptCount : undefined;
+  const reportedTotal = usableCount ? total : undefined;
+  const counts = {
+    ...(reportedCount !== undefined ? { reportedCount } : {}),
+    ...(reportedTotal !== undefined ? { reportedTotal } : {}),
+  };
+  if (node.status === "success") return { fraction: 1, progressBasis: "status", attemptKey, ...counts };
+  if (reportedCount !== undefined && reportedTotal !== undefined) {
+    return { fraction: reportedCount / reportedTotal, progressBasis: "reported", attemptKey, ...counts };
+  }
+
+  // The controller retains the measurement event while it enters verification.
+  // Its old percentage must not animate a new attempt or a new pass.
+  const mismatched = telemetry && (
+    (telemetry.controllerAttemptId !== undefined && telemetry.controllerAttemptId !== attempt) ||
+    (telemetry.controllerOperationId !== undefined && expected && telemetry.controllerOperationId !== expected)
+  );
+  const percentKnown = !mismatched && Number.isFinite(node.progress) && node.progress >= 0 && node.progress <= 100;
+  return {
+    fraction: percentKnown ? node.progress / 100 : null,
+    progressBasis: percentKnown ? (workflow.mode ? "node-percent" : "demo") : "unknown",
+    attemptKey, ...counts,
+  };
+}
+
 function blueprintFor(workflow: Workflow, rabiId: string, currentId: string | null) {
-  const nodes = workflow.nodes.map(node => ({ id: node.id, label: node.label, kind: nodeKind(node), status: node.status }));
+  const nodes = workflow.nodes.map(node => ({ id: node.id, label: node.label, kind: nodeKind(node), status: node.status, ...progressFor(workflow, node) }));
   const ids = new Set(nodes.map(n => n.id));
   const dependencies = workflow.nodes.flatMap(node => (node.dependsOn ?? []).map(from => ({ from, to: node.id })));
   const source: FlowEdge[] = !workflow.mode && !workflow.edges && !dependencies.length

@@ -1026,6 +1026,197 @@
           width: 104px;
         }
       }
+      .bx-panel {
+        min-width: 0;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+        color: var(--ink);
+      }
+      .bx-panel[hidden],
+      .bx-panel [hidden] {
+        display: none;
+      }
+      .bx-top,
+      .bx-footer,
+      .bx-readings {
+        padding: 15px 18px;
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        align-items: flex-start;
+      }
+      .bx-top h3,
+      .bx-top p,
+      .bx-footer p,
+      .bx-readings p {
+        margin: 0;
+      }
+      .bx-top h3 {
+        font-size: 18px;
+        line-height: 1.35;
+      }
+      .bx-top p,
+      .bx-footer p,
+      .bx-readings p {
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+      .bx-model-badge {
+        background: var(--soft);
+        color: var(--teal);
+        padding: 3px 7px;
+        border-radius: 4px;
+        white-space: nowrap;
+        font-size: 11px;
+        font-weight: 650;
+      }
+      .bx-figures {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        border-block: 1px solid var(--border);
+      }
+      .bx-figures figure {
+        margin: 0;
+        padding: 14px 12px 10px;
+        min-width: 0;
+      }
+      .bx-figures figure + figure {
+        border-inline-start: 1px solid var(--border);
+      }
+      .bx-figures figcaption {
+        display: grid;
+        gap: 3px;
+        margin-inline: 3px;
+        min-height: 43px;
+      }
+      .bx-figures figcaption strong {
+        font-size: 15px;
+      }
+      .bx-figures figcaption small,
+      .bx-readings small {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .bx-figures svg {
+        width: 100%;
+        display: block;
+        overflow: visible;
+      }
+      .bx-legend {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 11px;
+        min-height: 18px;
+        margin: 2px 4px 0;
+      }
+      .bx-legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .bx-legend i {
+        width: 9px;
+        height: 3px;
+        display: inline-block;
+        border-radius: 2px;
+      }
+      .bx-readings {
+        align-items: stretch;
+      }
+      .bx-readings strong {
+        display: block;
+        margin-block-start: 4px;
+        font-size: 14px;
+      }
+      .bx-count {
+        flex: none;
+        padding-inline-start: 15px;
+        border-inline-start: 1px solid var(--border);
+      }
+      .bx-count strong {
+        font: 600 17px var(--mono);
+        white-space: nowrap;
+      }
+      .bx-result {
+        display: flex;
+        gap: 9px;
+        align-items: baseline;
+        border-top: 1px solid var(--border);
+        padding: 11px 18px;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .bx-result strong {
+        color: var(--teal);
+        white-space: nowrap;
+      }
+      .bx-footer {
+        border-top: 1px solid var(--border);
+        background: var(--paper);
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .bx-footer strong {
+        font-size: 12px;
+      }
+      .bx-footer p {
+        font-size: 12px;
+      }
+      .bx-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+      .bx-controls button {
+        min-height: 31px;
+        padding: 4px 9px;
+        font: inherit;
+        font-size: 12px;
+      }
+      .bx-controls button[aria-pressed="true"] {
+        color: var(--teal);
+        border-color: var(--teal);
+      }
+      @media (max-width: 1050px) and (min-width: 721px) {
+        .bx-figures {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .bx-figures figure + figure {
+          border-inline-start: 0;
+          border-block-start: 1px solid var(--border);
+        }
+      }
+      @media (max-width: 720px) {
+        .bx-figures {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .bx-figures figure + figure {
+          border-inline-start: none;
+          border-block-start: 1px solid var(--border);
+        }
+        .bx-top,
+        .bx-footer,
+        .bx-readings {
+          padding: 12px;
+          gap: 10px;
+        }
+        .bx-result {
+          padding: 10px 12px;
+        }
+        .bx-figures figure {
+          padding: 11px 10px 8px;
+        }
+        .bx-count {
+          padding-inline-start: 10px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -1090,72 +1281,46 @@
             <p id="blockQuestion"></p>
             <div id="dependencies" class="dependencies"></div>
           </header>
-          <section class="signal-link" id="circuitLink" aria-labelledby="linkHeading" hidden>
-            <header class="signal-link-head">
+          <section id="blockExperiment" class="bx-panel" aria-labelledby="blockExperimentTitle" hidden>
+            <header class="bx-top">
               <div>
-                <h2 id="linkHeading">腔与比特的信号链路</h2>
-                <p>信号方向与耦合关系示意，动画按讲解节奏播放。</p>
+                <h3 id="blockExperimentTitle">模拟实验过程</h3>
+                <p id="blockMethod"></p>
               </div>
-              <div class="signal-link-controls" aria-label="电路讲解控制">
-                <button type="button" id="linkPlay" aria-pressed="false">
-                  <span aria-hidden="true">▶</span> 播放链路
-                </button>
-                <button type="button" id="linkNext">下一段 <span aria-hidden="true">→</span></button>
-              </div>
+              <span id="blockModelBadge" class="bx-model-badge">教学模型</span>
             </header>
-            <svg
-              id="linkDiagram"
-              role="img"
-              aria-label="XY 控制线驱动比特。另一条读出馈线连接读出源和 I/Q 接收端，读出腔与比特色散耦合。"
-            ></svg>
-            <div class="signal-link-caption" aria-live="polite" aria-atomic="true">
-              <strong id="linkStageTitle"></strong>
-              <p id="linkStageText"></p>
+            <div class="bx-figures">
+              <figure>
+                <figcaption><strong>控制输入</strong><small id="blockInputVariable"></small></figcaption>
+                <svg id="blockControlPlot" role="img" aria-label="当前模型步骤的控制信号"></svg>
+              </figure>
+              <figure>
+                <figcaption><strong>模拟响应</strong><small id="blockPlotType"></small></figcaption>
+                <svg id="blockResponsePlot" role="img" aria-label="工作块模拟响应图"></svg>
+                <div id="blockSeriesLegend" class="bx-legend"></div>
+              </figure>
             </div>
-            <div class="signal-state">
-              <div class="signal-state-copy">
-                <strong>同一个读出脉冲，换一个比特状态</strong>
-                <div class="signal-state-switch" role="group" aria-label="选择示意比特状态">
-                  <button type="button" id="linkBit0" aria-pressed="true">|0⟩ 基态</button>
-                  <button type="button" id="linkBit1" aria-pressed="false">|1⟩ 激发态</button>
-                </div>
-                <p id="linkBitExplanation" aria-live="polite"></p>
+            <div class="bx-readings">
+              <div>
+                <small>当前控制动作</small><strong id="blockSample"></strong>
+                <p id="blockStepExplanation"></p>
               </div>
-              <svg
-                id="linkIqView"
-                viewBox="0 0 146 82"
-                role="img"
-                aria-label="I/Q 平面的定性示意。切换状态会改变高亮方向和响应点。"
-              >
-                <path class="sl-iq-axis" d="M15 43 H135 m-5 -3 5 3 -5 3 M30 74 V7 m-3 5 3 -5 3 5" />
-                <text x="138" y="47">I</text>
-                <text x="17" y="12">Q</text>
-                <g id="linkIq0">
-                  <path d="M30 43 L95 20" />
-                  <circle cx="95" cy="20" r="4.3" />
-                  <text x="104" y="23">|0⟩</text>
-                </g>
-                <g id="linkIq1">
-                  <path d="M30 43 L95 65" />
-                  <circle cx="95" cy="65" r="4.3" />
-                  <text x="104" y="70">|1⟩</text>
-                </g>
-              </svg>
+              <div class="bx-count"><small>模型扫描进度</small><strong id="blockCount"></strong></div>
             </div>
-          </section>
-          <section id="genericDetail" class="block-guide" aria-label="工作块讲解" hidden>
-            <div>
-              <h3>为什么做</h3>
-              <p id="genericWhy"></p>
+            <div id="blockResultBox" class="bx-result" hidden>
+              <strong>模型结果</strong><span id="blockResult"></span>
             </div>
-            <div>
-              <h3>怎样执行</h3>
-              <p id="genericAction"></p>
-            </div>
-            <div>
-              <h3>结果怎么用</h3>
-              <p id="genericNext"></p>
-            </div>
+            <footer class="bx-footer">
+              <div>
+                <strong id="blockProgressSource"></strong>
+                <p id="blockSourceNote"></p>
+              </div>
+              <div class="bx-controls" role="group" aria-label="独立工作块预览">
+                <button type="button" id="blockPreviewPlay">播放本块示例</button>
+                <button type="button" id="blockPreviewStep">单步</button>
+                <button type="button" id="blockPreviewFollow" hidden>回到蓝图进度</button>
+              </div>
+            </footer>
           </section>
           <section id="rabiDetail" aria-label="Rabi 工作块内部执行" hidden>
             <h3 class="inside-title">Rabi 块内执行</h3>
@@ -1231,6 +1396,73 @@
                 表示相对单位。载波降频绘制，读出窗口只示意先后顺序。图中概率均为模型计算值。
               </p>
             </details>
+          </section>
+          <section id="genericDetail" class="block-guide" aria-label="工作块讲解" hidden>
+            <div>
+              <h3>为什么做</h3>
+              <p id="genericWhy"></p>
+            </div>
+            <div>
+              <h3>怎样执行</h3>
+              <p id="genericAction"></p>
+            </div>
+            <div>
+              <h3>结果怎么用</h3>
+              <p id="genericNext"></p>
+            </div>
+          </section>
+          <section class="signal-link" id="circuitLink" aria-labelledby="linkHeading" hidden>
+            <header class="signal-link-head">
+              <div>
+                <h2 id="linkHeading">腔与比特的信号链路</h2>
+                <p>信号方向与耦合关系示意，动画按讲解节奏播放。</p>
+              </div>
+              <div class="signal-link-controls" aria-label="电路讲解控制">
+                <button type="button" id="linkPlay" aria-pressed="false">
+                  <span aria-hidden="true">▶</span> 播放链路
+                </button>
+                <button type="button" id="linkNext">下一段 <span aria-hidden="true">→</span></button>
+              </div>
+            </header>
+            <svg
+              id="linkDiagram"
+              role="img"
+              aria-label="XY 控制线驱动比特。另一条读出馈线连接读出源和 I/Q 接收端，读出腔与比特色散耦合。"
+            ></svg>
+            <div class="signal-link-caption" aria-live="polite" aria-atomic="true">
+              <strong id="linkStageTitle"></strong>
+              <p id="linkStageText"></p>
+            </div>
+            <div class="signal-state">
+              <div class="signal-state-copy">
+                <strong>同一个读出脉冲，换一个比特状态</strong>
+                <div class="signal-state-switch" role="group" aria-label="选择示意比特状态">
+                  <button type="button" id="linkBit0" aria-pressed="true">|0⟩ 基态</button>
+                  <button type="button" id="linkBit1" aria-pressed="false">|1⟩ 激发态</button>
+                </div>
+                <p id="linkBitExplanation" aria-live="polite"></p>
+              </div>
+              <svg
+                id="linkIqView"
+                viewBox="0 0 146 82"
+                role="img"
+                aria-label="I/Q 平面的定性示意。切换状态会改变高亮方向和响应点。"
+              >
+                <path class="sl-iq-axis" d="M15 43 H135 m-5 -3 5 3 -5 3 M30 74 V7 m-3 5 3 -5 3 5" />
+                <text x="138" y="47">I</text>
+                <text x="17" y="12">Q</text>
+                <g id="linkIq0">
+                  <path d="M30 43 L95 20" />
+                  <circle cx="95" cy="20" r="4.3" />
+                  <text x="104" y="23">|0⟩</text>
+                </g>
+                <g id="linkIq1">
+                  <path d="M30 43 L95 65" />
+                  <circle cx="95" cy="65" r="4.3" />
+                  <text x="104" y="70">|1⟩</text>
+                </g>
+              </svg>
+            </div>
           </section>
         </main>
       </div>
@@ -1756,6 +1988,856 @@
         render();
       })();
     </script>
+    <script id="blueprint-experiment-models">
+      /* Illustrative single-qubit experiments. All values below are generated locally.
+   Charts reveal points only when point.step <= the displayed acquisition step. */
+      window.BlockModels = (() => {
+        const teal = "#087b70",
+          copper = "#a4532e",
+          indigo = "#5d66a4";
+        const resonator = 6.742,
+          qubit = 4.982; // GHz; the existing frontend demo's reference frequencies
+        const readoutWidth = 0.004; // GHz
+        const iqSigma = 0.42; // a.u., single-component readout noise
+        const optimumAmplitude = 0.18;
+        const trace = (label, color, points) => ({ label, color, points });
+        const grid = (count, first, last) =>
+          Array.from({ length: count }, (_, i) =>
+            Number((first + ((last - first) * i) / (count - 1)).toFixed(8)),
+          );
+        const pointsAt = (axis, fn) => axis.map((x, i) => ({ x, y: fn(x), step: i + 1 }));
+        const percent = (value) => value.toFixed(1) + "%";
+        const lorentz = (f, center, halfWidth) => 1 / (1 + ((f - center) / halfWidth) ** 2);
+
+        function frequencyScan(kind) {
+          const readout = kind === "readout-frequency";
+          const center = readout ? resonator : qubit;
+          const axis = grid(17, center - 0.02, center + 0.02);
+          const points = pointsAt(axis, (f) =>
+            readout ? 0.98 - 0.7 * lorentz(f, center, readoutWidth) : 1 + 47 * lorentz(f, center, 0.0045),
+          );
+          const extremum = points.reduce((best, p) => ((readout ? p.y < best.y : p.y > best.y) ? p : best));
+          const quantity = readout ? "探测频率" : "驱动频率";
+          return {
+            total: axis.length,
+            plotType: "line",
+            xLabel: quantity + " (GHz)",
+            yLabel: readout ? "透射幅度（归一化）" : "激发布居 P(1) (%)",
+            xRange: [axis[0], axis.at(-1)],
+            yRange: readout ? [0, 1] : [0, 55],
+            series: [trace(readout ? "模拟透射幅度" : "模拟激发布居", teal, points)],
+            variable: quantity,
+            method: readout
+              ? "固定探测强度，扫过一段频率，寻找读出腔的透射谷。"
+              : "固定驱动强度与时长，只改变驱动频率，每次驱动后读出。",
+            control(step) {
+              if (!step) return null;
+              const value = axis[step - 1];
+              return {
+                type: kind,
+                value,
+                reference: center,
+                label: (readout ? "向读出腔发送 " : "向比特发送 ") + value.toFixed(4) + " GHz 信号",
+              };
+            },
+            sampleLabel(step) {
+              return step ? axis[step - 1].toFixed(4) + " GHz" : "等待扫频";
+            },
+            explanation(step) {
+              if (!step)
+                return readout
+                  ? "第一档将试探读出腔对这个频率的响应。"
+                  : "第一档将试探比特对这个驱动频率的响应。";
+              const p = points[step - 1];
+              const previous = points[step - 2];
+              if (readout) {
+                const trend = !previous
+                  ? "把它留作后面各档的参照。"
+                  : p.y < previous.y
+                    ? "相邻点正在下降，透射谷逐渐显现。"
+                    : "透射开始回升，已经扫过更深的位置。";
+                return (
+                  "用 " + p.x.toFixed(4) + " GHz 探测，归一化透射幅度为 " + p.y.toFixed(2) + "。" + trend
+                );
+              }
+              const trend = !previous
+                ? "先记录扫描边缘的响应。"
+                : p.y > previous.y
+                  ? "比上一档更容易激发这个比特。"
+                  : "比上一档更难激发，频率继续升高并不会让响应更强。";
+              return "这一档驱动后，模型中的激发布居为 " + percent(p.y) + "。" + trend;
+            },
+            result: readout
+              ? "最低透射点在 " + extremum.x.toFixed(3) + " GHz，可作为后续读取使用的候选频率。"
+              : "最高激发响应在 " + extremum.x.toFixed(3) + " GHz，Rabi 定幅可固定这个驱动频率继续扫描强度。",
+          };
+        }
+
+        // A local seed makes restarts reproducible. The baseline and held-out IQ sets
+        // use different random streams, while the classifier remains frozen for the retest.
+        function randomStream(seed) {
+          return () => {
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+            return (seed + 0.5) / 4294967296;
+          };
+        }
+        function gaussian(random) {
+          return Math.sqrt(-2 * Math.log(random())) * Math.cos(2 * Math.PI * random());
+        }
+        function separation(freq, amplitude) {
+          // Distance between state centroids in units of the common single-axis noise.
+          const strength = amplitude / optimumAmplitude;
+          return 4.4 * strength * Math.exp((1 - strength * strength) / 2) * lorentz(freq, resonator, 0.009);
+        }
+        function iqClouds(seed, amplitude) {
+          const random = randomStream(seed);
+          const offset = (iqSigma * separation(resonator, amplitude)) / 2;
+          const classes = [trace("制备 0", teal, []), trace("制备 1", copper, [])];
+          for (let step = 1; step <= 22; step++) {
+            const state = (step - 1) % 2;
+            for (let sample = 0; sample < 4; sample++) {
+              const x = (state ? offset : -offset) + iqSigma * gaussian(random);
+              const y = iqSigma * gaussian(random);
+              classes[state].points.push({ x, y, step });
+            }
+          }
+          return classes;
+        }
+        const baselineClouds = iqClouds(18012, 0.075);
+        const meanI = (raw) => raw.reduce((sum, p) => sum + p.x, 0) / raw.length;
+        const threshold = (meanI(baselineClouds[0].points) + meanI(baselineClouds[1].points)) / 2;
+        const candidateFrequencies = [6.737, resonator, 6.745];
+        const candidates = grid(13, 0.06, 0.3);
+        const optSeries = candidateFrequencies.map((f, i) =>
+          trace(
+            f.toFixed(3) + " GHz",
+            [indigo, teal, copper][i],
+            pointsAt(candidates, (a) => separation(f, a)),
+          ),
+        );
+        const bestSetting = optSeries
+          .flatMap((s, i) => s.points.map((p) => ({ ...p, f: candidateFrequencies[i] })))
+          .reduce((a, b) => (a.y >= b.y ? a : b));
+        const optimumClouds = iqClouds(932706, bestSetting.x);
+        function iqModel(retest) {
+          const series = retest ? optimumClouds : baselineClouds;
+          const kind = retest ? "iq-retest" : "iq";
+          const correctThrough = (step) =>
+            series.reduce(
+              (sum, s, state) =>
+                sum + s.points.filter((p) => p.step <= step && Number(p.x >= threshold) === state).length,
+              0,
+            );
+          const maxValue = Math.max(
+            2,
+            ...series.flatMap((s) => s.points.map((p) => Math.max(Math.abs(p.x), Math.abs(p.y)))),
+          );
+          const range = Math.ceil(maxValue * 2) / 2;
+          const total = 22,
+            samples = 4 * total;
+          return {
+            total,
+            plotType: "iq",
+            xLabel: "同相分量 I (a.u.)",
+            yLabel: "正交分量 Q (a.u.)",
+            xRange: [-range, range],
+            yRange: [-range, range],
+            series,
+            boundary: { axis: "x", value: threshold, label: "I 判别线", fromStep: retest ? 1 : total },
+            variable: "本批制备状态",
+            method: retest
+              ? "采用优化后的读出设置，另取一批模拟样本；沿用首轮 I 判别线检验分类。"
+              : "交替制备 0 和 1，每批采集四个 I/Q 读数，用两团在 I 轴上的中心确定判别线。",
+            control(step) {
+              if (!step) return null;
+              const state = (step - 1) % 2;
+              return {
+                type: kind,
+                value: state,
+                states: [state],
+                label: (state ? "施加 π 脉冲制备 1" : "复位后保持 0") + "，随后读取四次",
+              };
+            },
+            sampleLabel(step) {
+              return step ? "制备 " + ((step - 1) % 2) + " · 累计 " + step * 4 + " 次读出" : "等待首批读出";
+            },
+            explanation(step) {
+              if (!step)
+                return retest
+                  ? "用另一批模拟读数检查先前的判别线能否继续区分两种状态。"
+                  : "每个点是一次读出。颜色取自制备标签，点的位置来自模拟信号。";
+              const state = (step - 1) % 2;
+              if (retest)
+                return (
+                  "本批制备 " +
+                  state +
+                  " 并绘入四个新读数。按冻结的 I 判别线，累计 " +
+                  correctThrough(step) +
+                  "/" +
+                  step * 4 +
+                  " 个读数分对。"
+                );
+              if (step === 1) return "先制备 0，四次读取给出四个不同位置。点云的宽度反映模拟读出噪声。";
+              return (
+                "本批制备 " +
+                state +
+                "，新增四个同色读数。比较两团点在 I 方向的间距与散布，就能看出区分读数的难易。"
+              );
+            },
+            result:
+              (retest
+                ? "沿用首轮 I 判别线，独立模拟样本中分对 "
+                : "两类训练样本的中心中点给出 I = " + threshold.toFixed(3) + " a.u. 的判别线；同批分对 ") +
+              correctThrough(total) +
+              "/" +
+              samples +
+              "（" +
+              percent((100 * correctThrough(total)) / samples) +
+              "）。",
+          };
+        }
+        const readoutOpt = {
+          total: candidates.length,
+          plotType: "line",
+          xLabel: "读出幅度 (a.u.)",
+          yLabel: "两团中心间距（噪声标准差数）",
+          xRange: [candidates[0], candidates.at(-1)],
+          yRange: [0, 5],
+          series: optSeries,
+          variable: "读出幅度与频率",
+          method: "同一幅度试三档探测频率，比较 0、1 两团中心的间距相当于多少个噪声标准差。",
+          control(step) {
+            if (!step) return null;
+            const value = candidates[step - 1];
+            return {
+              type: "readout-opt",
+              value,
+              frequencies: candidateFrequencies,
+              reference: optimumAmplitude,
+              label: "读出幅度 " + value.toFixed(2) + " a.u.；依次试三档探测频率",
+            };
+          },
+          sampleLabel(step) {
+            return step ? candidates[step - 1].toFixed(2) + " a.u. · 对比三档频率" : "等待首组设置";
+          },
+          explanation(step) {
+            if (!step) return "每推进一档，三条线各增加一个点，便于在同样的驱动强度下比较读出效果。";
+            const values = optSeries.map((series) => series.points[step - 1].y);
+            return (
+              "幅度调到 " +
+              candidates[step - 1].toFixed(2) +
+              " a.u.。三种频率下的最佳间距为 " +
+              Math.max(...values).toFixed(2) +
+              " 个噪声标准差；间距越大，两种状态越容易区分。"
+            );
+          },
+          result:
+            "本次网格的最高分出现在 " +
+            bestSetting.f.toFixed(3) +
+            " GHz、" +
+            bestSetting.x.toFixed(2) +
+            " a.u.，中心相隔 " +
+            bestSetting.y.toFixed(2) +
+            " 个噪声标准差。用这个设置做下一块的独立复测。",
+        };
+
+        function decay(kind) {
+          const t1 = kind === "t1";
+          const tau = t1 ? 40 : 48; // microseconds; simple exponential demonstration model
+          const delays = grid(21, 0, 160);
+          const label = t1 ? "激发布居" : "相干对比度";
+          const series = [
+            trace(
+              label,
+              teal,
+              pointsAt(delays, (delay) => 100 * Math.exp(-delay / tau)),
+            ),
+          ];
+          return {
+            total: delays.length,
+            plotType: "line",
+            xLabel: t1 ? "等待时间 (μs)" : "总演化时间 (μs)",
+            yLabel: label + (t1 ? " P(1) (%)" : "（归一化，%）"),
+            xRange: [0, 160],
+            yRange: [0, 100],
+            series,
+            variable: t1 ? "等待时间" : "总演化时间",
+            method: t1
+              ? "先翻转到 1，再改变等待时间，最后读出激发布居。"
+              : "先制备叠加态，固定四个回聚焦脉冲，拉开脉冲间隔，再将回波转换为可读出的相干对比度。",
+            control(step) {
+              if (!step) return null;
+              const value = delays[step - 1];
+              return {
+                type: kind,
+                value,
+                reference: 160,
+                label: t1
+                  ? "π 脉冲 → 等待 " + value + " μs → 读出"
+                  : value
+                    ? "制备叠加态 → 四个回聚焦脉冲，总演化 " + value + " μs → 分析、读出"
+                    : "零延时参照：制备与分析，记录初始对比度",
+              };
+            },
+            sampleLabel(step) {
+              return step ? delays[step - 1] + " μs" : "等待起始点";
+            },
+            explanation(step) {
+              if (!step)
+                return t1
+                  ? "先读刚翻转后的参考点，再逐档延长等待。"
+                  : "先建立初始对比度参照，再逐档拉长回聚焦序列。";
+              const { x, y } = series[0].points[step - 1];
+              if (!x)
+                return t1
+                  ? "刚施加翻转脉冲就读取，理想模型中比特全部处于 1。"
+                  : "零延时参考点设为 100%。这里量的是相干对比度，即相位信息保留了多少。";
+              return t1
+                ? "等待 " + x + " μs 后，仍处于 1 的概率为 " + percent(y) + "。降低来自等待期间的能量弛豫。"
+                : "总演化 " +
+                    x +
+                    " μs 后，可恢复的相干对比度为初始的 " +
+                    percent(y) +
+                    "。回聚焦削弱了部分相位扰动，回波仍会随时间衰减。";
+            },
+            result:
+              (t1 ? "激发布居" : "归一化相干对比度") +
+              "在 " +
+              tau +
+              " μs 时降至初值的约 36.8%（1/e）；模型的 " +
+              (t1 ? "T1" : "T2,CPMG") +
+              " 为 " +
+              tau +
+              " μs。",
+          };
+        }
+        const lengths = [1, 2, 4, 8, 12, 16, 24, 32, 48, 64, 80, 96, 112, 128, 160, 192, 224];
+        const rbP = 0.9874;
+        const rbPoints = pointsAt(lengths, (m) => 100 * (0.5 + 0.48 * rbP ** m));
+        const rb = {
+          total: lengths.length,
+          plotType: "line",
+          xLabel: "随机 Clifford 门数",
+          yLabel: "回到初态的概率 (%)",
+          xRange: [0, lengths.at(-1)],
+          yRange: [0, 100],
+          series: [trace("平均生存概率", teal, rbPoints)],
+          variable: "随机 Clifford 序列长度",
+          method: "依次增加随机 Clifford 门数，在末尾补逆操作；模型给出各长度下返回初态的平均概率。",
+          control(step) {
+            if (!step) return null;
+            const value = lengths[step - 1];
+            return {
+              type: "rb",
+              value,
+              reference: lengths.at(-1),
+              label: value + " 个随机 Clifford 门 → 逆操作 → 读出",
+            };
+          },
+          sampleLabel(step) {
+            return step ? lengths[step - 1] + " 个随机 Clifford 门" : "等待首条序列";
+          },
+          explanation(step) {
+            if (!step) return "理想情况下，反向操作会带比特回到初态。序列越长，累积的门误差越容易显现。";
+            const p = rbPoints[step - 1];
+            return (
+              "序列含 " +
+              p.x +
+              " 个随机 Clifford 门，末尾补上逆操作。模型的平均回到初态概率为 " +
+              percent(p.y) +
+              "。"
+            );
+          },
+          result:
+            "单比特模型的衰减因子 p = " +
+            rbP +
+            "，对应每个 Clifford 的平均错误率 (1−p)/2 = " +
+            ((100 * (1 - rbP)) / 2).toFixed(2) +
+            "%" +
+            "。",
+        };
+        const models = {
+          "readout-frequency": frequencyScan("readout-frequency"),
+          "qubit-frequency": frequencyScan("qubit-frequency"),
+          iq: iqModel(false),
+          "readout-opt": readoutOpt,
+          "iq-retest": iqModel(true),
+          t1: decay("t1"),
+          t2: decay("t2"),
+          rb,
+        };
+        return {
+          get(kind) {
+            return Object.hasOwn(models, kind) ? models[kind] : undefined;
+          },
+        };
+      })();
+    </script>
+    <script>
+      (() => {
+        const ns = "http://www.w3.org/2000/svg";
+        const ink = "#24443e",
+          muted = "#536965",
+          drive = "#a1532c",
+          readout = "#087b70";
+        const start = 54,
+          end = 406,
+          xy = 64,
+          ro = 124;
+
+        function append(parent, tag, attrs, content) {
+          const child = document.createElementNS(ns, tag);
+          for (const [key, value] of Object.entries(attrs)) child.setAttribute(key, String(value));
+          if (content !== undefined) child.textContent = content;
+          parent.append(child);
+          return child;
+        }
+        function text(svg, x, y, value, color = muted, anchor = "start", size = 12) {
+          return append(svg, "text", { x, y, fill: color, "text-anchor": anchor, "font-size": size }, value);
+        }
+        function path(svg, d, color, width = 1.5, extra = {}) {
+          return append(svg, "path", { d, fill: "none", stroke: color, "stroke-width": width, ...extra });
+        }
+        function packet(svg, x, width, baseline, height, cycles, color) {
+          const upper = [],
+            lower = [],
+            wave = [];
+          for (let i = 0; i <= 144; i++) {
+            const t = i / 144,
+              envelope = height * Math.sin(Math.PI * t) ** 2;
+            const point = (y) => (x + t * width).toFixed(2) + " " + y.toFixed(2);
+            upper.push(point(baseline - envelope));
+            lower.unshift(point(baseline + envelope));
+            wave.push(point(baseline - envelope * Math.sin(2 * Math.PI * cycles * t)));
+          }
+          const d = "M" + upper.join(" L") + " L" + lower.join(" L") + " Z";
+          path(svg, d, color, 0.9, { fill: color, "fill-opacity": 0.09, "stroke-dasharray": "3 2" });
+          path(svg, "M" + wave.join(" L"), color, 1.6);
+        }
+        function sequencePulse(svg, x, width, height, baseline = xy) {
+          path(
+            svg,
+            "M" +
+              x +
+              " " +
+              baseline +
+              " q " +
+              width / 4 +
+              " 0 " +
+              width / 2 +
+              " " +
+              -height +
+              " q " +
+              width / 4 +
+              " " +
+              height +
+              " " +
+              width / 2 +
+              " " +
+              height,
+            drive,
+            2,
+          );
+        }
+        function readWindow(svg, x, width = 48) {
+          append(svg, "rect", { x, y: ro - 20, width, height: 40, rx: 3, fill: "#e4f0e8" });
+          packet(svg, x + 2, width - 4, ro, 14, 4, readout);
+        }
+        function span(svg, x1, x2, y, label) {
+          path(svg, "M" + x1 + " " + (y - 4) + "v4 H" + x2 + "v-4", "#899f95", 1);
+          text(svg, (x1 + x2) / 2, y + 15, label, muted, "middle", 11);
+        }
+        function gate(svg, x, width, label, inverse = false) {
+          const color = inverse ? readout : drive;
+          append(svg, "rect", {
+            x,
+            y: xy - 13,
+            width,
+            height: 26,
+            rx: 3,
+            fill: inverse ? "#e3efe7" : "#f9ede2",
+            stroke: color,
+            "stroke-width": 1,
+          });
+          text(svg, x + width / 2, xy + 4, label, color, "middle", 11);
+        }
+        window.drawBlockControl = (svg, model, step) => {
+          if (!svg || !model) return;
+          const control = model.control(Math.max(1, step));
+          const kind = control.type,
+            value = control.value;
+          const [low, high] = model.xRange;
+          const part = Math.max(0, Math.min(1, (value - low) / (high - low || 1)));
+          svg.replaceChildren();
+          svg.setAttribute("viewBox", "0 0 428 179");
+          svg.setAttribute("role", "img");
+          svg.setAttribute("aria-label", (step ? "本档控制：" : "首档预览：") + control.label);
+          svg.style.fontFamily = "system-ui, sans-serif";
+          text(svg, start, 18, step ? "本档控制" : "首档计划", muted, "start", 11);
+          text(svg, end, 18, control.label, ink, "end", 11);
+          text(svg, 12, xy + 4, kind === "rb" ? "门序列" : "XY", drive);
+          text(svg, 12, ro + 4, "读出", readout);
+          path(svg, "M" + start + " " + xy + " H" + end, "#bfcbc3", 1);
+          path(svg, "M" + start + " " + ro + " H" + end, "#bfcbc3", 1);
+          let foot = "横向表示先后顺序，载波为降频示意";
+          switch (kind) {
+            case "readout-frequency":
+              text(svg, start + 6, xy - 7, "无 XY 激励", muted);
+              packet(svg, start + 12, 292, ro, 22, 3 + 9 * part, readout);
+              foot = "只扫读出频率，波形疏密的变化已放大";
+              break;
+            case "qubit-frequency":
+              packet(svg, start + 10, 178, xy, 21, 3 + 9 * part, drive);
+              readWindow(svg, 303, 67);
+              foot = "扫 XY 驱动频率，再用相同设置读出";
+              break;
+            case "iq":
+            case "iq-retest":
+              if (value === 1) {
+                packet(svg, start + 35, 89, xy, 19, 5, drive);
+                text(svg, start + 80, xy + 20, "π 脉冲制备 1", drive, "middle");
+              } else {
+                text(svg, start + 10, xy - 7, "保持基态 0", muted);
+              }
+              readWindow(svg, 249, 96);
+              foot =
+                kind === "iq" ? "每一批先制备已知状态，再以同一设置读出" : "沿用判别规则，重新制备并独立取样";
+              break;
+            case "readout-opt":
+              text(svg, start + 6, xy - 7, "分别制备 0 与 1", drive);
+              packet(svg, start + 45, 226, ro, 3 + 20 * part, 6, readout);
+              foot = "改变读出脉冲强度，比较不同读出频率的效果";
+              break;
+            case "t1": {
+              const xRead = 139 + 174 * part;
+              sequencePulse(svg, start + 10, 31, 26);
+              text(svg, start + 27, xy + 18, "π 翻转", drive, "middle");
+              readWindow(svg, xRead, 52);
+              span(svg, start + 42, xRead, 94, "等待 " + value + " μs");
+              foot = "翻转脉冲固定，读出窗口随等待时间向后移";
+              break;
+            }
+            case "t2": {
+              const first = start + 7,
+                last = value === 0 ? 118 : 231 + 96 * part;
+              sequencePulse(svg, first, 14, 12);
+              text(svg, first + 7, xy + 18, "π/2", drive, "middle", 11);
+              if (value > 0) {
+                for (let i = 0; i < 4; i++)
+                  sequencePulse(svg, first + 14 + ((last - first - 14) * (2 * i + 1)) / 8 - 6, 12, 25);
+              }
+              sequencePulse(svg, last, 14, 12);
+              text(svg, last + 7, xy + 18, "π/2", drive, "middle", 11);
+              readWindow(svg, last + 22, 45);
+              span(svg, first + 14, last, 97, "总演化时间 " + value + " μs");
+              foot =
+                value === 0 ? "零延时参照，制备后直接分析并读出" : "四个 π 脉冲重聚焦，拉开间隔比较相干信号";
+              break;
+            }
+            case "rb": {
+              const drawN = Math.min(5, Math.max(1, Math.round(value)));
+              const stepWidth = 18 + Math.min(9, 2 * Math.log2(Math.max(1, value)));
+              for (let i = 0; i < drawN; i++) {
+                const label = value > 5 && i === 3 ? "…" : "C" + (value > 5 && i === 4 ? value : i + 1);
+                gate(svg, start + 6 + i * (stepWidth + 4), stepWidth, label);
+              }
+              const invX = start + 8 + drawN * (stepWidth + 4);
+              gate(svg, invX, 35, "逆门", true);
+              readWindow(svg, invX + 45, 47);
+              foot = "Clifford 门序列接恢复门，再检查是否回到 0";
+              break;
+            }
+          }
+          text(svg, end, 169, foot, muted, "end", 11);
+        };
+      })();
+    </script>
+    <script>
+      (() => {
+        const byId = (id) => document.getElementById(id);
+        const panel = byId("blockExperiment");
+        const responsePlot = byId("blockResponsePlot");
+        const documentNS = "http://www.w3.org/2000/svg";
+        let binding = null;
+        let model = null;
+        let preview = null;
+        let timer = null;
+        let key = "";
+        const sourceNames = {
+          local: "本页蓝图",
+          "demo-blueprint": "演示蓝图",
+          "live-blueprint": "测控蓝图",
+          "replay-blueprint": "回放蓝图",
+        };
+
+        function svgNode(tag, attributes, content) {
+          const element = document.createElementNS(documentNS, tag);
+          for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, String(value));
+          if (content !== undefined) element.textContent = content;
+          return element;
+        }
+
+        function ticks(low, high, divisions) {
+          const step = (high - low) / divisions;
+          return Array.from({ length: divisions + 1 }, (_, index) => {
+            const raw = index === divisions ? high : low + index * step;
+            return Number.isInteger(low) && Number.isInteger(high) && step >= 1 ? Math.round(raw) : raw;
+          });
+        }
+
+        function tickLabel(value, span) {
+          const decimals = Math.max(0, Math.min(8, 1 - Math.floor(Math.log10(span / 4))));
+          return String(Number(value.toFixed(decimals)));
+        }
+
+        function drawResponse(count) {
+          const width = Math.max(235, Math.round(responsePlot.getBoundingClientRect().width) || 400);
+          const height = 200;
+          const top = 28,
+            bottom = 151,
+            left = 43,
+            right = width - 16;
+          const [xMin, xMax] = model.xRange,
+            [yMin, yMax] = model.yRange;
+          const x = (value) => left + ((value - xMin) * (right - left)) / (xMax - xMin);
+          const y = (value) => bottom - ((value - yMin) * (bottom - top)) / (yMax - yMin);
+          const items = [];
+          const add = (tag, attrs, text) => items.push(svgNode(tag, attrs, text));
+          const label = (px, py, value, anchor = "start") =>
+            add("text", { x: px, y: py, "text-anchor": anchor, fill: "#4d635c", "font-size": 11 }, value);
+          const line = (x1, y1, x2, y2, stroke, extra = {}) =>
+            add("line", { x1, y1, x2, y2, stroke, ...extra });
+          label(left, 15, model.yLabel);
+          for (const tick of ticks(yMin, yMax, 3)) {
+            line(left, y(tick), right, y(tick), "#d7e0d8", { "stroke-dasharray": "3 3" });
+            label(left - 6, y(tick) + 4, tickLabel(tick, yMax - yMin), "end");
+          }
+          line(left, top, left, bottom, "#aabbb1");
+          line(left, bottom, right, bottom, "#aabbb1");
+          for (const [i, tick] of ticks(xMin, xMax, 4).entries()) {
+            line(x(tick), bottom, x(tick), bottom + 4, "#aabbb1");
+            label(x(tick), bottom + 17, tickLabel(tick, xMax - xMin), i === 4 ? "end" : "middle");
+          }
+          label(right, 193, model.xLabel, "end");
+          const isIq = model.plotType === "iq";
+          if (model.boundary?.axis === "x" && count >= (model.boundary.fromStep ?? model.total)) {
+            const boundary = x(model.boundary.value);
+            line(boundary, top, boundary, bottom, "#6b7874", { "stroke-dasharray": "4 4" });
+            label(
+              Math.min(right - 2, Math.max(left + 35, boundary)),
+              top + 13,
+              model.boundary.label,
+              "middle",
+            );
+          }
+          for (const [seriesIndex, series] of model.series.entries()) {
+            const visible = series.points.filter((point) => point.step <= count);
+            if (!visible.length) continue;
+            if (!isIq) {
+              add("polyline", {
+                points: visible.map((p) => x(p.x).toFixed(2) + "," + y(p.y).toFixed(2)).join(" "),
+                fill: "none",
+                stroke: series.color,
+                "stroke-width": 1.7,
+                "stroke-linejoin": "round",
+              });
+            }
+            for (const p of visible) {
+              const latest = p.step === count;
+              const px = x(p.x),
+                py = y(p.y),
+                radius = isIq ? 2.9 : latest ? 3.8 : 2.1;
+              if (isIq && seriesIndex % 2) {
+                add("rect", {
+                  x: px - radius,
+                  y: py - radius,
+                  width: 2 * radius,
+                  height: 2 * radius,
+                  rx: 0.8,
+                  fill: series.color,
+                  opacity: latest ? 1 : 0.67,
+                });
+              } else {
+                add("circle", {
+                  cx: px,
+                  cy: py,
+                  r: radius,
+                  fill: series.color,
+                  opacity: isIq && !latest ? 0.67 : 1,
+                });
+              }
+              if (latest)
+                add("circle", {
+                  cx: px,
+                  cy: py,
+                  r: radius + 2.2,
+                  fill: "none",
+                  stroke: series.color,
+                  "stroke-width": 1,
+                  opacity: 0.7,
+                });
+            }
+          }
+          if (!count) label((left + right) / 2, (top + bottom) / 2, "等待第一个模型步骤", "middle");
+          responsePlot.setAttribute("viewBox", "0 0 " + width + " " + height);
+          responsePlot.setAttribute(
+            "aria-label",
+            model.yLabel + "随" + model.xLabel + "的模拟结果，已展示 " + count + " / " + model.total + " 步",
+          );
+          responsePlot.replaceChildren(...items);
+        }
+
+        function sourceCount() {
+          if (binding.state === "success") return model.total;
+          if (!Number.isFinite(binding.fraction)) return null;
+          return Math.floor(Math.max(0, Math.min(1, binding.fraction)) * model.total + 1e-9);
+        }
+        function shownCount() {
+          return preview ?? sourceCount() ?? 0;
+        }
+        function stop() {
+          if (timer !== null) clearInterval(timer);
+          timer = null;
+        }
+        function drawPlots() {
+          if (!model || panel.hidden) return;
+          const count = shownCount();
+          window.drawBlockControl?.(byId("blockControlPlot"), model, count);
+          drawResponse(count);
+        }
+        function render() {
+          if (!model) return;
+          const independent = preview !== null;
+          const count = shownCount(),
+            complete = count === model.total;
+          const source = sourceNames[binding.source] || "蓝图";
+          const sourceProgress = sourceCount();
+          byId("blockCount").textContent =
+            (!independent && sourceProgress === null ? "—" : count) + " / " + model.total;
+          byId("blockSample").textContent = count ? model.sampleLabel(count) : "等待首个控制动作";
+          byId("blockStepExplanation").textContent = model.explanation(count);
+          byId("blockResultBox").hidden = !complete;
+          byId("blockResult").textContent = complete ? model.result : "";
+          byId("blockModelBadge").textContent = complete
+            ? "教学模型 · 已完成"
+            : count
+              ? "教学模型 · 逐步采样"
+              : "教学模型 · 待采样";
+          byId("blockProgressSource").textContent = independent
+            ? timer !== null
+              ? "本块独立示例 · 播放中"
+              : complete
+                ? "本块独立示例 · 已完成"
+                : "本块独立示例 · 已暂停"
+            : binding.disconnected
+              ? "蓝图已断开，保留上次进度"
+              : sourceProgress === null
+                ? "等待蓝图提供进度"
+                : "进度来自" + source;
+          const exact = Number.isInteger(binding.reportedCount) && binding.reportedCount >= 0;
+          const planned = Number.isInteger(binding.reportedTotal) && binding.reportedTotal > 0;
+          const sourceNote = exact
+            ? source +
+              "已报告 " +
+              binding.reportedCount +
+              (planned ? " / " + binding.reportedTotal : "") +
+              " 个采集单位。"
+            : "";
+          byId("blockSourceNote").textContent = independent
+            ? "只播放本页模型，蓝图继续按自己的进度运行。"
+            : sourceNote +
+              (binding.progressBasis === "node-percent" ? "按蓝图节点百分比展示模型步骤。" : "") +
+              "图中坐标和响应由教学模型生成。";
+          byId("blockPreviewPlay").textContent =
+            timer !== null ? "暂停本块示例" : independent && !complete ? "继续本块示例" : "播放本块示例";
+          byId("blockPreviewPlay").setAttribute("aria-pressed", String(timer !== null));
+          byId("blockPreviewStep").disabled = independent && complete;
+          byId("blockPreviewFollow").hidden = !independent;
+          drawPlots();
+        }
+        function resetPreview() {
+          stop();
+          preview = null;
+        }
+        function previewStart() {
+          if (preview === null || preview >= model.total) preview = 0;
+        }
+        function advance() {
+          preview = Math.min(preview + 1, model.total);
+          if (preview === model.total) stop();
+          render();
+        }
+        byId("blockPreviewPlay").addEventListener("click", () => {
+          if (!model) return;
+          if (timer !== null) {
+            stop();
+            render();
+            return;
+          }
+          previewStart();
+          timer = setInterval(advance, 330);
+          advance();
+        });
+        byId("blockPreviewStep").addEventListener("click", () => {
+          if (!model) return;
+          stop();
+          previewStart();
+          advance();
+        });
+        byId("blockPreviewFollow").addEventListener("click", () => {
+          resetPreview();
+          render();
+        });
+        const experimentNames = {
+          "readout-frequency": "扫读出频率，寻找共振谷",
+          "qubit-frequency": "扫驱动频率，寻找激发峰",
+          iq: "制备已知状态，建立 IQ 判别",
+          "readout-opt": "改变读出参数，比较两类信号的分离度",
+          "iq-retest": "沿用判别线，复测新样本",
+          t1: "延长等待，观察激发态衰减",
+          t2: "拉开重聚焦脉冲，观察相干信号",
+          rb: "增加随机门数，检查返回初态的概率",
+        };
+        function presentModel(kind) {
+          byId("blockExperimentTitle").textContent = experimentNames[kind];
+          byId("blockMethod").textContent = model.method;
+          byId("blockInputVariable").textContent = model.variable;
+          byId("blockPlotType").textContent =
+            model.plotType === "iq" ? "模拟 I/Q 读出点云" : "逐点计算模型响应";
+          const legend = model.series.map((series) => {
+            const item = document.createElement("span");
+            const swatch = document.createElement("i");
+            swatch.style.backgroundColor = series.color;
+            item.append(swatch, document.createTextNode(series.label));
+            return item;
+          });
+          byId("blockSeriesLegend").replaceChildren(...legend);
+        }
+        window.updateBlockExperiment = (next) => {
+          const nextModel = next?.kind ? window.BlockModels?.get(next.kind) : null;
+          if (!nextModel) {
+            resetPreview();
+            binding = null;
+            model = null;
+            key = "";
+            panel.hidden = true;
+            return;
+          }
+          const nextKey = JSON.stringify([next.id, next.kind, next.source, next.attemptKey]);
+          if (key !== nextKey) {
+            resetPreview();
+            key = nextKey;
+            model = nextModel;
+            presentModel(next.kind);
+          }
+          binding = next;
+          panel.hidden = false;
+          render();
+        };
+        new ResizeObserver(drawPlots).observe(responsePlot.parentElement);
+        window.addEventListener("pagehide", stop);
+      })();
+    </script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
@@ -1869,8 +2951,18 @@
           attention: "待处理",
           abandoned: "已终止",
           ready: "就绪",
+          skipped: "已跳过",
         };
-        const makeDemo = () => ({ index: 0, stage: "waiting", count: 0, started: false, finished: false });
+        let epoch = 0;
+        const makeDemo = () => ({
+          index: 0,
+          stage: "waiting",
+          count: 0,
+          steps: {},
+          epoch: ++epoch,
+          started: false,
+          finished: false,
+        });
         let demo = makeDemo();
         let playing = false,
           timer = 0,
@@ -1891,6 +2983,13 @@
             else demo.stage = { scan: "select", select: "verify", verify: "done" }[demo.stage];
             return;
           }
+          const node = sampleNodes[demo.index];
+          const experiment = window.BlockModels.get(node.kind);
+          const completed = demo.steps[node.id] || 0;
+          if (experiment && completed < experiment.total) {
+            demo.steps[node.id] = completed + 1;
+            return;
+          }
           if (demo.index === sampleNodes.length - 1) {
             demo.finished = true;
             stop();
@@ -1906,7 +3005,10 @@
         function schedule() {
           clearTimeout(timer);
           if (!playing) return;
-          const delay = demo.index === rabiIndex && demo.stage === "scan" ? 520 : 2200;
+          const node = sampleNodes[demo.index];
+          const experiment = window.BlockModels.get(node.kind);
+          const scanning = experiment && (demo.steps[node.id] || 0) < experiment.total;
+          const delay = scanning ? 410 : demo.index === rabiIndex && demo.stage === "scan" ? 520 : 2200;
           timer = setTimeout(
             () => {
               stepDemo();
@@ -1919,17 +3021,17 @@
         function blueprintView() {
           if (linked) return snapshot?.blueprint ?? { nodes: [], edges: [], currentId: null, rabiId: null };
           return {
-            nodes: sampleNodes.map((node, index) => ({
-              ...node,
-              status:
-                demo.finished || index < demo.index
-                  ? "success"
-                  : index > demo.index
-                    ? "pending"
-                    : demo.started
-                      ? "running"
-                      : "ready",
-            })),
+            nodes: sampleNodes.map((node, index) => {
+              const experiment = window.BlockModels.get(node.kind);
+              const reached = demo.steps[node.id] || 0;
+              const fraction = experiment
+                ? reached / experiment.total
+                : Math.min(1, demo.count / axis.length);
+              let status = "pending";
+              if (demo.finished || index < demo.index) status = fraction === 1 ? "success" : "skipped";
+              else if (index === demo.index) status = demo.started ? "running" : "ready";
+              return { ...node, status, fraction, attemptKey: String(demo.epoch), progressBasis: "demo" };
+            }),
             currentId: demo.finished ? null : sampleNodes[demo.index].id,
             rabiId: sampleNodes[rabiIndex].id,
             edges: sampleEdges,
@@ -2037,6 +3139,19 @@
             );
             $("dependencies").textContent = connections.join("　·　");
           }
+          window.updateBlockExperiment({
+            kind: selected?.kind,
+            id: selected?.id,
+            fraction: selected?.fraction ?? null,
+            source: linked ? (snapshot?.source ?? "live-blueprint") : "local",
+            state: selected?.status,
+            inspecting: Boolean(inspectedId),
+            attemptKey: selected?.attemptKey,
+            reportedCount: selected?.reportedCount,
+            reportedTotal: selected?.reportedTotal,
+            progressBasis: selected?.progressBasis,
+            disconnected: linked && disconnected,
+          });
           window.drawBlueprintEdges?.(edges, selected?.id ?? null);
           window.updateCircuitLink?.(selected?.kind ?? null, isRabi ? run.stage : null, {
             selectedId: selected?.id ?? null,
@@ -2222,7 +3337,16 @@
           if (linked) return;
           stop();
           inspectedId = null;
-          demo = { index: rabiIndex, stage: "prepare", count: 0, started: true, finished: false };
+          const preceding = sampleNodes
+            .slice(0, rabiIndex)
+            .map((node) => [node.id, demo.steps[node.id] || 0]);
+          demo = {
+            ...makeDemo(),
+            index: rabiIndex,
+            stage: "prepare",
+            started: true,
+            steps: Object.fromEntries(preceding),
+          };
           render();
         });
         $("play").addEventListener("click", () => {

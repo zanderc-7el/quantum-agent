@@ -104,3 +104,64 @@ test("the live graph retains inbound and outbound edges and respects the acquisi
   }
   assert.equal(rabiDemoSnapshot({ ...task, status: "paused", currentNodeId: undefined }, amp).blueprint.currentId, amp.id);
 });
+
+test("live node pacing follows bound job counts through pause and does not reuse them across a retry or verification", () => {
+  const scope = { ...running, id: "Q11:t1", name: "T1Idle", label: "T1测试", procedureId: "sq_t1" };
+  const telemetry = { controllerAttemptId: "attempt", controllerOperationId: "attempt/measure",
+    completedRows: 8, totalRows: 40, jobIndex: 1 };
+  function progress(overrides: Partial<ExperimentNode>, state: Workflow["status"] = "running") {
+    const n = { ...scope, ...overrides };
+    return rabiDemoSnapshot({ ...real, status: state, nodes: [n, running] }, running).blueprint.nodes[0];
+  }
+  const first = progress({ telemetry }, "paused");
+  assert.equal(first.progressBasis, "reported");
+  assert.equal(first.fraction, .2);
+  assert.equal(first.reportedCount, 8);
+  assert.equal(first.reportedTotal, 40);
+  assert.equal(progress({ telemetry }).attemptKey, first.attemptKey);
+  assert.notEqual(progress({ telemetry: { ...telemetry, jobIndex: 2 }}).attemptKey, first.attemptKey);
+
+  const verify = progress({ telemetry, engineState: "verifying" });
+  const retry = progress({ telemetry, latestAttemptId: "next" });
+  for (const reset of [verify, retry]) {
+    assert.equal(reset.fraction, null);
+    assert.equal(reset.progressBasis, "unknown");
+    assert.equal(reset.reportedCount, undefined);
+    assert.notEqual(reset.attemptKey, first.attemptKey);
+  }
+  assert.equal(progress({ telemetry: { ...telemetry, controllerOperationId: "attempt/verify" }, engineState: "verifying" }).fraction, .2);
+  assert.equal(progress({ telemetry, status: "abandoned" }, "aborted").fraction, .2);
+  assert.equal(progress({ telemetry, status: "success" }).fraction, 1);
+  assert.equal(progress({ telemetry, status: "pending" }).fraction, 0);
+  const stale = progress({ telemetry, engineState: "stale", status: "pending" });
+  assert.equal(stale.reportedCount, undefined);
+  assert.equal(stale.fraction, 0);
+});
+
+test("percentages and missing samples are labelled as such for demo, real and historical workflow nodes", () => {
+  function nodeProgress(w: Workflow, n: ExperimentNode) {
+    return rabiDemoSnapshot({ ...w, nodes: [n] }, n).blueprint.nodes[0];
+  }
+  const historical = { ...real, mode: "replay" as const };
+  assert.equal(nodeProgress(workflow, active).progressBasis, "demo");
+  assert.equal(nodeProgress(real, running).progressBasis, "node-percent");
+  assert.equal(nodeProgress(real, running).fraction, .5);
+  assert.equal(nodeProgress(real, { ...running, progress: NaN }).fraction, null);
+  const malformed = nodeProgress(real, { ...running, telemetry: {
+    controllerAttemptId: "attempt", controllerOperationId: "attempt/measure", completedRows: 300, totalRows: 5,
+  } });
+  assert.equal(malformed.progressBasis, "node-percent");
+  assert.equal(malformed.reportedCount, undefined);
+  const stoppedReceipt = { sourceRunId: "attempt/measure", dataKind: "real", quality: {status: "unverified", reasons: []},
+    executionSummary: {pointsCompleted: 4} } as MeasurementResult;
+  const stopped = nodeProgress(real, { ...running, status: "abandoned", progress: NaN, result: stoppedReceipt });
+  assert.equal(stopped.fraction, null);
+  assert.equal(stopped.reportedCount, 4);
+  assert.equal(stopped.reportedTotal, undefined);
+  const archived = nodeProgress(historical, { ...running, engineState: "historical", status: "attention", progress: 100,
+    result: { ...stoppedReceipt, sourceRunId: "stored-acquisition", dataKind: "historical" } });
+  assert.equal(archived.progressBasis, "node-percent");
+  assert.equal(archived.reportedCount, 4);
+  assert.equal(archived.reportedTotal, undefined);
+  assert.notEqual(nodeProgress({ ...real, id: "new-workflow" }, running).attemptKey, nodeProgress(real, running).attemptKey);
+});
