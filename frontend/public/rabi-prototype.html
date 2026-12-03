@@ -331,7 +331,7 @@
       }
       .plots {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: minmax(0, 2.5fr) minmax(155px, 1fr);
         gap: 12px;
       }
       .chart {
@@ -709,6 +709,31 @@
         font-size: 14px;
         margin: 0;
       }
+      .control-reference {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .circuit-shortcut {
+        color: var(--teal);
+        font-size: 13px;
+        text-underline-offset: 3px;
+      }
+      @media (min-width: 621px) {
+        .plots .readouts {
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          padding: 0 18px;
+        }
+        .plots .stat {
+          padding: 12px 0;
+          border: 0;
+        }
+        .plots .stat + .stat {
+          border-top: 1px solid var(--border);
+        }
+      }
       #rabiDetail {
         display: grid;
         gap: 10px;
@@ -890,6 +915,49 @@
       #linkDiagram .sl-active.sl-block.sl-control {
         fill: #f7e8d8;
         stroke: #a1532c;
+      }
+      #linkDiagram .sl-rx {
+        stroke: #5d66a4;
+      }
+      #linkDiagram .sl-active.sl-block.sl-acquire {
+        fill: #eceef8;
+        stroke: #5d66a4;
+      }
+      #linkDiagram .sl-chip {
+        fill: #f1f5ef;
+        stroke: #c1cdbc;
+        stroke-width: 1;
+        stroke-dasharray: 4 4;
+      }
+      #linkDiagram .sl-board-detail {
+        fill: #526961;
+        font: 11px var(--sans, sans-serif);
+      }
+      .signal-link-aux {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px 16px;
+        margin: 11px 0 0;
+      }
+      .signal-link-aux div {
+        border-left: 2px solid #becbc0;
+        padding-left: 9px;
+      }
+      .signal-link-aux dt {
+        font-size: 12px;
+        font-weight: 650;
+      }
+      .signal-link-aux dd {
+        margin: 2px 0 0;
+        font-size: 12px;
+        color: #52665c;
+        line-height: 1.5;
+      }
+      @media (max-width: 550px) {
+        .signal-link-aux {
+          grid-template-columns: 1fr;
+          gap: 8px;
+        }
       }
       #linkDiagram .sl-active.sl-coupling {
         stroke: #516f45;
@@ -1217,6 +1285,143 @@
           padding-inline-start: 10px;
         }
       }
+
+      #rabiScope {
+        padding: clamp(13px, 1.7vw, 23px);
+        min-width: 0;
+        margin: 0;
+      }
+      #rabiScope .rs-top,
+      #rabiScope .rs-subhead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 16px;
+        flex-wrap: wrap;
+      }
+      #rabiScope h3 {
+        font-size: 19px;
+        line-height: 1.3;
+        margin: 0;
+      }
+      #rabiScope .rs-top p,
+      #rabiScope #scopeCaption,
+      #rabiScope #scopeSource {
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.6;
+        margin: 4px 0 0;
+      }
+      #rabiScope .rs-switch {
+        display: inline-flex;
+        gap: 2px;
+        padding: 3px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: #f1f4ee;
+      }
+      #rabiScope .rs-switch button {
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        color: var(--muted);
+        padding: 4px 9px;
+        min-height: 30px;
+        font-size: 13px;
+      }
+      #rabiScope .rs-switch button[aria-pressed="true"] {
+        background: white;
+        color: var(--ink);
+        border-color: var(--border);
+        box-shadow: 0 1px 2px #10291b10;
+      }
+      #rabiScope .rs-subhead {
+        margin: 12px 0 2px;
+        font-size: 12px;
+        color: var(--muted);
+        min-height: 27px;
+      }
+      #rabiScope .rs-channels {
+        padding: 1px;
+      }
+      #rabiScope .rs-channels button {
+        padding: 1px 7px;
+        min-height: 25px;
+      }
+      #scopePlot {
+        display: block;
+        width: 100%;
+        height: auto;
+        background: #f8faf6;
+        border: 1px solid #dae2d8;
+        border-radius: 6px;
+      }
+      #rabiScope #scopeCaption {
+        font-size: 12px;
+        margin-top: 5px;
+      }
+      #rabiScope .rs-stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin: 12px 0 0;
+        padding: 9px 0;
+        border-block: 1px solid var(--border);
+      }
+      #rabiScope .rs-stats div {
+        padding: 0 clamp(5px, 1.6vw, 17px);
+        border-left: 1px solid var(--border);
+      }
+      #rabiScope .rs-stats div:first-child {
+        border-left: 0;
+        padding-left: 0;
+      }
+      #rabiScope dt {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      #rabiScope dd {
+        margin: 2px 0 0;
+      }
+      #rabiScope .rs-stats dd {
+        font-family: var(--mono);
+        font-size: clamp(13px, 1.4vw, 17px);
+        color: var(--ink);
+        font-weight: 600;
+      }
+      #rabiScope details {
+        margin-top: 8px;
+      }
+      #rabiScope summary {
+        color: var(--teal);
+        font-size: 13px;
+        font-weight: 600;
+      }
+      #scopeSpec {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 5px 16px;
+        font-size: 13px;
+        margin: 9px 0;
+      }
+      #scopeSpec dt,
+      #scopeSpec dd {
+        margin: 0;
+        line-height: 1.55;
+      }
+      @media (max-width: 520px) {
+        #rabiScope .rs-subhead {
+          margin-top: 8px;
+        }
+        #rabiScope .rs-stats div {
+          padding-inline: 5px;
+        }
+        #rabiScope .rs-stats dt {
+          font-size: 11px;
+        }
+        #scopeSpec {
+          gap: 6px 9px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -1273,6 +1478,7 @@
             <div class="block-heading-row">
               <span id="blockMeta"></span>
               <div class="block-actions">
+                <a class="circuit-shortcut" id="circuitShortcut" href="#circuitLink" hidden>查看测控链路 ↓</a>
                 <button id="follow" hidden>回到当前执行</button>
                 <button id="jumpRabi" hidden>跳到 Rabi 定幅</button>
               </div>
@@ -1293,6 +1499,7 @@
               <figure>
                 <figcaption><strong>控制输入</strong><small id="blockInputVariable"></small></figcaption>
                 <svg id="blockControlPlot" role="img" aria-label="当前模型步骤的控制信号"></svg>
+                <p class="control-reference" id="blockControlReference"></p>
               </figure>
               <figure>
                 <figcaption><strong>模拟响应</strong><small id="blockPlotType"></small></figcaption>
@@ -1350,18 +1557,53 @@
               <h2 id="storyTitle" aria-live="polite"></h2>
               <p id="storyText"></p>
             </section>
-            <div class="plots">
-              <section class="chart">
-                <div class="chart-top">
-                  <div>
-                    <h3>控制脉冲</h3>
-                    <p>这次给比特发什么信号？</p>
-                  </div>
-                  <span class="unit" id="pulseKind">模型时序</span>
+            <section id="rabiScope" class="chart" aria-labelledby="scopeTitle">
+              <div class="rs-top">
+                <div>
+                  <h3 id="scopeTitle">脉冲时序与载波</h3>
+                  <p>单次实验里，XY 脉冲结束后，读出端探测腔的响应。积分窗口标出哪些采样会用于计算 I/Q。</p>
                 </div>
-                <svg class="figure" id="pulse" role="img" aria-label="包络、载波示意和读出窗口"></svg>
-                <p class="fig-note" id="pulseNote"></p>
-              </section>
+                <div role="group" aria-label="波形视图" class="rs-switch">
+                  <button type="button" id="scopeTiming" aria-pressed="true">共同时序</button>
+                  <button type="button" id="scopeCarrier" aria-pressed="false">载波放大</button>
+                </div>
+              </div>
+              <div class="rs-subhead">
+                <span id="scopeChartTitle"></span>
+                <div
+                  role="group"
+                  aria-label="查看载波通道"
+                  class="rs-switch rs-channels"
+                  id="scopeChannels"
+                  hidden
+                >
+                  <button type="button" id="scopeXY" aria-pressed="true">XY 驱动</button>
+                  <button type="button" id="scopeReadout" aria-pressed="false">读出激励</button>
+                </div>
+              </div>
+              <svg id="scopePlot" role="img"></svg>
+              <p id="scopeCaption"></p>
+              <dl class="rs-stats">
+                <div>
+                  <dt id="scopeAmpRole">扫描量 · XY 峰值幅度</dt>
+                  <dd id="scopeAmp"></dd>
+                </div>
+                <div>
+                  <dt>固定 · XY 载频</dt>
+                  <dd id="scopeDriveFreq"></dd>
+                </div>
+                <div>
+                  <dt>固定 · 积分时长</dt>
+                  <dd id="scopeIntegration"></dd>
+                </div>
+              </dl>
+              <details id="scopeParams">
+                <summary>展开脉冲参数与参考面</summary>
+                <dl id="scopeSpec"></dl>
+                <p id="scopeSource"></p>
+              </details>
+            </section>
+            <div class="plots">
               <section class="chart">
                 <div class="chart-top">
                   <div>
@@ -1373,18 +1615,18 @@
                 <svg class="figure" id="scan" role="img" aria-label="驱动幅度与模拟读出为 1 的概率"></svg>
                 <p class="fig-note" id="scanNote"></p>
               </section>
-            </div>
-            <div class="readouts">
-              <div class="stat">
-                <span class="stat-label">已扫描点数</span><strong class="stat-value" id="count"></strong>
-              </div>
-              <div class="stat">
-                <span class="stat-label" id="ampLabel">当前驱动幅度</span
-                ><strong class="stat-value" id="amp"></strong>
-              </div>
-              <div class="stat">
-                <span class="stat-label">模拟读到 1 的概率</span
-                ><strong class="stat-value" id="prob"></strong>
+              <div class="readouts">
+                <div class="stat">
+                  <span class="stat-label">已扫描点数</span><strong class="stat-value" id="count"></strong>
+                </div>
+                <div class="stat">
+                  <span class="stat-label" id="ampLabel">当前驱动幅度</span
+                  ><strong class="stat-value" id="amp"></strong>
+                </div>
+                <div class="stat">
+                  <span class="stat-label">模拟读到 1 的概率</span
+                  ><strong class="stat-value" id="prob"></strong>
+                </div>
               </div>
             </div>
             <details class="model">
@@ -1393,7 +1635,7 @@
               <p>
                 采用共振驱动下的理想单比特模型，固定脉冲时长与形状，旋转角随幅度成正比。演示设置 π 脉冲幅度为
                 0.40 a.u.，概率 P(1) = sin²(π × 幅度 / 0.80)。a.u.
-                表示相对单位。载波降频绘制，读出窗口只示意先后顺序。图中概率均为模型计算值。
+                表示发送端的相对幅度。读出概率由上式计算。积分窗口说明接收时序。
               </p>
             </details>
           </section>
@@ -1414,8 +1656,8 @@
           <section class="signal-link" id="circuitLink" aria-labelledby="linkHeading" hidden>
             <header class="signal-link-head">
               <div>
-                <h2 id="linkHeading">腔与比特的信号链路</h2>
-                <p>信号方向与耦合关系示意，动画按讲解节奏播放。</p>
+                <h2 id="linkHeading">微波测控链路 · 腔与比特</h2>
+                <p>按 GJQ-100 工程图重绘。沿高亮线路，跟踪一次驱动、读出和采集。</p>
               </div>
               <div class="signal-link-controls" aria-label="电路讲解控制">
                 <button type="button" id="linkPlay" aria-pressed="false">
@@ -1427,12 +1669,22 @@
             <svg
               id="linkDiagram"
               role="img"
-              aria-label="XY 控制线驱动比特。另一条读出馈线连接读出源和 I/Q 接收端，读出腔与比特色散耦合。"
+              aria-label="射频波形产生板通过 XY 线驱动比特。量子读取激励板向馈线发射读出脉冲，馈线与读出腔耦合，腔与比特色散耦合。馈线输出经接收链进入量子读取采集板。"
             ></svg>
             <div class="signal-link-caption" aria-live="polite" aria-atomic="true">
               <strong id="linkStageTitle"></strong>
               <p id="linkStageText"></p>
             </div>
+            <dl class="signal-link-aux" aria-label="工程图中的参考和辅助通道">
+              <div>
+                <dt>基准同步产生</dt>
+                <dd>向生成与采集板卡分发基准和同步信号，使各通道按同一时基工作。</dd>
+              </div>
+              <div>
+                <dt>中频波形产生 · 辅助支路</dt>
+                <dd>FPGA / DAC 经低通滤波连接可调耦合器。该支路在本页的单比特演示中闲置。</dd>
+              </div>
+            </dl>
             <div class="signal-state">
               <div class="signal-state-copy">
                 <strong>同一个读出脉冲，换一个比特状态</strong>
@@ -1498,80 +1750,6 @@
           svg.setAttribute("role", "img");
           svg.setAttribute("aria-label", label);
           svg.innerHTML = `<g font-family="system-ui, sans-serif" font-size="12" font-variant-numeric="tabular-nums">${content.join("")}</g>`;
-        }
-
-        function pulse(svg, { amplitude, visible = true } = {}) {
-          const active = visible && Number.isFinite(amplitude);
-          const left = 42,
-            right = 461,
-            top = 49,
-            baseline = 93,
-            bottom = 137;
-          const x = (time) => left + ((right - left) * time) / 1.5;
-          const extent = Math.max(1, Math.ceil(Math.abs(active ? amplitude : 0)));
-          const y = (value) => baseline - (value * (baseline - top)) / extent;
-          const parts = [
-            textAt(left, 18, "驱动幅度 (a.u.)"),
-            line(195, 14, 212, 14, teal, 'stroke-dasharray="3 2" stroke-width="1.5"'),
-            textAt(217, 18, "包络"),
-            line(266, 14, 284, 14, teal, 'stroke-width="2"'),
-            textAt(289, 18, "载波（降频示意）"),
-            `<rect x="${x(1.12)}" y="${top}" width="${x(1.46) - x(1.12)}" height="${bottom - top}" rx="2" fill="#fbefe4"/>`,
-            textAt((x(1.12) + x(1.46)) / 2, 41, "读出窗口", "middle", copper),
-          ];
-          for (const value of [-extent, 0, extent]) {
-            parts.push(
-              line(
-                left,
-                y(value),
-                right,
-                y(value),
-                value === 0 ? "#9bada4" : grid,
-                value === 0 ? "" : 'stroke-dasharray="3 4"',
-              ),
-            );
-            parts.push(textAt(left - 9, y(value) + 4, decimal(value), "end"));
-          }
-          for (const time of [0, 0.5, 1, 1.5]) {
-            parts.push(line(x(time), bottom, x(time), bottom + 4, "#9bada4"));
-            parts.push(textAt(x(time), bottom + 20, decimal(time), "middle"));
-          }
-          if (active) {
-            const trace = [],
-              upper = [],
-              lower = [];
-            for (let i = 0; i <= 384; i++) {
-              const time = i / 384;
-              const envelope = amplitude * Math.sin(Math.PI * time) ** 2;
-              const xy = (value) => `${x(time).toFixed(2)},${y(value).toFixed(2)}`;
-              upper.push(xy(Math.abs(envelope)));
-              lower.push(xy(-Math.abs(envelope)));
-              trace.push(xy(envelope * Math.cos(2 * Math.PI * 7 * time)));
-            }
-            parts.push(
-              `<polygon points="${upper.concat([...lower].reverse()).join(" ")}" fill="#b9ded5" opacity=".34"/>`,
-            );
-            for (const points of [upper, lower]) {
-              parts.push(
-                `<polyline points="${points.join(" ")}" fill="none" stroke="${teal}" stroke-width="1.25" stroke-dasharray="3 2"/>`,
-              );
-            }
-            parts.push(
-              `<polyline points="${trace.join(" ")}" fill="none" stroke="${teal}" stroke-linejoin="round" stroke-width="2"/>`,
-            );
-            parts.push(line(x(1.12), top, x(1.12), bottom, copper, 'stroke-dasharray="3 3"'));
-          } else {
-            parts.push(textAt(x(0.5), baseline - 12, "等待驱动脉冲", "middle"));
-          }
-          parts.push(textAt(right, 182, "相对时间 t/T（T 为驱动脉宽）", "end"));
-          frame(
-            svg,
-            192,
-            active
-              ? `控制脉冲幅度 ${decimal(amplitude)}，读出在驱动结束后进行`
-              : "控制脉冲尚未发送，显示计划时序",
-            parts,
-          );
         }
 
         function scan(svg, { amplitudes = defaultAxis, count = 0, selected, showSelection = false } = {}) {
@@ -1650,7 +1828,7 @@
           frame(svg, 194, `已绘制 ${points.length} 个模拟响应点`, parts);
         }
 
-        return { defaultAxis, response, pulse, scan };
+        return { defaultAxis, response, scan };
       })();
       globalThis.RabiPlots = RabiPlots;
     </script>
@@ -1732,20 +1910,19 @@
         const nextButton = el("linkNext");
         const stages = ["drive", "probe", "couple", "receive"];
         const titles = {
-          drive: "XY 驱动送到比特",
-          probe: "读出脉冲进入馈线",
-          couple: "读出腔改变信号响应",
-          receive: "接收端解调 I/Q",
+          drive: "驱动 · 射频波形产生",
+          probe: "探测 · 量子读取激励",
+          couple: "耦合 · 比特状态影响读出腔",
+          receive: "接收 · 量子读取采集",
         };
         const texts = {
-          drive: "XY 驱动源通过控制线施加微波脉冲，改变比特状态。",
-          probe: "读出源从另一条馈线送入探测脉冲。细线上的箭头表示它经过读出腔的位置。",
-          couple: "比特与读出腔之间的色散耦合，使腔的共振频率随比特状态略微变化，经过的探测信号也随之改变。",
-          receive:
-            "接收端把微波解调为 I 和 Q 两个分量，记录信号的幅度与相位。经过读出标定，可以据此区分比特状态。",
+          drive: "射频波形产生板经 DAC 输出驱动脉冲，通过 XY 控制线制备比特状态。",
+          probe: "读取激励板通过 DAC 发出探测脉冲。信号经衰减、滤波后进入芯片读出馈线。",
+          couple: "读出腔与比特色散耦合。相同的探测脉冲遇到不同的比特状态时，馈线输出的复响应会改变。",
+          receive: "馈线输出经过环行器和放大链到达 ADC。采集板在读出窗口内解调、积分，得到一个复数 I + jQ。",
         };
         const driveText = {
-          rabi: "频率和时长固定。平台逐次改变 XY 脉冲的幅度，看比特被驱动后会怎样响应。",
+          rabi: "射频波形产生板保持驱动频率、包络和时长固定，每次改变 DAC 输出的相对幅度，经 XY 控制线驱动比特。",
           "qubit-frequency": "平台通过 XY 线试不同的驱动频率，再从读出响应找出最容易激发比特的频率。",
           t1: "先用控制脉冲激发比特，再改变等待时间，比较不同时间读回的状态。",
           t2: "先用脉冲建立叠加态，再用一组控制脉冲检查相位信息能保留多久。",
@@ -1776,123 +1953,90 @@
           const width = Math.round(svg.getBoundingClientRect().width);
           if (width < 1) return;
           lastWidth = width;
-          const compact = width < 475;
-          const w = Math.max(240, width),
-            h = compact ? 201 : 193;
-          const mid = Math.round(w * 0.51),
-            top = 38,
-            cavity = 103,
-            bus = 153;
-          const side = compact ? 68 : 96,
-            center = compact ? 72 : 92;
-          const left = 3,
-            right = w - 3 - side,
-            qLeft = mid - center / 2;
-          const cLeft = mid - center / 2;
-          const hBox = compact ? 31 : 34,
-            input = left + side;
-          const active = (yes) => (yes ? " sl-active" : "");
+          const compact = width < 640;
+          const w = compact ? 354 : 766;
+          const h = compact ? 308 : 214;
+          const txW = compact ? 128 : 149;
+          const qX = compact ? 264 : 396;
+          const driveY = 54;
+          const cavityY = 123;
+          const busY = compact ? 203 : 179;
+          const rxX = compact ? 3 : 614;
+          const rxY = compact ? 274 : busY;
+          const chipX = compact ? 184 : 311;
+          const chipW = compact ? 162 : 170;
+          const isDrive = phase === "drive";
+          const isProbe = phase === "probe";
+          const isCouple = phase === "couple";
+          const isReceive = phase === "receive";
           const text = (x, y, value, cls = "sl-wire-label", anchor = "middle") =>
-            '<text class="' +
-            cls +
-            '" x="' +
-            x +
-            '" y="' +
-            y +
-            '" text-anchor="' +
-            anchor +
-            '">' +
-            value +
-            "</text>";
-          const box = (x, y, bw, value, act, control = false) =>
-            '<rect class="sl-block' +
-            (control ? " sl-control" : "") +
-            active(act) +
-            '" x="' +
-            x +
-            '" y="' +
-            (y - hBox / 2) +
-            '" width="' +
-            bw +
-            '" height="' +
-            hBox +
-            '" rx="6"/>' +
-            text(x + bw / 2, y + 5, value, "sl-symbol");
-          const line = (d, cls, act, arrow = "") =>
-            '<path d="' +
-            d +
-            '" class="sl-line ' +
-            cls +
-            active(act) +
-            '"' +
-            (arrow ? ' marker-end="url(#sl-arrow-' + arrow + ')"' : "") +
-            "/>";
-          const drivePath = "M" + (input + 1) + " " + top + " H" + (qLeft - 5);
-          const probePath = "M" + (input + 1) + " " + bus + " H" + (mid - 2);
-          const receivePath = "M" + (mid + 2) + " " + bus + " H" + (right - 5);
-          const hintY = bus + (compact ? 33 : 30);
-          const couplingX = mid + 8;
-          let particle = "";
-          if (phase !== "couple") {
-            const d = phase === "drive" ? drivePath : phase === "probe" ? probePath : receivePath;
-            const color = phase === "drive" ? "#a1532c" : "#087b70";
-            particle =
-              '<circle class="sl-marker" r="4.6" fill="' +
-              color +
-              '"><animateMotion dur="1.5s" repeatCount="indefinite" path="' +
-              d +
-              '"/></circle>';
-          }
-          const marker = (name, color) =>
-            '<marker id="sl-arrow-' +
-            name +
-            '" markerUnits="userSpaceOnUse" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0 0 L6 3.5 L0 7Z" fill="' +
-            color +
-            '"/></marker>';
-          svg.setAttribute("viewBox", "0 0 " + w + " " + h);
-          svg.style.height = h + "px";
-          svg.innerHTML =
-            "<defs>" +
-            marker("xy", "#a1532c") +
-            marker("rf", "#19756a") +
-            "</defs>" +
-            line(drivePath, "sl-xy", phase === "drive", "xy") +
-            line(probePath, "sl-rf", phase === "probe", "rf") +
-            line(receivePath, "sl-rf", phase === "receive", "rf") +
-            line(
-              "M" + mid + " " + (top + hBox / 2 + 2) + " V" + (cavity - hBox / 2 - 2),
-              "sl-coupling",
-              phase === "couple",
-            ) +
-            line(
-              "M" +
-                mid +
-                " " +
-                (cavity + hBox / 2) +
-                " V" +
-                (bus - 15) +
-                " m-8 0 h16 m-16 4 h16 m-8 0 V" +
-                bus,
-              "sl-rf",
-              phase === "couple",
-            ) +
-            text(couplingX, (top + cavity) / 2 + 4, "色散耦合", "sl-wire-label", "start") +
-            text((input + qLeft) / 2, top - 11, "XY 线") +
-            text((input + mid) / 2, hintY, "读出馈线") +
-            text((mid + right) / 2, hintY, "携带腔响应") +
-            box(left, top, side, "驱动源", phase === "drive", true) +
+            `<text class="${cls}" x="${x}" y="${y}" text-anchor="${anchor}">${value}</text>`;
+          const box = (x, y, bw, title, detail, active, style = "") => {
+            const bh = detail ? 44 : 32;
+            return (
+              `<rect class="sl-block ${style}${active ? " sl-active" : ""}" x="${x}" y="${y - bh / 2}" width="${bw}" height="${bh}" rx="6"/>` +
+              text(x + bw / 2, y + (detail ? -2 : 5), title, "sl-symbol") +
+              (detail ? text(x + bw / 2, y + 14, detail, "sl-board-detail") : "")
+            );
+          };
+          const line = (d, style, active, arrow = "") =>
+            `<path d="${d}" class="sl-line ${style}${active ? " sl-active" : ""}"${arrow ? ` marker-end="url(#sl-arrow-${arrow})"` : ""}/>`;
+          const drive = `M${txW + 4} ${driveY} H${qX - 65}`;
+          const probe = `M${txW + 4} ${busY} H${qX - 2}`;
+          const receive = compact
+            ? `M${qX + 2} ${busY} H${qX + 57} V${rxY} H${rxX + txW + 4}`
+            : `M${qX + 2} ${busY} H${rxX - 5}`;
+          const chipTop = chipX + chipW / 2;
+          const capY = busY - 15;
+          const coupling = `M${qX} ${cavityY + 16} V${capY - 4} m-8 0 h16 m-16 4 h16 m-8 0 V${busY}`;
+          const marker = (id, color) =>
+            `<marker id="sl-arrow-${id}" markerUnits="userSpaceOnUse" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0 0 L6 3.5 L0 7Z" fill="${color}"/></marker>`;
+          const particle = (d, color) =>
+            `<circle class="sl-marker" r="4.5" fill="${color}"><animateMotion dur="1.6s" repeatCount="indefinite" path="${d}"/></circle>`;
+          const wireX = compact ? 164 : 227;
+          svg.dataset.phase = phase;
+          svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+          svg.style.height = Math.round(Math.min(width / w, 1.12) * h) + "px";
+          svg.innerHTML = [
+            "<defs>",
+            marker("xy", "#a1532c"),
+            marker("rf", "#19756a"),
+            marker("rx", "#5d66a4"),
+            "</defs>",
+            `<rect class="sl-chip" x="${chipX}" y="3" width="${chipW}" height="${busY + 14}" rx="9"/>`,
+            text(chipTop, 23, "芯片 · 单比特通道", "sl-board-detail"),
+            line(drive, "sl-xy", isDrive, "xy"),
+            line(probe, "sl-rf", isProbe, "rf"),
+            line(receive, "sl-rx", isReceive, "rx"),
+            line(`M${qX} ${driveY + 17} V${cavityY - 17}`, "sl-coupling", isCouple),
+            line(coupling, "sl-rf", isCouple),
+            text(qX + 9, (driveY + cavityY) / 2 + 4, "色散耦合", "sl-wire-label", "start"),
+            text(wireX, driveY - 11, "XY 控制线"),
+            text(wireX, driveY + 20, "滤波 · 合路", "sl-board-detail"),
+            text(wireX, busY - 12, "读出馈线"),
+            text(wireX, busY + 19, "衰减 · 滤波", "sl-board-detail"),
+            text(compact ? 225 : 543, rxY - 12, "环行器 · 放大链"),
+            box(3, driveY, txW, "射频波形产生", "FPGA → DAC", isDrive, "sl-control"),
             box(
-              qLeft,
-              top,
-              center,
-              "比特 |" + bit + "⟩",
-              phase === "drive" || phase === "couple",
-              phase === "drive",
-            ) +
-            box(cLeft, cavity, center, "读出腔", phase === "couple") +
-            box(left, bus, side, "读出源", phase === "probe") +
-            box(right, bus, side, "接收 I/Q", phase === "receive") +
-            particle;
+              qX - 61,
+              driveY,
+              122,
+              "超导比特 |" + bit + "⟩",
+              "",
+              isDrive || isCouple,
+              isDrive ? "sl-control" : "",
+            ),
+            box(qX - 44, cavityY, 88, "读出腔", "", isCouple),
+            box(3, busY, txW, "量子读取激励", "FPGA → DAC", isProbe),
+            box(rxX, rxY, txW, "量子读取采集", "ADC → FPGA → I/Q", isReceive, "sl-acquire"),
+            isDrive
+              ? particle(drive, "#a1532c")
+              : isProbe
+                ? particle(probe, "#19756a")
+                : isReceive
+                  ? particle(receive, "#5d66a4")
+                  : "",
+          ].join("");
           if (playing && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
             svg.unpauseAnimations();
           } else {
@@ -1910,16 +2054,20 @@
           let explanation = texts[phase];
           if (phase === "drive") explanation = driveText[kind] || explanation;
           if (phase === "probe" && kind === "readout-frequency")
-            explanation = "平台改变探测信号的频率，扫过与馈线耦合的读出腔，再观察哪些频率引起明显响应。";
+            explanation =
+              "读取激励板逐点改变探测频率，扫过与馈线耦合的读出腔。接收端比较各频点的复响应以定位腔频。";
           if (phase === "receive" && (kind === "iq" || kind === "iq-retest"))
-            explanation = "对已知准备状态重复读取，比较 I/Q 平面上的两组点，检查这套读出能否区分比特状态。";
+            explanation =
+              "采集板对两种已知制备态分别解调、积分。重复采集形成两组 I/Q 点，可用来标定或复核判别边界。";
           el("linkStageText").textContent = explanation;
           for (const n of [0, 1]) {
             el("linkBit" + n).setAttribute("aria-pressed", String(bit === n));
             el("linkIq" + n).classList.toggle("is-current", bit === n);
           }
           el("linkBitExplanation").textContent =
-            "示意比特为 |" + bit + "⟩，接收信号指向对应的 I/Q 点。两种状态的相位差用方向表示，点位为示意。";
+            "制备 |" +
+            bit +
+            "⟩ 后的复响应由高亮向量表示。图中点位仅作定性示意，实际位置需用两种制备态分别标定。";
           draw();
         }
 
@@ -1965,6 +2113,7 @@
           panel.hidden = false;
           const id = options.selectedId || nextKind;
           if (kind !== nextKind || selectedId !== id) {
+            stop();
             kind = nextKind;
             selectedId = id;
             blueStage = stage;
@@ -2375,6 +2524,379 @@
     </script>
     <script>
       (() => {
+        const root = document.getElementById("rabiScope");
+        const $ = (id) => root.querySelector("#" + id);
+        const plot = $("scopePlot");
+        // All times are in ns. GHz × ns gives cycles; pulse phase is referenced to its own start.
+        const plan = {
+          xy: {
+            name: "XY 驱动",
+            f: window.BlockModels.get("qubit-frequency").control(1).reference,
+            start: 0,
+            end: 40,
+            phase: 0,
+            color: "#a1532c",
+          },
+          ro: {
+            name: "读出激励",
+            f: window.BlockModels.get("readout-frequency").control(1).reference,
+            start: 64,
+            end: 384,
+            edge: 16,
+            amplitude: 0.3,
+            phase: 0,
+            color: "#087b70",
+          },
+          gate: { start: 96, end: 352, color: "#705690" },
+          stop: 400,
+        };
+        let view = "timing",
+          channel = "xy",
+          amplitude = null,
+          scopeContext = {},
+          previousWidth = 0;
+        const fmt = (n) => Number(n.toFixed(4)).toString();
+        const text = (x, y, s, anchor = "start", color = "#526760", size = 12, weight = 400) =>
+          '<text x="' +
+          x +
+          '" y="' +
+          y +
+          '" text-anchor="' +
+          anchor +
+          '" fill="' +
+          color +
+          '" font-size="' +
+          size +
+          '" font-weight="' +
+          weight +
+          '">' +
+          s +
+          "</text>";
+        const line = (x1, y1, x2, y2, color, dashed = false) =>
+          '<line x1="' +
+          x1 +
+          '" y1="' +
+          y1 +
+          '" x2="' +
+          x2 +
+          '" y2="' +
+          y2 +
+          '" stroke="' +
+          color +
+          '"' +
+          (dashed ? ' stroke-dasharray="3 4"' : "") +
+          "/>";
+        const stroke = (id, points, color, extras = "") =>
+          '<polyline id="' +
+          id +
+          '" points="' +
+          points +
+          '" fill="none" stroke="' +
+          color +
+          '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ' +
+          extras +
+          "/>";
+        const series = (t0, t1, n, x, y, func) =>
+          Array.from({ length: n + 1 }, (_, i) => {
+            const t = t0 + ((t1 - t0) * i) / n;
+            return x(t).toFixed(2) + "," + y(func(t)).toFixed(2);
+          }).join(" ");
+        const coord = (x, y) => x.toFixed(2) + "," + y.toFixed(2);
+        function envelope(ch, t) {
+          const p = plan[ch];
+          if (t <= p.start || t >= p.end) return 0;
+          if (ch === "xy")
+            return (amplitude ?? 0) * Math.sin((Math.PI * (t - p.start)) / (p.end - p.start)) ** 2;
+          const edgeFraction = Math.min(1, (t - p.start) / p.edge, (p.end - t) / p.edge);
+          return p.amplitude * Math.sin((Math.PI * edgeFraction) / 2) ** 2;
+        }
+        function drawTiming(w) {
+          const { xy, ro, gate, stop } = plan;
+          const small = w < 500,
+            left = small ? 72 : 90,
+            right = w - 20,
+            axis = 156;
+          const x = (t) => left + ((right - left) * t) / stop,
+            range = Math.max(1, Math.ceil(Math.abs(amplitude ?? 0)));
+          const out = [];
+          const ticks = small ? [0, 100, 200, 300, 400] : [0, 50, 100, 150, 200, 250, 300, 350, 400];
+          for (const t of ticks) {
+            out.push(line(x(t), 10, x(t), axis, "#d6dfd8", true), text(x(t), axis + 15, t, "middle"));
+          }
+          for (const [key, mid, scale] of [
+            ["xy", 33, range],
+            ["ro", 83, 0.5],
+          ]) {
+            const p = plan[key],
+              y = (v) => mid - (23 * v) / scale;
+            out.push(
+              text(10, mid - 4, p.name, "start", p.color, 12, 650),
+              text(right, mid - 19, p.start + "–" + p.end + " ns", "end", p.color, 11),
+              text(10, mid + 12, "±" + scale + " a.u.", "start", "#60736b", 10),
+              line(left, mid, right, mid, "#bdc9bf"),
+            );
+            if (key === "xy" && amplitude == null) {
+              out.push(text(x(14), mid - 5, "等待幅度", "start", p.color, 11));
+              continue;
+            }
+            const pts = series(p.start, p.end, 128, x, y, (t) => envelope(key, t));
+            out.push('<polygon points="' + pts + '" fill="' + p.color + '" opacity=".17"/>');
+            out.push(
+              stroke(
+                key === "xy" ? "scopeXyTrace" : "scopeRoTrace",
+                coord(x(0), y(0)) + " " + pts + " " + coord(x(stop), y(0)),
+                p.color,
+              ),
+            );
+          }
+          const base = 139,
+            high = 116;
+          out.push(
+            text(right, 109, gate.start + "–" + gate.end + " ns", "end", gate.color, 11),
+            text(10, 125, "ADC 积分", "start", gate.color, 12, 650),
+            text(10, 141, "0 / 1 门控", "start", "#60736b", 10),
+            line(left, base, right, base, "#bdc9bf"),
+            '<rect x="' +
+              x(gate.start) +
+              '" y="' +
+              high +
+              '" width="' +
+              (x(gate.end) - x(gate.start)) +
+              '" height="' +
+              (base - high) +
+              '" fill="' +
+              gate.color +
+              '" opacity=".13"/>',
+            stroke(
+              "scopeGateTrace",
+              [
+                [0, base],
+                [gate.start, base],
+                [gate.start, high],
+                [gate.end, high],
+                [gate.end, base],
+                [stop, base],
+              ]
+                .map(([t, y]) => coord(x(t), y))
+                .join(" "),
+              gate.color,
+            ),
+            line(left, axis, right, axis, "#aebfb4"),
+            text((left + right) / 2, 189, "相对单次实验触发时间 t (ns)", "middle"),
+          );
+          const label =
+            "脉冲计划：从实验触发开始，XY 驱动 " +
+            xy.start +
+            " 至 " +
+            xy.end +
+            " ns，读出激励 " +
+            ro.start +
+            " 至 " +
+            ro.end +
+            " ns，接收积分 " +
+            gate.start +
+            " 至 " +
+            gate.end +
+            " ns。";
+          return { out, height: 198, label };
+        }
+        function drawCarrier(w) {
+          const p = plan[channel],
+            center = (p.start + p.end) / 2,
+            small = w < 500,
+            left = small ? 43 : 56,
+            right = w - 20;
+          const top = 21,
+            base = 81,
+            bottom = 141;
+          const x = (dt) => left + ((dt + 400) / 800) * (right - left);
+          // Preserve voltage units while small drive amplitudes are enlarged in this local view.
+          const peak = channel === "xy" ? Math.abs(amplitude ?? 0) : p.amplitude;
+          const decade = peak > 0 ? 10 ** Math.floor(Math.log10(peak)) : 1;
+          const range = peak > 0 ? decade * ([1, 2, 5, 10].find((n) => n * decade >= peak) ?? 10) : 1;
+          const y = (v) => base - ((base - top) * v) / range,
+            out = [];
+          const tNs = (dt) => center + dt / 1000;
+          const rf = (dt) => {
+            const t = tNs(dt);
+            return (
+              envelope(channel, t) * Math.cos(2 * Math.PI * p.f * (t - p.start) + (p.phase * Math.PI) / 180)
+            );
+          };
+          for (const tick of [-range, 0, range])
+            out.push(
+              line(left, y(tick), right, y(tick), tick === 0 ? "#b4c2b8" : "#d5dfd7", tick !== 0),
+              text(left - 6, y(tick) + 4, fmt(tick), "end", "#526760", 11),
+            );
+          for (const tick of [-400, -200, 0, 200, 400])
+            out.push(
+              line(x(tick), top, x(tick), bottom, "#d5dfd7", true),
+              text(x(tick), 159, tick, "middle"),
+            );
+          out.push(
+            text(left, 13, "合成幅度 (a.u.)", "start", "#526760", 11),
+            text((left + right) / 2, 181, "相对脉冲中心 Δt (ps)", "middle"),
+          );
+          if (channel === "xy" && amplitude == null) {
+            out.push(text((left + right) / 2, base - 8, "等待蓝图给出幅度", "middle", p.color));
+          } else {
+            for (const sign of [1, -1])
+              out.push(
+                stroke(
+                  sign > 0 ? "scopeEnvUpper" : "scopeEnvLower",
+                  series(-400, 400, 96, x, y, (dt) => sign * Math.abs(envelope(channel, tNs(dt)))),
+                  p.color,
+                  'stroke-dasharray="4 3" opacity=".6"',
+                ),
+              );
+            out.push(stroke("scopeRfTrace", series(-400, 400, 400, x, y, rf), p.color));
+          }
+          const label =
+            p.name +
+            "，局部解析载波 " +
+            p.f +
+            " GHz，周期 " +
+            (1000 / p.f).toFixed(2) +
+            " ps，横轴以脉冲中心为零。";
+          return { out, height: 193, label };
+        }
+        function repaint() {
+          const w = Math.max(260, Math.min(1100, Math.round(plot.getBoundingClientRect().width) || 620));
+          previousWidth = w;
+          const { xy, ro, gate } = plan,
+            timing = view === "timing",
+            p = plan[channel];
+          const rendered = timing ? drawTiming(w) : drawCarrier(w);
+          plot.setAttribute("viewBox", "0 0 " + w + " " + rendered.height);
+          plot.setAttribute("aria-label", rendered.label);
+          plot.innerHTML =
+            '<g font-family="system-ui,sans-serif" style="font-variant-numeric:tabular-nums">' +
+            rendered.out.join("") +
+            "</g>";
+          root.dataset.amplitude = amplitude == null ? "" : String(amplitude);
+          $("scopeChartTitle").textContent = timing
+            ? "示例脉冲计划 · 单次实验"
+            : "示例脉冲计划 · " + p.name + " · " + p.f.toFixed(3) + " GHz";
+          $("scopeCaption").textContent = timing
+            ? "上两轨显示发送端包络。下轨高电平标出 ADC 采样后用于 I/Q 积分的样本区间。"
+            : "实线为合成射频，虚线为包络上下界。中心 t = " +
+              (p.start + p.end) / 2 +
+              " ns，周期 " +
+              (1000 / p.f).toFixed(2) +
+              " ps。相位以本通道脉冲起点为零。";
+          $("scopeAmpRole").textContent = scopeContext.preview
+            ? "预览 · XY 峰值幅度"
+            : scopeContext.candidate
+              ? "候选 · XY 峰值幅度"
+              : "扫描量 · XY 峰值幅度";
+          $("scopeAmp").textContent = amplitude == null ? "—" : fmt(amplitude) + " a.u.";
+          $("scopeDriveFreq").textContent = xy.f.toFixed(3) + " GHz";
+          $("scopeIntegration").textContent = gate.end - gate.start + " ns";
+          $("scopeTiming").setAttribute("aria-pressed", String(timing));
+          $("scopeCarrier").setAttribute("aria-pressed", String(!timing));
+          $("scopeChannels").hidden = timing;
+          $("scopeXY").setAttribute("aria-pressed", String(channel === "xy"));
+          $("scopeReadout").setAttribute("aria-pressed", String(channel === "ro"));
+          const extent = scopeContext.axis;
+          const axisKnown = Array.isArray(extent) && extent.length > 0 && extent.every(Number.isFinite);
+          const ampOrigin = scopeContext.preview
+            ? "示例预览幅度"
+            : scopeContext.candidate
+              ? "模型候选幅度"
+              : scopeContext.linked
+                ? "蓝图扫描坐标"
+                : "独立演示扫描坐标";
+          let ampPlan = ampOrigin + " · " + (amplitude == null ? "暂无幅度" : fmt(amplitude) + " a.u.");
+          if (axisKnown) {
+            const min = extent.reduce((a, b) => Math.min(a, b)),
+              max = extent.reduce((a, b) => Math.max(a, b));
+            const recorded = scopeContext.linked ? "已回报" : "示例";
+            ampPlan += "（" + recorded + "坐标范围 " + fmt(min) + "–" + fmt(max) + " a.u.）";
+          }
+          const specs = [
+            ["扫描变量", ampPlan],
+            [
+              "XY 驱动",
+              xy.f.toFixed(3) +
+                " GHz · sin² 包络 · " +
+                xy.start +
+                "–" +
+                xy.end +
+                " ns · 初相 " +
+                xy.phase +
+                "°",
+            ],
+            [
+              "腔读出激励",
+              ro.f.toFixed(3) +
+                " GHz · " +
+                fmt(ro.amplitude) +
+                " a.u. · " +
+                ro.start +
+                "–" +
+                ro.end +
+                " ns · " +
+                ro.edge +
+                " ns 升/降沿 · 初相 " +
+                ro.phase +
+                "°",
+            ],
+            [
+              "接收积分",
+              gate.start +
+                "–" +
+                gate.end +
+                " ns · 相对读出起点延迟 " +
+                (gate.start - ro.start) +
+                " ns · 矩形积分权重",
+            ],
+            ["幅度参考面", "各发送通道的数字波形设定值（a.u.）。芯片端功率需要独立的链路标定。"],
+          ];
+          $("scopeSpec").replaceChildren(
+            ...specs.flatMap(([key, val]) => {
+              const dt = document.createElement("dt"),
+                dd = document.createElement("dd");
+              dt.textContent = key;
+              dd.textContent = val;
+              return [dt, dd];
+            }),
+          );
+          $("scopeSource").textContent =
+            (scopeContext.linked ? "跟随蓝图时采用其已回报的驱动幅度。" : "幅度来自本页的示例扫描。") +
+            "载频沿用本页比特与腔的模型中心，时序、相位和读出强度取自示例计划。载波由解析式合成。";
+        }
+        $("scopeTiming").addEventListener("click", () => {
+          view = "timing";
+          repaint();
+        });
+        $("scopeCarrier").addEventListener("click", () => {
+          view = "carrier";
+          repaint();
+        });
+        $("scopeXY").addEventListener("click", () => {
+          channel = "xy";
+          repaint();
+        });
+        $("scopeReadout").addEventListener("click", () => {
+          channel = "ro";
+          repaint();
+        });
+        window.renderRabiScope = (value, context = {}) => {
+          amplitude = context.visible !== false && Number.isFinite(value) ? value : null;
+          scopeContext = context;
+          repaint();
+        };
+        if ("ResizeObserver" in window) {
+          new ResizeObserver(([entry]) => {
+            const w = Math.max(260, Math.min(1100, Math.round(plot.getBoundingClientRect().width)));
+            if (entry.contentRect.width > 0 && w !== previousWidth) repaint();
+          }).observe(plot);
+        }
+        window.renderRabiScope(null);
+      })();
+    </script>
+    <script>
+      (() => {
         const ns = "http://www.w3.org/2000/svg";
         const ink = "#24443e",
           muted = "#536965",
@@ -2398,21 +2920,49 @@
         function path(svg, d, color, width = 1.5, extra = {}) {
           return append(svg, "path", { d, fill: "none", stroke: color, "stroke-width": width, ...extra });
         }
-        function packet(svg, x, width, baseline, height, cycles, color) {
-          const upper = [],
-            lower = [],
-            wave = [];
-          for (let i = 0; i <= 144; i++) {
-            const t = i / 144,
-              envelope = height * Math.sin(Math.PI * t) ** 2;
-            const point = (y) => (x + t * width).toFixed(2) + " " + y.toFixed(2);
-            upper.push(point(baseline - envelope));
-            lower.unshift(point(baseline + envelope));
-            wave.push(point(baseline - envelope * Math.sin(2 * Math.PI * cycles * t)));
+        // Sequence views show qualitative pulse envelopes. Frequency scans use a separate calibrated time axis.
+        function envelope(svg, x, width, baseline, height, color) {
+          const points = [];
+          for (let i = 0; i <= 48; i++) {
+            const fraction = i / 48;
+            const y = baseline - height * Math.sin(Math.PI * fraction) ** 2;
+            points.push((x + fraction * width).toFixed(2) + " " + y.toFixed(2));
           }
-          const d = "M" + upper.join(" L") + " L" + lower.join(" L") + " Z";
-          path(svg, d, color, 0.9, { fill: color, "fill-opacity": 0.09, "stroke-dasharray": "3 2" });
-          path(svg, "M" + wave.join(" L"), color, 1.6);
+          path(svg, "M" + points.join(" L") + " Z", color, 1.5, { fill: color, "fill-opacity": 0.13 });
+        }
+
+        function frequencyDetail(svg, model, control) {
+          const isReadout = control.type === "readout-frequency";
+          const color = isReadout ? readout : drive;
+          const [low, high] = model.xRange;
+          const x = (t) => start + ((end - start) * t) / 0.6;
+          const y = (v) => 78 - 22 * v;
+          text(svg, start, 41, (isReadout ? "腔读出激励" : "XY 驱动") + " · 局部 RF / 峰值归一", color);
+          for (const level of [-1, 0, 1]) {
+            path(svg, "M" + start + " " + y(level) + " H" + end, "#c5d0ca", 1);
+            text(svg, start - 7, y(level) + 3, String(level), muted, "end", 10);
+          }
+          for (const ns of [0, 0.2, 0.4, 0.6]) {
+            path(svg, "M" + x(ns) + " 51 V103", "#d9e1dd", 1, { "stroke-dasharray": "2 4" });
+            text(svg, x(ns), 116, ns.toFixed(1), muted, "middle", 11);
+          }
+          const coordinates = [];
+          for (let i = 0; i <= 192; i++) {
+            const ns = (i * 0.6) / 192;
+            const signal = Math.cos(2 * Math.PI * control.value * ns);
+            coordinates.push(x(ns).toFixed(2) + " " + y(signal).toFixed(2));
+          }
+          path(svg, "M" + coordinates.join(" L"), color, 1.8);
+          const detuningMHz = (control.value - control.reference) * 1000;
+          const offset = (detuningMHz >= 0 ? "+" : "") + detuningMHz.toFixed(1);
+          text(svg, start, 139, "相对中心 " + offset + " MHz", color, "start");
+          text(svg, end, 139, "局部时间 (ns)", muted, "end", 11);
+          const marker = start + ((control.value - low) / (high - low)) * (end - start);
+          path(svg, "M" + start + " 151 H" + end, "#c4d1ca", 2);
+          append(svg, "circle", { cx: marker, cy: 151, r: 3.7, fill: color });
+          text(svg, start, 169, low.toFixed(3) + " GHz", muted, "start", 11);
+          text(svg, (start + end) / 2, 169, "扫描范围", muted, "middle", 11);
+          text(svg, end, 169, high.toFixed(3) + " GHz", muted, "end", 11);
         }
         function sequencePulse(svg, x, width, height, baseline = xy) {
           path(
@@ -2441,7 +2991,7 @@
         }
         function readWindow(svg, x, width = 48) {
           append(svg, "rect", { x, y: ro - 20, width, height: 40, rx: 3, fill: "#e4f0e8" });
-          packet(svg, x + 2, width - 4, ro, 14, 4, readout);
+          envelope(svg, x + 2, width - 4, ro, 18, readout);
         }
         function span(svg, x1, x2, y, label) {
           path(svg, "M" + x1 + " " + (y - 4) + "v4 H" + x2 + "v-4", "#899f95", 1);
@@ -2475,26 +3025,20 @@
           svg.style.fontFamily = "system-ui, sans-serif";
           text(svg, start, 18, step ? "本档控制" : "首档计划", muted, "start", 11);
           text(svg, end, 18, control.label, ink, "end", 11);
+          if (kind === "readout-frequency" || kind === "qubit-frequency") {
+            frequencyDetail(svg, model, control);
+            return;
+          }
           text(svg, 12, xy + 4, kind === "rb" ? "门序列" : "XY", drive);
           text(svg, 12, ro + 4, "读出", readout);
           path(svg, "M" + start + " " + xy + " H" + end, "#bfcbc3", 1);
           path(svg, "M" + start + " " + ro + " H" + end, "#bfcbc3", 1);
-          let foot = "横向表示先后顺序，载波为降频示意";
+          let foot;
           switch (kind) {
-            case "readout-frequency":
-              text(svg, start + 6, xy - 7, "无 XY 激励", muted);
-              packet(svg, start + 12, 292, ro, 22, 3 + 9 * part, readout);
-              foot = "只扫读出频率，波形疏密的变化已放大";
-              break;
-            case "qubit-frequency":
-              packet(svg, start + 10, 178, xy, 21, 3 + 9 * part, drive);
-              readWindow(svg, 303, 67);
-              foot = "扫 XY 驱动频率，再用相同设置读出";
-              break;
             case "iq":
             case "iq-retest":
               if (value === 1) {
-                packet(svg, start + 35, 89, xy, 19, 5, drive);
+                envelope(svg, start + 35, 89, xy, 19, drive);
                 text(svg, start + 80, xy + 20, "π 脉冲制备 1", drive, "middle");
               } else {
                 text(svg, start + 10, xy - 7, "保持基态 0", muted);
@@ -2505,7 +3049,7 @@
               break;
             case "readout-opt":
               text(svg, start + 6, xy - 7, "分别制备 0 与 1", drive);
-              packet(svg, start + 45, 226, ro, 3 + 20 * part, 6, readout);
+              envelope(svg, start + 45, 226, ro, 3 + 20 * part, readout);
               foot = "改变读出脉冲强度，比较不同读出频率的效果";
               break;
             case "t1": {
@@ -2710,6 +3254,10 @@
           const independent = preview !== null;
           const count = shownCount(),
             complete = count === model.total;
+          const frequency = binding.kind === "readout-frequency" || binding.kind === "qubit-frequency";
+          byId("blockControlReference").textContent = frequency
+            ? "本档频率生成的理想载波。局部时间零点相位取 0°，纵轴按本通道峰值归一。"
+            : "门序与包络按先后绘制，时间间隔以标注值为准。";
           const source = sourceNames[binding.source] || "蓝图";
           const sourceProgress = sourceCount();
           byId("blockCount").textContent =
@@ -3158,6 +3706,7 @@
             progress: isRabi ? run.count : 0,
             following: !inspectedId,
           });
+          $("circuitShortcut").hidden = $("circuitLink").hidden;
         }
         function peakIndex(values) {
           return values.reduce(
@@ -3218,7 +3767,7 @@
             ? 0.4
             : shouldSelect
               ? v.coords[chosen]
-              : (v.amplitude ?? v.coords[chosen]);
+              : (v.amplitude ?? (v.count === plotted ? v.coords[chosen] : undefined));
           const known = Number.isFinite(amplitude);
           const visible = known && (preview || plotted > 0 || linked);
           const probability = visible && !preview ? model.response(amplitude) : null;
@@ -3230,7 +3779,7 @@
           const stories = {
             waiting: snapshot?.detail || "等蓝图进入这个工作块后，这里会逐点展示控制脉冲与模拟响应。",
             prepare: "要找出强度的作用，先把频率、时长和波形固定下来。每一档都先驱动比特，再进入读出窗口。",
-            scan: "每一档只改变脉冲强度。右图为这个强度计算一个点：点越高，模型中读到 1 的可能性越大。",
+            scan: "每一档只改变脉冲强度。响应图为这个强度计算一个点：点越高，模型中读到 1 的可能性越大。",
             select: shouldSelect
               ? "这轮扫描中，幅度 " +
                 numberText(amplitude) +
@@ -3254,7 +3803,7 @@
                 "看看橙色的点：此时脉冲恰好让模型中的比特翻到 1。继续加大驱动，比特还会继续旋转。";
             else if (cycle > 0.5)
               stories.scan =
-                "脉冲更强，比特也转得更远。越过翻转位置后，比特开始转回去，所以右图读到 1 的概率反而下降。";
+                "脉冲更强，比特也转得更远。越过翻转位置后，比特开始转回去，所以模型预测读到 1 的概率反而下降。";
             else if (Math.abs(cycle) < 1e-6)
               stories.scan =
                 "这档脉冲使模型中的比特转过整圈，重新回到 0。强度更大，并不总会让读到 1 的概率更高。";
@@ -3287,7 +3836,7 @@
           const currentBlock = blueprint.nodes.find((node) => node.id === blueprint.currentId);
           $("railDesc").textContent = currentBlock ? v.status + " · " + currentBlock.label : v.status;
           $("sourceInfo").textContent = linked
-            ? "进度来自打开本页的蓝图。图中使用已知的驱动幅度，与本页理想模型的预测配对。脉冲形状和频率为模型示意。"
+            ? "进度来自打开本页的蓝图。有幅度坐标的扫描点与理想模型的预测配对。波形使用示例计划中的载频、脉宽和相位。"
             : "本页独立运行 41 档幅度扫描。脉冲和概率均为浏览器内的理想模型计算，整段演示可离线运行。";
           $("playLabel").textContent = playing
             ? "暂停演示"
@@ -3298,9 +3847,6 @@
                 : "开始演示";
           $("playIcon").textContent = playing ? "Ⅱ" : "▶";
           $("next").disabled = playing || demo.finished;
-          $("pulseNote").textContent = preview
-            ? "预览一个固定时长的脉冲；演示开始后，从零幅度逐档扫描。"
-            : "绿线显示驱动信号，虚线包络显示强度怎样随时间变化。";
           $("scanNote").textContent = shouldSelect
             ? "橙色标记是已扫描点中首次达到最高模拟概率的幅度。"
             : linked && v.count > plotted
@@ -3315,7 +3861,13 @@
           setValue("prob", percentage);
           setValue("count", v.total > 0 ? v.count + " / " + v.total : v.count > 0 ? v.count + " / —" : "—");
           if ($("rabiDetail").hidden) return;
-          model.pulse($("pulse"), { amplitude, visible });
+          window.renderRabiScope(amplitude, {
+            visible,
+            linked,
+            preview,
+            candidate: shouldSelect,
+            axis: v.coords,
+          });
           model.scan($("scan"), {
             amplitudes: v.coords,
             count: plotted,
