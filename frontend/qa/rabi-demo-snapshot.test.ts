@@ -21,7 +21,7 @@ test("demo coordinates advance with the blueprint, including a pause and complet
   assert.equal(paused.completed, 9);
   assert.deepEqual(paused.amplitudes, Array.from({length: 9}, (_, i) => i / 16));
   const completed = { ...active, status: "success", progress: 100 } satisfies ExperimentNode;
-  const done = rabiDemoSnapshot({ ...workflow, nodes: withNode(completed), currentNodeId: workflow.nodes[4].id }, completed);
+  const done = rabiDemoSnapshot({ ...workflow, status: "running", nodes: withNode(completed), currentNodeId: workflow.nodes[4].id }, completed);
   assert.equal(done.stage, "done");
   assert.equal(done.completed, 17);
   assert.equal(done.nodeName, workflow.nodes[4].label);
@@ -62,4 +62,45 @@ test("entering verification before the report arrives preserves the first pass, 
   assert.equal(rabiDemoSnapshot(real, { ...verifying, latestAttemptId: "retry" }, evidence).completed, 0);
   assert.equal(rabiDemoSnapshot({ ...real, id: "another" }, verifying, evidence).completed, 0);
   assert.equal(rabiDemoSnapshot(real, { ...verifying, id: "another-node" }, evidence).completed, 0);
+});
+
+test("the demo keeps nine original blocks, both IQ instances and the three downstream branches", () => {
+  const { blueprint } = rabiDemoSnapshot(workflow, node);
+  assert.deepEqual(blueprint.nodes.map(n => [n.id, n.label, n.status]), workflow.nodes.map(n => [n.id, n.label, n.status]));
+  assert.deepEqual(blueprint.nodes.map(n => n.kind), [
+    "readout-frequency", "qubit-frequency", "rabi", "iq", "readout-opt", "iq-retest", "t1", "t2", "rb",
+  ]);
+  assert.equal(blueprint.rabiId, node.id);
+  assert.equal(blueprint.currentId, null);
+  assert.deepEqual(blueprint.edges.filter(e => e.from === "IqToProbabilityRetest"), [
+    { from: "IqToProbabilityRetest", to: "T1Idle", kind: "main" },
+    { from: "IqToProbabilityRetest", to: "T2CPMG", kind: "main" },
+    { from: "IqToProbabilityRetest", to: "RB1QCal", kind: "main" },
+    { from: "IqToProbabilityRetest", to: "IqToProbability", kind: "rollback" },
+  ]);
+  assert(!blueprint.edges.some(e => ["T1Idle", "T2CPMG"].includes(e.from)));
+});
+
+test("the live graph retains inbound and outbound edges and respects the acquisition over its shared owner", () => {
+  const f01 = { ...node, id: "Q11:s02_qubit_frequency", name: "F01Spectroscopy", label: "比特定频", procedureId: "sq_spectroscopy" };
+  const amp = { ...running, id: "Q11:s03_rabi_amplitude", name: "XYGateAmpRabiImpl", label: "Rabi定幅", ownerId: "s03_rabi_amplitude", dependsOn: [f01.id] };
+  const time = { ...amp, id: amp.id + ":sq_rabi_time", name: "TimeRabi", label: "时间 Rabi", procedureId: "sq_rabi_time", dependsOn: [amp.id], status: "pending" as const };
+  const iq = { ...node, id: "Q11:s04_readout_fidelity", name: "IqToProbability", label: "读取保真度测试", procedureId: "ro_iq01", dependsOn: [amp.id, time.id] };
+  const task = { ...real, nodes: [f01, time, amp, iq], currentNodeId: amp.id, edges: [
+    { from: f01.id, to: amp.id }, { from: iq.id, to: f01.id, kind: "backtrack" },
+  ] };
+  assert.equal(rabiDemoNode(task)?.id, amp.id);
+  const { blueprint } = rabiDemoSnapshot(task, amp);
+  assert.equal(blueprint.currentId, amp.id);
+  assert.deepEqual(blueprint.nodes.map(n => [n.label, n.kind]), [
+    ["比特定频", "qubit-frequency"], ["时间 Rabi", "other"], ["Rabi定幅", "rabi"], ["读取保真度测试", "iq"],
+  ]);
+  assert.equal(blueprint.edges.filter(e => e.from === f01.id && e.to === amp.id).length, 1);
+  assert(blueprint.edges.some(e => e.from === amp.id && e.to === time.id && e.kind === "main"));
+  assert(blueprint.edges.some(e => e.from === amp.id && e.to === iq.id && e.kind === "dependency"));
+  assert(blueprint.edges.some(e => e.from === iq.id && e.to === f01.id && e.kind === "rollback"));
+  for (const status of ["draft", "queued", "completed", "aborted", "failed"] as const) {
+    assert.equal(rabiDemoSnapshot({ ...task, status }, amp).blueprint.currentId, null);
+  }
+  assert.equal(rabiDemoSnapshot({ ...task, status: "paused", currentNodeId: undefined }, amp).blueprint.currentId, amp.id);
 });

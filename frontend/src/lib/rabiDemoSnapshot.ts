@@ -2,6 +2,8 @@ import type { ExperimentNode, MeasurementResult, Workflow } from "../types.ts";
 import { buildNodeParameters } from "./nodeParameters.ts";
 import { numericAxisValue } from "./liveSeries.ts";
 import type { LivePoint } from "./liveSeries.ts";
+import { classifyFlowEdges } from "./flowEdgeKinds.ts";
+import type { FlowEdge } from "./flowGeometry.ts";
 
 type DemoStage = "waiting" | "prepare" | "scan" | "select" | "verify" | "done" | "stopped";
 interface Scan {
@@ -11,9 +13,70 @@ interface Scan {
   amplitude?: number;
 }
 
+type NodeKind = "readout-frequency" | "qubit-frequency" | "rabi" | "iq" | "readout-opt" |
+  "iq-retest" | "t1" | "t2" | "rb" | "other";
+
+// The controller's procedure describes the actual acquisition. A single owner can
+// also run other methods, such as Time Rabi or AllXY under the amplitude-Rabi owner.
+const nodeKinds = new Map<string, NodeKind>(Object.entries({
+  ro_resonator_survey: "readout-frequency", ReadoutFreqDip: "readout-frequency", s01_readout_frequency: "readout-frequency",
+  sq_spectroscopy: "qubit-frequency", F01Spectroscopy: "qubit-frequency", s02_qubit_frequency: "qubit-frequency",
+  sq_rabi_amplitude: "rabi", XYGateAmpRabiImpl: "rabi", s03_rabi_amplitude: "rabi",
+  ro_iq01: "iq", IqToProbability: "iq", s04_readout_fidelity: "iq",
+  ro_optimize: "readout-opt", ReadoutParaSweepByIQProb: "readout-opt", s05_readout_optimization: "readout-opt",
+  IqToProbabilityRetest: "iq-retest",
+  sq_t1: "t1", T1Idle: "t1", s06_t1: "t1",
+  sq_cpmg: "t2", T2CPMG: "t2", s07_t2: "t2",
+  sq_rb: "rb", RB1QCal: "rb", s08_single_qubit_rb: "rb",
+} as const));
+
+function nodeKind(node: ExperimentNode): NodeKind {
+  if (node.id === "IqToProbabilityRetest") return "iq-retest";
+  if (node.procedureId) return nodeKinds.get(node.procedureId) ?? "other";
+  return nodeKinds.get(node.name) ?? nodeKinds.get(node.id) ?? (node.ownerId === node.id.split(":").at(-1) && node.ownerId
+    ? nodeKinds.get(node.ownerId) : undefined) ?? "other";
+}
+
 export function rabiDemoNode(workflow: Workflow) {
-  const nodes = workflow.nodes.filter(n => n.procedureId === "sq_rabi_amplitude" || n.name === "XYGateAmpRabiImpl");
-  return nodes.find(n => n.id === workflow.currentNodeId || n.status === "running") ?? nodes[0];
+  const nodes = workflow.nodes.filter(n => nodeKind(n) === "rabi");
+  return nodes.find(n => n.id === workflow.currentNodeId) ?? nodes.find(n => n.status === "running") ?? nodes[0];
+}
+
+function currentBlueprintNode(workflow: Workflow) {
+  if (!["running", "paused", "attention"].includes(workflow.status)) return undefined;
+  return workflow.nodes.find(n => n.id === workflow.currentNodeId) ??
+    workflow.nodes.find(n => n.status === "running") ?? workflow.nodes.find(n => n.status === "attention");
+}
+
+// FlowCanvas draws these demo dependencies by layout index; the simulator
+// schedules the three last checks serially even though their blueprint branches.
+const demoConnections: [string, string, "rollback"?][] = [
+  ["ReadoutFreqDip", "F01Spectroscopy"], ["F01Spectroscopy", "XYGateAmpRabiImpl"],
+  ["XYGateAmpRabiImpl", "IqToProbability"], ["IqToProbability", "ReadoutParaSweepByIQProb"],
+  ["ReadoutParaSweepByIQProb", "IqToProbabilityRetest"],
+  ["IqToProbabilityRetest", "T1Idle"], ["IqToProbabilityRetest", "T2CPMG"], ["IqToProbabilityRetest", "RB1QCal"],
+  ["IqToProbabilityRetest", "IqToProbability", "rollback"],
+  ["F01ZPulseDependency", "ZeroPointFinderByQQSwap"], ["ZeroPointFinderByQQSwap", "CZSwapSweepZPulse"],
+  ["CZSwapSweepZPulse", "TTGAczDelicateG"], ["TTGAczDelicateG", "TTGAczDelicateDetune"],
+  ["TTGAczDelicateDetune", "CZXEBCal"], ["CZXEBCal", "CZParaOptimizer"], ["CZParaOptimizer", "CZXEBCalRetest"],
+  ["CZXEBCalRetest", "CZXEBCal", "rollback"],
+];
+
+function blueprintFor(workflow: Workflow, rabiId: string, currentId: string | null) {
+  const nodes = workflow.nodes.map(node => ({ id: node.id, label: node.label, kind: nodeKind(node), status: node.status }));
+  const ids = new Set(nodes.map(n => n.id));
+  const dependencies = workflow.nodes.flatMap(node => (node.dependsOn ?? []).map(from => ({ from, to: node.id })));
+  const source: FlowEdge[] = !workflow.mode && !workflow.edges && !dependencies.length
+    ? demoConnections.map(([from, to, kind]) => ({ from, to, kind }))
+    : [...dependencies, ...(workflow.edges ?? [])];
+  const edges = new Map<string, FlowEdge>();
+  for (const edge of source) {
+    if (!ids.has(edge.from) || !ids.has(edge.to)) continue;
+    const rollback = edge.kind === "rollback" || edge.kind === "backtrack";
+    edges.set(JSON.stringify([edge.from, edge.to, rollback]), edge);
+  }
+  return { nodes, currentId, rabiId, edges: [...classifyFlowEdges(nodes, [...edges.values()])].map(([edge, kind]) =>
+    ({ from: edge.from, to: edge.to, kind })) };
 }
 
 const statuses: Record<Workflow["status"], string> = {
@@ -92,8 +155,7 @@ export interface RabiFirstPass {
 
 export function rabiDemoSnapshot(workflow: Workflow, node: ExperimentNode, evidence?: RabiFirstPass) {
   const points = evidence?.workflowId === workflow.id && evidence.nodeId === node.id ? evidence.points : [];
-  const current = workflow.nodes.find(n => n.id === workflow.currentNodeId) ??
-    workflow.nodes.find(n => n.status === "running" || n.status === "attention");
+  const current = currentBlueprintNode(workflow);
   const stage = stageOf(node, workflow);
   const scan = stage === "waiting" ? { completed: 0, total: 0 } : scanFor(node, workflow, points);
   const source = workflow.mode === "real" ? "live-blueprint" : workflow.mode === "replay" ? "replay-blueprint" : "demo-blueprint";
@@ -107,6 +169,7 @@ export function rabiDemoSnapshot(workflow: Workflow, node: ExperimentNode, evide
     : "跟随当前蓝图节点，图中概率由演示模型计算。";
   return {
     type: "rabi-blueprint" as const, workflowId: workflow.id, source, stage, status: statuses[workflow.status],
+    blueprint: blueprintFor(workflow, node.id, current?.id ?? null),
     nodeName, detail, phaseKey: [node.id, node.latestAttemptId ?? node.attempt, stage === "verify" ? "verify" : "measure"].join("/"),
     verified: node.engineState === "verified" && node.result?.quality.status === "passed", ...scan,
   };
