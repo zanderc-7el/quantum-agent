@@ -49,7 +49,31 @@ export function stationFrame(workflow?:Workflow,selected?:ExperimentNode,connect
 }
 
 export type StationPorts = Partial<Record<StationLine,{pair:[number,number];physical:boolean}>>;
-export interface BoundStation {workflowId:string;machine:string;deploymentVersionId?:string;routes:Record<string,StationPorts>}
+export interface BoundStation {workflowId:string;machine:string;deploymentVersionId?:string|null;routes:Record<string,StationPorts>}
+
+export interface DemoStationRoutes {
+  workflowId: string;
+  deploymentVersionId: string | null;
+  routes: Record<string, Pick<StationPorts, 'drive' | 'excite' | 'receive'>>;
+}
+
+/** Share the bound signal ports with the customer tab, independently of any instrument I/O. */
+export function demoStationRoutes(station: BoundStation, workflowId: string, version: string | null): DemoStationRoutes | undefined {
+  if (station?.workflowId !== workflowId || (station.deploymentVersionId ?? null) !== version || !station.routes) return;
+  const routes: DemoStationRoutes['routes'] = Object.create(null);
+  for (const [resourceId, ports] of Object.entries(station.routes)) {
+    const allowed: StationPorts = {};
+    for (const role of ['drive', 'excite', 'receive'] as const) {
+      const port = ports?.[role];
+      if (!port || typeof port.physical !== 'boolean' || !Array.isArray(port.pair) || port.pair.length !== 2 ||
+          !port.pair.every(channel => Number.isSafeInteger(channel) && channel >= 0)) continue;
+      allowed[role] = { physical: port.physical, pair: [port.pair[0], port.pair[1]] };
+    }
+    routes[resourceId] = allowed;
+  }
+  return { workflowId, deploymentVersionId: version, routes };
+}
+
 
 // Only map a named and directionally consistent role. An arbitrary cable label
 // or a port number does not identify a path on the reference drawing.

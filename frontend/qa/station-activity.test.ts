@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {procedureLines,stationFrame,drawingLine} from '../src/lib/stationActivity.ts';
+import {procedureLines,stationFrame,drawingLine,demoStationRoutes, type BoundStation} from '../src/lib/stationActivity.ts';
 import type {ExperimentNode,Workflow} from '../src/types.ts';
 
 const cavity={id:'survey',label:'扫腔',procedureId:'ro_resonator_survey',status:'success'} as ExperimentNode;
@@ -33,4 +33,22 @@ test('row-level ground/off settings and unsupported methods do not activate a dr
   assert.equal(drawingLine({label:'Read out 4 路',direction:'input'}),'receive');
   assert.equal(drawingLine({label:'Read out 4 路',direction:'output'}),undefined);
   assert.equal(drawingLine({label:'待核对线 4',direction:'bidirectional'}),undefined);
+});
+
+test('customer projection binds the task and wiring version and limits the data to signal ports', () => {
+  const route = {
+    workflowId: 'w#1', machine: '8', deploymentVersionId: 'v1',
+    routes: { Q11: {
+      drive: { pair: [0, 0], physical: true, token: 'private' },
+      excite: { pair: [0, 4], physical: false },
+      receive: { pair: [1, -1], physical: true },
+      bias: { pair: [2, 4], physical: true },
+    } }
+  } as unknown as BoundStation;
+  const clean = demoStationRoutes(route, 'w#1', 'v1')!;
+  assert.deepEqual(Object.keys(clean).sort(), ['deploymentVersionId','routes','workflowId']);
+  assert.deepEqual(clean.routes.Q11, { drive: { pair: [0, 0], physical: true }, excite: { pair: [0, 4], physical: false } });
+  assert.equal(demoStationRoutes(route, 'other', 'v1'), undefined);
+  assert.equal(demoStationRoutes(route, 'w#1', 'v2'), undefined);
+  assert.equal(demoStationRoutes({...route, deploymentVersionId:null}, 'w#1', null)?.deploymentVersionId, null);
 });

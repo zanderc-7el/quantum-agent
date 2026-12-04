@@ -129,7 +129,11 @@ function progressFor(workflow: Workflow, node: ExperimentNode): BlueprintNodePro
 }
 
 function blueprintFor(workflow: Workflow, rabiId: string, currentId: string | null) {
-  const nodes = workflow.nodes.map(node => ({ id: node.id, label: node.label, kind: nodeKind(node), status: node.status, ...progressFor(workflow, node) }));
+  const nodes = workflow.nodes.map(node => ({
+    id: node.id, label: node.label, kind: nodeKind(node), status: node.status,
+    ...(workflow.mode === "real" && node.resourceId ? { resourceId: node.resourceId } : {}),
+    ...progressFor(workflow, node),
+  }));
   const ids = new Set(nodes.map(n => n.id));
   const dependencies = workflow.nodes.flatMap(node => (node.dependsOn ?? []).map(from => ({ from, to: node.id })));
   const source: FlowEdge[] = !workflow.mode && !workflow.edges && !dependencies.length

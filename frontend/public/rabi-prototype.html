@@ -1633,6 +1633,250 @@
           margin-bottom: 10px;
         }
       }
+
+      #twinCompare {
+        min-width: 0;
+        margin: 0 0 18px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--card);
+        color: var(--ink);
+        overflow: hidden;
+      }
+      #twinCompare > summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 13px clamp(14px, 1.5vw, 22px);
+        list-style: none;
+      }
+      #twinCompare > summary::-webkit-details-marker {
+        display: none;
+      }
+      #twinCompare > summary strong {
+        font-size: 16px;
+      }
+      #twinSummary {
+        font-size: 12px;
+        margin-inline-start: 12px;
+        color: var(--muted);
+      }
+      .tc-disclosure {
+        width: 8px;
+        height: 8px;
+        margin-inline-end: 3px;
+        border: solid currentColor;
+        border-width: 0 1.5px 1.5px 0;
+        transform: rotate(45deg);
+        color: var(--teal);
+      }
+      #twinCompare[open] .tc-disclosure {
+        transform: rotate(225deg);
+      }
+      #twinCompare .tc-body {
+        border-top: 1px solid var(--border);
+        padding: 13px clamp(14px, 1.5vw, 22px) 16px;
+      }
+      #twinCompare h3 {
+        margin: 0;
+        font-size: 17px;
+        line-height: 1.35;
+      }
+      #twinCompare p {
+        margin: 3px 0 8px;
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--muted);
+        overflow-wrap: anywhere;
+      }
+      #twinCompare select {
+        font-size: 13px;
+        max-width: 100%;
+        padding: 3px 6px;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        background: var(--card);
+        color: var(--ink);
+      }
+      #twinSeriesRow {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 8px 0;
+        font-size: 12px;
+      }
+      #twinPlotArea {
+        margin: 10px 0;
+      }
+      #twinCompare .tc-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        align-items: center;
+        border: 1px solid var(--border);
+        border-bottom: 0;
+        border-radius: 6px 6px 0;
+        background: #f8faf6;
+        padding: 7px 10px 0;
+        font-size: 12px;
+      }
+      #twinCompare .tc-legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-weight: 600;
+      }
+      #twinCompare .tc-legend i {
+        display: inline-block;
+      }
+      .tc-observed {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #087b70;
+      }
+      .tc-predicted {
+        width: 19px;
+        border-top: 2px solid #76558e;
+      }
+      #twinChartQuantity {
+        margin-inline-start: auto;
+        color: var(--muted);
+      }
+      #twinPlot {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--border);
+        border-top: 0;
+        background: #f8faf6;
+        border-radius: 0 0 6px 6px;
+        cursor: crosshair;
+        touch-action: pan-y;
+      }
+      #twinCompare .tc-selector {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 8px 0;
+        font-size: 12px;
+      }
+      #twinCompare .tc-selector label,
+      #twinIndex {
+        white-space: nowrap;
+      }
+      #twinPoint {
+        min-width: 0;
+        flex: 1;
+        accent-color: var(--teal);
+      }
+      #twinIndex {
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+      }
+      #twinCompare .tc-point-values,
+      #twinMetrics {
+        display: grid;
+        margin: 6px 0;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+      }
+      #twinCompare dt {
+        font-size: 12px;
+        color: var(--muted);
+        overflow-wrap: anywhere;
+      }
+      #twinCompare dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      .tc-point-values dd,
+      #twinMetrics dd {
+        font: 600 13px/1.5 var(--mono);
+        color: var(--ink);
+      }
+      #twinMetrics {
+        border-top: 1px solid var(--border);
+        padding-top: 8px;
+        grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+      }
+      #twinCompare .tc-evidence {
+        margin-top: 10px;
+        border-top: 1px solid var(--border);
+        padding-top: 7px;
+      }
+      #twinCompare .tc-evidence summary {
+        font-size: 13px;
+        color: var(--teal);
+        font-weight: 600;
+      }
+      #twinEvidence {
+        margin: 8px 0 0;
+      }
+      #twinEvidence div {
+        display: grid;
+        grid-template-columns: minmax(78px, 120px) minmax(0, 1fr);
+        gap: 7px;
+        margin: 4px 0;
+        font-size: 13px;
+      }
+      #twinNotes {
+        padding-inline-start: 20px;
+        margin: 8px 0 2px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      #twinNotes li {
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 600px) {
+        #twinSummary {
+          display: block;
+          margin: 2px 0 0;
+        }
+        #twinCompare .tc-point-values {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      #twinCompare {
+        margin: 0 0 16px;
+      }
+      .tc-dataset {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+        font-size: 13px;
+      }
+      #twinStation {
+        margin-block: 8px 12px;
+        font-size: 13px;
+        background: var(--soft);
+        padding: 10px;
+        border-radius: 6px;
+      }
+      #twinStation input {
+        max-width: 100%;
+      }
+      #twinCompare .tc-legend .tc-holdout {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        border: 1.6px solid #aa602d;
+      }
+      #twinJump {
+        color: var(--teal);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      #stationBinding {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.55;
+      }
     </style>
   </head>
   <body>
@@ -1646,7 +1890,8 @@
               stroke-width="1.8"
               stroke-linecap="round"
             /></svg></span
-        ><span class="brand">量子测控</span><span class="bar-path">客户演示</span
+        ><span class="brand">量子测控</span
+        ><a class="bar-path" href="#twinCompare" id="twinJump">实测匹配 ↓</a
         ><span class="source-indicator"><i class="dot"></i><span id="mode">独立演示</span></span>
       </div>
     </header>
@@ -1699,6 +1944,7 @@
           <p id="linkStageText"></p>
           <details class="link-explainer">
             <summary>链路说明与辅助板卡</summary>
+            <p id="stationBinding"></p>
             <dl class="signal-link-aux" aria-label="工程图中的参考和辅助通道">
               <div>
                 <dt>基准同步产生</dt>
@@ -1779,6 +2025,88 @@
           </details>
         </section>
       </div>
+      <details id="twinCompare" class="tc-panel">
+        <summary>
+          <span><strong>实验记录与数字孪生对照</strong><span id="twinSummary"></span></span>
+          <span class="tc-disclosure" aria-hidden="true"></span>
+        </summary>
+        <div class="tc-body">
+          <div class="tc-dataset">
+            <label for="twinDataset">匹配对象</label>
+            <select id="twinDataset">
+              <option value="iq">公开腔谱 · 接收端 I/Q</option>
+              <option value="power">公开腔谱 · 透射功率</option>
+              <option value="q11">八号机 Q11 · 独立复测</option>
+            </select>
+          </div>
+          <div id="twinStation" hidden>
+            <p>
+              在台站的「科学工作台 → 仿真实测对照」中选腔谱，用 Q11
+              首测标定并对独立复测运行「模拟」，完成后导出 JSON。
+            </p>
+            <label for="twinReport">导入台站报告 JSON</label>
+            <input type="file" accept="application/json,.json" id="twinReport" />
+            <p id="twinImportState" role="status"></p>
+          </div>
+          <h3 id="twinTitle"></h3>
+          <p id="twinSource"></p>
+          <div id="twinSeriesRow" hidden>
+            <label for="twinSeries">观测量</label>
+            <select id="twinSeries"></select>
+          </div>
+          <div id="twinPlotArea" hidden>
+            <div class="tc-legend" aria-label="图例">
+              <span><i class="tc-observed"></i>记录值</span>
+              <span id="twinHoldoutKey" hidden><i class="tc-holdout"></i>留出点</span
+              ><span id="twinModelKey"><i class="tc-predicted"></i>模型值</span>
+              <small id="twinChartQuantity"></small>
+            </div>
+            <svg id="twinPlot" role="img" aria-label="按实验坐标对照记录值与模型值"></svg>
+            <div class="tc-selector">
+              <label for="twinPoint">逐点核对</label
+              ><input id="twinPoint" type="range" min="0" max="0" value="0" step="1" /><output
+                id="twinIndex"
+                for="twinPoint"
+              ></output>
+            </div>
+            <dl class="tc-point-values">
+              <div>
+                <dt id="twinXLabel">实验坐标</dt>
+                <dd id="twinX"></dd>
+              </div>
+              <div>
+                <dt>记录值</dt>
+                <dd id="twinObserved"></dd>
+              </div>
+              <div>
+                <dt>模型值</dt>
+                <dd id="twinPredicted"></dd>
+              </div>
+              <div>
+                <dt>记录 − 模型</dt>
+                <dd id="twinResidual"></dd>
+              </div>
+            </dl>
+            <p id="twinPointRole" hidden></p>
+          </div>
+          <dl id="twinMetrics" hidden></dl>
+          <details class="tc-evidence">
+            <summary>模型、标定与记录来源</summary>
+            <dl id="twinEvidence"></dl>
+            <p id="twinPaper">
+              <a href="https://doi.org/10.5281/zenodo.10518321" target="_blank" rel="noreferrer"
+                >原始数据 · Zenodo</a
+              >
+              ·
+              <a href="https://doi.org/10.1103/PRXQuantum.5.010327" target="_blank" rel="noreferrer"
+                >论文 · PRX Quantum</a
+              >
+            </p>
+            <ul id="twinNotes" hidden></ul>
+          </details>
+        </div>
+      </details>
+
       <div class="layout" id="blueprintWorkspace">
         <aside class="rail" aria-label="实验蓝图工作块">
           <h2>蓝图工作块</h2>
@@ -1973,6 +2301,1943 @@
         </main>
       </div>
     </div>
+    <script type="application/json" id="twin-reference-data">
+      {
+        "iq": {
+          "title": "公开实测 · 裸腔复传输",
+          "recordId": "sett-s21-152-60",
+          "device": "Sett 等 · 两端口微波腔",
+          "source": "Figure 1 裸腔表征 · 源端 +10 dBm · 扫频切线 60",
+          "model": "QuTiP 5.2.3 单线性腔稳态相干场。仓库 ro_s21 引擎由算符 ⟨a⟩ 求复响应，接收链包含复背景、复增益和随频率线性变化的相位。",
+          "modelNote": "只用同一扫描的 46 个频点联合标定 I 和 Q；其余 15 个频点只用于计算误差。作者的腔频、线宽、增益、相位等拟合参数均未用于标定。",
+          "provenance": [
+            {
+              "label": "实验与数据作者",
+              "value": "Riya Sett, Farshid Hassani, Duc Phan, Shabir Barzanjeh, András Vukics and Johannes M. Fink"
+            },
+            {
+              "label": "实验论文",
+              "url": "https://doi.org/10.1103/PRXQuantum.5.010327"
+            },
+            {
+              "label": "数据集",
+              "url": "https://doi.org/10.5281/zenodo.10518321"
+            },
+            {
+              "label": "数据许可",
+              "value": "CC BY 4.0",
+              "url": "https://creativecommons.org/licenses/by/4.0/"
+            },
+            {
+              "label": "原始文件",
+              "value": "Figure1/S21_power_sweep_152_data_210823_21h50m19s.txt · 第 11 行 GHz，第 137/263 行 I/Q；各裁去首尾 20 个频点。"
+            },
+            {
+              "label": "原始文件 SHA-256",
+              "value": "5cc738af59527f9f32a22bf1785ca9c3b80fab6a9ba646ebe31a9ade48097b48"
+            }
+          ],
+          "notes": [
+            "I/Q 取自作者公开的接收机数据，保留原始数值及 Q 符号。文件没有给出校准到芯片端电压的换算系数。",
+            "作者 notebook 以 Q = Im(S₂₁)、复分母 +i(f−f₀) 描述复传输，与仓库相位约定相同；本重建保留原方向。",
+            "I/Q 为每个频点的稳态接收读数。上方教学模型的时域脉冲属于另一套示例条件。",
+            "这里核验同一扫描中的留出坐标；独立复测、跨天漂移与本地台站校准需另外的设备记录。"
+          ],
+          "parameters": {
+            "resonanceGHz": 10.47006473362009,
+            "linewidthMHz": 8.000476432839374,
+            "effectiveDelayNs": 62.665350940935205,
+            "backgroundIQ": [-8.229930157390543e-5, 4.299120858271623e-5],
+            "gainIQ": [-0.0015855993778484884, -0.009623216599281606],
+            "referenceHz": 10440199999.999998
+          },
+          "validation": {
+            "method": "within-scan-frequency-holdout",
+            "calibrationCount": 46,
+            "holdoutCount": 15,
+            "rmseI": 3.37290527210701e-5,
+            "rmseQ": 3.2439343548288144e-5,
+            "unit": "receiver a.u.",
+            "qutipVersion": "5.2.3"
+          },
+          "series": [
+            {
+              "label": "接收端 I",
+              "xLabel": "探测频率 (GHz)",
+              "yLabel": "I（接收相对单位）",
+              "points": [
+                {
+                  "x": 10.440199999999999,
+                  "y": 0.001124445263,
+                  "predicted": 0.0011560197047395752,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4412,
+                  "y": 0.00093540694,
+                  "predicted": 0.0009689983459479882,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4422,
+                  "y": 0.0005811453202,
+                  "predicted": 0.0006092220706011687,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4432,
+                  "y": 0.0001013996508,
+                  "predicted": 0.00012110391061465792,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4442,
+                  "y": -0.000428162701,
+                  "predicted": -0.0004268568308781112,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4452,
+                  "y": -0.0009420470106,
+                  "predicted": -0.0009507801927066114,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4462,
+                  "y": -0.001340715082,
+                  "predicted": -0.001363186312482777,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4472,
+                  "y": -0.001556556425,
+                  "predicted": -0.0015863400413249102,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4482,
+                  "y": -0.00154096404,
+                  "predicted": -0.0015653083705187837,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4492,
+                  "y": -0.001271296354,
+                  "predicted": -0.0012787801996375161,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4502,
+                  "y": -0.0007577895065,
+                  "predicted": -0.0007458660520478287,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4512,
+                  "y": -5.10430854e-5,
+                  "predicted": -2.7521947968798687e-5,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4522,
+                  "y": 0.000744598508,
+                  "predicted": 0.0007781186642597338,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4532,
+                  "y": 0.00151441408,
+                  "predicted": 0.0015464454041316132,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4542,
+                  "y": 0.002113421074,
+                  "predicted": 0.0021422323453433307,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4552,
+                  "y": 0.002419850496,
+                  "predicted": 0.002439049264585982,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4562,
+                  "y": 0.002334735604,
+                  "predicted": 0.002340048106161327,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4572,
+                  "y": 0.001811589083,
+                  "predicted": 0.0017976443924150674,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4582,
+                  "y": 0.0008588997705,
+                  "predicted": 0.0008296112479368748,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4592,
+                  "y": -0.0004312755417,
+                  "predicted": -0.0004706017871089621,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4602,
+                  "y": -0.001884679759,
+                  "predicted": -0.0019310034718720394,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4612,
+                  "y": -0.003273079704,
+                  "predicted": -0.0033068026578047145,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4622,
+                  "y": -0.004286683613,
+                  "predicted": -0.004295792024401609,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4632,
+                  "y": -0.004581529173,
+                  "predicted": -0.0045655838186581124,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4642,
+                  "y": -0.003817858874,
+                  "predicted": -0.0037992327100242547,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4652,
+                  "y": -0.001779605015,
+                  "predicted": -0.001776643486385117,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4662,
+                  "y": 0.001503719708,
+                  "predicted": 0.001470686179135261,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4672,
+                  "y": 0.005435156089,
+                  "predicted": 0.0053823665853666445,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4682,
+                  "y": 0.00854777419,
+                  "predicted": 0.008532894732840994,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4692,
+                  "y": 0.008758685276,
+                  "predicted": 0.008803500939978733,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4702,
+                  "y": 0.005021402327,
+                  "predicted": 0.005064524176536336,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4712,
+                  "y": -0.0008259062513,
+                  "predicted": -0.0008357712286651751,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4722,
+                  "y": -0.005527074402,
+                  "predicted": -0.005536664050434967,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4732,
+                  "y": -0.007387603611,
+                  "predicted": -0.007353819292835391,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4742,
+                  "y": -0.006714152407,
+                  "predicted": -0.006649202070731592,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.475200000000001,
+                  "y": -0.00458169806,
+                  "predicted": -0.004510228358168491,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4762,
+                  "y": -0.001946729173,
+                  "predicted": -0.0019153323927683878,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4772,
+                  "y": 0.0004828567135,
+                  "predicted": 0.000471106359153168,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.478200000000001,
+                  "y": 0.002308932832,
+                  "predicted": 0.002269595556563134,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4792,
+                  "y": 0.003367314793,
+                  "predicted": 0.0033172925055818983,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4802,
+                  "y": 0.003648597452,
+                  "predicted": 0.0036087424315388184,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.481200000000001,
+                  "y": 0.003266854917,
+                  "predicted": 0.00324828676607608,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4822,
+                  "y": 0.002405966341,
+                  "predicted": 0.0024097332938708355,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4832,
+                  "y": 0.001282384478,
+                  "predicted": 0.0013005919603433962,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4842,
+                  "y": 0.0001184466772,
+                  "predicted": 0.00013049130326109966,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4852,
+                  "y": -0.0009210858962,
+                  "predicted": -0.0009152509484873209,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4862,
+                  "y": -0.00168561797,
+                  "predicted": -0.0016955067189076427,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4872,
+                  "y": -0.002099051976,
+                  "predicted": -0.002125511611667334,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4882,
+                  "y": -0.002146200683,
+                  "predicted": -0.002180827382084133,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4892,
+                  "y": -0.001850792785,
+                  "predicted": -0.0018934212543354645,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4902,
+                  "y": -0.001310775253,
+                  "predicted": -0.0013410327110035575,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.491200000000001,
+                  "y": -0.0006240371081,
+                  "predicted": -0.0006317029491470943,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4922,
+                  "y": 9.64421474e-5,
+                  "predicted": 0.00011419624439177215,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4932,
+                  "y": 0.0007395896802,
+                  "predicted": 0.0007819400523591814,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.494200000000001,
+                  "y": 0.001215158333,
+                  "predicted": 0.0012781017056333788,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4952,
+                  "y": 0.00146725099,
+                  "predicted": 0.0015419935405923933,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4962,
+                  "y": 0.001484933536,
+                  "predicted": 0.001551683225050695,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.497200000000001,
+                  "y": 0.001275981758,
+                  "predicted": 0.001324162326667124,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4982,
+                  "y": 0.0008977051733,
+                  "predicted": 0.0009100502713421265,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4992,
+                  "y": 0.0004101689692,
+                  "predicted": 0.0003839291430789216,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.500200000000001,
+                  "y": -0.0001283070841,
+                  "predicted": -0.00016806717372264214,
+                  "role": "calibration"
+                }
+              ],
+              "metrics": [
+                {
+                  "label": "I 留出 RMSE · 15 点",
+                  "value": "3.373e-05 a.u."
+                },
+                {
+                  "label": "RMSE / 标定峰峰值",
+                  "value": "0.21%"
+                },
+                {
+                  "label": "拟合腔频",
+                  "value": "10.470065 GHz"
+                },
+                {
+                  "label": "加载线宽",
+                  "value": "8.0005 MHz"
+                },
+                {
+                  "label": "等效链路延迟",
+                  "value": "62.665 ns"
+                }
+              ]
+            },
+            {
+              "label": "接收端 Q",
+              "xLabel": "探测频率 (GHz)",
+              "yLabel": "Q（接收相对单位）",
+              "points": [
+                {
+                  "x": 10.440199999999999,
+                  "y": -0.000362370336,
+                  "predicted": -0.00033525915132589796,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4412,
+                  "y": -0.0007903277916,
+                  "predicted": -0.0007858299131721108,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4422,
+                  "y": -0.001133263695,
+                  "predicted": -0.0011422903736548308,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4432,
+                  "y": -0.001317096607,
+                  "predicted": -0.0013395291788043295,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4442,
+                  "y": -0.001307967549,
+                  "predicted": -0.0013324547345729674,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4452,
+                  "y": -0.001082745715,
+                  "predicted": -0.0011047157576748112,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4462,
+                  "y": -0.0006571177102,
+                  "predicted": -0.0006737477311286251,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4472,
+                  "y": -9.452720453e-5,
+                  "predicted": -9.109780699731987e-5,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4482,
+                  "y": 0.0005436551652,
+                  "predicted": 0.0005624111774534701,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4492,
+                  "y": 0.001156759311,
+                  "predicted": 0.001186406479831836,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4502,
+                  "y": 0.001643020772,
+                  "predicted": 0.0016745909084040262,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4512,
+                  "y": 0.001908986704,
+                  "predicted": 0.0019306494446251117,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4522,
+                  "y": 0.00187751236,
+                  "predicted": 0.0018843718309015656,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4532,
+                  "y": 0.001512087064,
+                  "predicted": 0.001505730543503186,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4542,
+                  "y": 0.0008340470643,
+                  "predicted": 0.0008147467274269779,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4552,
+                  "y": -8.087556402e-5,
+                  "predicted": -0.00011464404650689422,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4562,
+                  "y": -0.00111595949,
+                  "predicted": -0.0011578936288111953,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4572,
+                  "y": -0.002111176467,
+                  "predicted": -0.0021507010611969877,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4582,
+                  "y": -0.002879309443,
+                  "predicted": -0.002907006832030607,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4592,
+                  "y": -0.003223638094,
+                  "predicted": -0.0032429947833167386,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4602,
+                  "y": -0.003006283831,
+                  "predicted": -0.0030055488137856654,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4612,
+                  "y": -0.002128550295,
+                  "predicted": -0.0021036416263309635,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4622,
+                  "y": -0.0005768033538,
+                  "predicted": -0.000541781695506498,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4632,
+                  "y": 0.001522124657,
+                  "predicted": 0.0015440766723445163,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4642,
+                  "y": 0.003845534865,
+                  "predicted": 0.0038465738153304063,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4652,
+                  "y": 0.005850331631,
+                  "predicted": 0.005843914774733076,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4662,
+                  "y": 0.006778657834,
+                  "predicted": 0.0067743361218533605,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4672,
+                  "y": 0.005689987532,
+                  "predicted": 0.00572054777596311,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4682,
+                  "y": 0.001985251358,
+                  "predicted": 0.0020529620006013295,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4692,
+                  "y": -0.003582853341,
+                  "predicted": -0.0035333378716216873,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4702,
+                  "y": -0.00828726927,
+                  "predicted": -0.008298392148867127,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4712,
+                  "y": -0.009332818718,
+                  "predicted": -0.009341733528466387,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4722,
+                  "y": -0.006642843975,
+                  "predicted": -0.006607246987054103,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4732,
+                  "y": -0.002348044308,
+                  "predicted": -0.0023104367151446366,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4742,
+                  "y": 0.001529952067,
+                  "predicted": 0.0015376880350753384,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.475200000000001,
+                  "y": 0.0040588104,
+                  "predicted": 0.004025954533056072,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4762,
+                  "y": 0.005096043934,
+                  "predicted": 0.005033167647622637,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4772,
+                  "y": 0.004870175679,
+                  "predicted": 0.004809603232998503,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.478200000000001,
+                  "y": 0.003772857455,
+                  "predicted": 0.003734848586092224,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4792,
+                  "y": 0.002213337064,
+                  "predicted": 0.002202190554077665,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4802,
+                  "y": 0.0005502101982,
+                  "predicted": 0.0005631273714110345,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.481200000000001,
+                  "y": -0.0009263194164,
+                  "predicted": -0.0009013200515999267,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4822,
+                  "y": -0.002018349479,
+                  "predicted": -0.0019951501117185877,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4832,
+                  "y": -0.002614640631,
+                  "predicted": -0.002611837958236428,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4842,
+                  "y": -0.002720828263,
+                  "predicted": -0.0027300936004748394,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4852,
+                  "y": -0.002380861827,
+                  "predicted": -0.0024020082099159784,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4862,
+                  "y": -0.001717146811,
+                  "predicted": -0.0017351665727840695,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4872,
+                  "y": -0.0008514555495,
+                  "predicted": -0.0008708961355496286,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4882,
+                  "y": 4.049438687e-5,
+                  "predicted": 3.878021393493384e-5,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4892,
+                  "y": 0.0008345903806,
+                  "predicted": 0.0008528394986025345,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4902,
+                  "y": 0.001418198126,
+                  "predicted": 0.0014592118233785155,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.491200000000001,
+                  "y": 0.001733764063,
+                  "predicted": 0.0017871579686691511,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4922,
+                  "y": 0.001758113426,
+                  "predicted": 0.0018130110338473397,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4932,
+                  "y": 0.001511722819,
+                  "predicted": 0.001559101130728636,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.494200000000001,
+                  "y": 0.001062965567,
+                  "predicted": 0.001086547950805074,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4952,
+                  "y": 0.000488327276,
+                  "predicted": 0.00048334474406453955,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4962,
+                  "y": -0.0001114385074,
+                  "predicted": -0.00015032353250638415,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.497200000000001,
+                  "y": -0.0006474656772,
+                  "predicted": -0.0007173450974395346,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4982,
+                  "y": -0.00105187391,
+                  "predicted": -0.0011374057671985447,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4992,
+                  "y": -0.00127434174,
+                  "predicted": -0.0013573874065604425,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.500200000000001,
+                  "y": -0.001291748278,
+                  "predicted": -0.0013572142105602127,
+                  "role": "calibration"
+                }
+              ],
+              "metrics": [
+                {
+                  "label": "Q 留出 RMSE · 15 点",
+                  "value": "3.244e-05 a.u."
+                },
+                {
+                  "label": "RMSE / 标定峰峰值",
+                  "value": "0.21%"
+                },
+                {
+                  "label": "拟合腔频",
+                  "value": "10.470065 GHz"
+                },
+                {
+                  "label": "加载线宽",
+                  "value": "8.0005 MHz"
+                },
+                {
+                  "label": "等效链路延迟",
+                  "value": "62.665 ns"
+                }
+              ]
+            }
+          ]
+        },
+        "power": {
+          "title": "公开实验 · 裸腔传输谱",
+          "device": "Sett 等 · 两端口微波腔",
+          "recordId": "sett-s21-152-60",
+          "source": "公开设备实测 · 2024 · Figure 1",
+          "model": "两端口稳态透射功率 P(f) = P₀ / [1 + (2(f − f₀)/B)²]，B 为功率半高全宽。",
+          "modelNote": "按频率序号每四点留出一点，46 个标定点确定 f₀、B 与峰值功率。在同一扫描的 15 个留出频点计算误差。峰值拟合为 0.216752 a.u.。",
+          "provenance": [
+            {
+              "label": "扫描设置",
+              "value": "10.4402–10.5002 GHz，61 个频点，源端设置 +10 dBm。"
+            },
+            {
+              "label": "作者",
+              "value": "Riya Sett, Farshid Hassani, Duc Phan, Shabir Barzanjeh, András Vukics and Johannes M. Fink"
+            },
+            {
+              "label": "论文",
+              "url": "https://doi.org/10.1103/PRXQuantum.5.010327"
+            },
+            {
+              "label": "数据集",
+              "url": "https://doi.org/10.5281/zenodo.10518321"
+            },
+            {
+              "label": "许可",
+              "value": "CC BY 4.0",
+              "url": "https://creativecommons.org/licenses/by/4.0/"
+            },
+            {
+              "label": "原始数据",
+              "value": "Figure1.zip/Figure1/S21_power_sweep_152_data_210823_21h50m19s.txt · R_power_source[60]；I/Q 行 137/263；I²+Q²；作者图窗两端各裁 20 点，除以 A₀²"
+            },
+            {
+              "label": "原始文件 SHA-256",
+              "value": "5cc738af59527f9f32a22bf1785ca9c3b80fab6a9ba646ebe31a9ade48097b48"
+            }
+          ],
+          "notes": [
+            "标定和核验取自同一次功率扫描，共用作者给出的 A₀² 归一化。独立采集复测需要另一条设备记录。",
+            "本记录提供频域透射功率。页面上方的入射波、出射波、相位与积分 I/Q 来自教学腔模型。"
+          ],
+          "parameters": {
+            "resonanceGHz": 10.470155898326675,
+            "linewidthMHz": 8.074257156044785,
+            "peakTransmissionPower": 0.21675220135882028
+          },
+          "validation": {
+            "method": "within-scan-frequency-holdout",
+            "calibrationCount": 46,
+            "holdoutCount": 15,
+            "rmse": 0.0008898182671652303,
+            "mae": 0.0007477821210410631,
+            "unit": "a.u."
+          },
+          "series": [
+            {
+              "label": "归一化透射功率",
+              "xLabel": "探测频率 (GHz)",
+              "yLabel": "归一化透射功率 (a.u.)",
+              "points": [
+                {
+                  "x": 10.4402,
+                  "y": 0.00320643748694,
+                  "predicted": 0.0038665782192421516,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4412,
+                  "y": 0.00344516979576,
+                  "predicted": 0.004133076119805758,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4422,
+                  "y": 0.00372639817066,
+                  "predicted": 0.004427901575815121,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4432,
+                  "y": 0.00400899705524,
+                  "predicted": 0.0047551836566040746,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4442,
+                  "y": 0.00435148459341,
+                  "predicted": 0.005119825300746294,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4452,
+                  "y": 0.00473213493001,
+                  "predicted": 0.0055276823409737795,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4462,
+                  "y": 0.00512161025467,
+                  "predicted": 0.0059857922128145535,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4472,
+                  "y": 0.00558679115554,
+                  "predicted": 0.006502668538134989,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4482,
+                  "y": 0.00613432217036,
+                  "predicted": 0.007088683865001688,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4492,
+                  "y": 0.00678713687173,
+                  "predicted": 0.007756571540211821,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4502,
+                  "y": 0.00752109584393,
+                  "predicted": 0.008522090238877362,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4512,
+                  "y": 0.00837818958731,
+                  "predicted": 0.009404912984905266,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4522,
+                  "y": 0.00937213983577,
+                  "predicted": 0.010429829511419216,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4532,
+                  "y": 0.0105217006096,
+                  "predicted": 0.01162839111133983,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4542,
+                  "y": 0.0118595279308,
+                  "predicted": 0.013041187881999105,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4552,
+                  "y": 0.0134677766481,
+                  "predicted": 0.014721040704379051,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4562,
+                  "y": 0.0153841151964,
+                  "predicted": 0.01673753191096911,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4572,
+                  "y": 0.0177792899229,
+                  "predicted": 0.019183516076451572,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4582,
+                  "y": 0.0207411044781,
+                  "predicted": 0.02218458436136853,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4592,
+                  "y": 0.0243013855134,
+                  "predicted": 0.025912951234734475,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4602,
+                  "y": 0.0289235405699,
+                  "predicted": 0.030607928368900948,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4612,
+                  "y": 0.0350208420384,
+                  "predicted": 0.036605978089656606,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4622,
+                  "y": 0.0429803232799,
+                  "predicted": 0.04438379069099822,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4632,
+                  "y": 0.0535458057116,
+                  "predicted": 0.054615888632904265,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4642,
+                  "y": 0.0674608707234,
+                  "predicted": 0.06823717177613751,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4652,
+                  "y": 0.0859070191079,
+                  "predicted": 0.08646042811887418,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4662,
+                  "y": 0.110760144034,
+                  "predicted": 0.1105786476961306,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4672,
+                  "y": 0.142246980697,
+                  "predicted": 0.14110688707666327,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4682,
+                  "y": 0.176911749997,
+                  "predicted": 0.17554786379619244,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4692,
+                  "y": 0.205734157339,
+                  "predicted": 0.2052454738530212,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4702,
+                  "y": 0.21570919529,
+                  "predicted": 0.21672633849179412,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4712,
+                  "y": 0.201672885315,
+                  "predicted": 0.2031632609032249,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4722,
+                  "y": 0.171559439857,
+                  "predicted": 0.172523184113201,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4732,
+                  "y": 0.138049930459,
+                  "predicted": 0.138185834520249,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4742,
+                  "y": 0.108943419057,
+                  "predicted": 0.10818907066238394,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4752,
+                  "y": 0.0860736365176,
+                  "predicted": 0.08463343985199312,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4762,
+                  "y": 0.0683688746153,
+                  "predicted": 0.0668700404517756,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4772,
+                  "y": 0.0550264451454,
+                  "predicted": 0.053592761598440335,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4782,
+                  "y": 0.0449497935861,
+                  "predicted": 0.043610554161126344,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4792,
+                  "y": 0.0373041974922,
+                  "predicted": 0.036013508132476446,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4802,
+                  "y": 0.0312788997704,
+                  "predicted": 0.030147155753160737,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4812,
+                  "y": 0.0264898010009,
+                  "predicted": 0.02554929184166238,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4822,
+                  "y": 0.0226577608124,
+                  "predicted": 0.02189354282981834,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4832,
+                  "y": 0.0194837999457,
+                  "predicted": 0.018947559963922854,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4842,
+                  "y": 0.0170395659858,
+                  "predicted": 0.016543949881321626,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4852,
+                  "y": 0.0149718408558,
+                  "predicted": 0.014560490026592656,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4862,
+                  "y": 0.0133016384859,
+                  "predicted": 0.012906707485356488,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4872,
+                  "y": 0.0117878784519,
+                  "predicted": 0.011514725648097654,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4882,
+                  "y": 0.0105859352322,
+                  "predicted": 0.010332961384877678,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4892,
+                  "y": 0.00946976826163,
+                  "predicted": 0.009321734407723044,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4902,
+                  "y": 0.00856791245671,
+                  "predicted": 0.008450170520741767,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4912,
+                  "y": 0.00780045327588,
+                  "predicted": 0.0076939898789747385,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4922,
+                  "y": 0.00712250328665,
+                  "predicted": 0.007033907736180619,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4932,
+                  "y": 0.0065068839148,
+                  "predicted": 0.006454464210482878,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4942,
+                  "y": 0.00598814973671,
+                  "predicted": 0.005943158167094958,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4952,
+                  "y": 0.00549371416374,
+                  "predicted": 0.005489799204750372,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4962,
+                  "y": 0.00509433001458,
+                  "predicted": 0.005086017824809523,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4972,
+                  "y": 0.00470353338335,
+                  "predicted": 0.004724891563383791,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.4982,
+                  "y": 0.00439332204621,
+                  "predicted": 0.004400657010051353,
+                  "role": "holdout"
+                },
+                {
+                  "x": 10.4992,
+                  "y": 0.00411734199688,
+                  "predicted": 0.004108486059208891,
+                  "role": "calibration"
+                },
+                {
+                  "x": 10.5002,
+                  "y": 0.0038712709629,
+                  "predicted": 0.0038443106450163334,
+                  "role": "calibration"
+                }
+              ],
+              "metrics": [
+                {
+                  "label": "拟合腔频",
+                  "value": "10.470156 GHz"
+                },
+                {
+                  "label": "加载线宽",
+                  "value": "8.074 MHz"
+                },
+                {
+                  "label": "留出 RMSE · 15 点",
+                  "value": "0.000890 a.u."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    </script>
+    <script id="q11-twin-comparison">
+      (() => {
+        // These hashes come from config/qutip-single-archives.json. The exported JSON
+        // contains the registered hashes and per-block means, not the raw NPZ bytes.
+        const registered = {
+          measure: {
+            startedAt: "2026-11-26T01:32:44.701154+08:00",
+            acquiredAt: "2026-11-26T01:36:23.505375+08:00",
+            files: {
+              "plan.json": "cbe90e80d761830c5bf40664927fd456665d57660b0a45571a3240d9854006bb",
+              "compiled_plan.json": "a40f0b592bbd165eabf269b1764578cb551e6555a13cb5ba1540609fbf517d3f",
+              "axes.json": "33d1830e90bb0fce6e9912cc6b05f4865fc1de86fa4063ed3dde8fc0d46f6d0f",
+              "raw_scan.npz": "e9cdee2c0d405c0e162c1808a191d3cc9cbd8c9b35015276009e0340987b6e72",
+              "status.json": "b74ae222a59be0cc1d155aca46cf2242c92c8f8c1186f73d37bf89dc96e1c787",
+            },
+            planHash: "7acfa48c6956e7dfa24d59bc84b2109db38a677a6df419511d3312472bb38b63",
+          },
+          verify: {
+            startedAt: "2026-11-26T01:36:32.391989+08:00",
+            acquiredAt: "2026-11-26T01:40:07.544026+08:00",
+            files: {
+              "plan.json": "00a0b072b95a37d6a8d7b88910e742a28cc9f1dcd94d24bc510f2c9f7be3fbd4",
+              "compiled_plan.json": "b9f9cbd5cd1d8d06127b52603c93547539b9408b714c590d72d06874e65aac18",
+              "axes.json": "f54f0d4859d8db3732c9e97e89d40b5d0150841cb0b69ba9d7214809a17408c9",
+              "raw_scan.npz": "a8c0c1165be9c5e7c11933a3baaa811968ea75c317df586086b3ec92e81928af",
+              "status.json": "c0b4ee01020769e3037eeed6022ac8f436242fd8321383b5929de74b74cf1095",
+            },
+            planHash: "71e3e36a76f4cf2bce557045ba9ccea85f19e9bf1a6024bf3b89112c9727d7e9",
+          },
+        };
+        const method = "ro_resonator_survey";
+        const same = (a, b) =>
+          Number.isFinite(a) &&
+          Number.isFinite(b) &&
+          Math.abs(a - b) <= 1e-10 * Math.max(1, Math.abs(a), Math.abs(b));
+        const text = (v) => typeof v === "string" && v.trim().length > 0;
+        function check(ok, detail) {
+          if (!ok) throw new Error("Q11 报告无法匹配：" + detail);
+        }
+
+        function source(plan, stage) {
+          const ref = registered[stage];
+          check(
+            plan?.id === "q11-cavity-" + stage &&
+              plan.stage === stage &&
+              plan.procedureId === method &&
+              plan.orderedQubits?.length === 1 &&
+              plan.orderedQubits[0] === "Q11" &&
+              plan.quantity === "iq_mean" &&
+              plan.unit === "a.u.",
+            "需要已登记的 Q11 腔谱首测和独立复测",
+          );
+          check(
+            text(plan.workflowId) &&
+              text(plan.attemptId) &&
+              plan.operationId === plan.attemptId + "/" + stage &&
+              text(plan.chipId) &&
+              plan.startedAt === ref.startedAt &&
+              plan.acquiredAt === ref.acquiredAt &&
+              plan.planHash === ref.planHash,
+            "操作归属或控制计划摘要不符",
+          );
+          check(
+            Array.isArray(plan.artifacts) &&
+              Object.entries(ref.files).every(([name, sha]) => {
+                const matches = plan.artifacts.filter((entry) => entry?.name === name);
+                return matches.length === 1 && matches[0].sha256 === sha;
+              }),
+            "归档文件摘要与登记不符",
+          );
+          const axis = plan.axes?.[0],
+            controls = plan.controls;
+          check(
+            plan.axes.length === 1 &&
+              axis?.name === "readout_frequency_hz" &&
+              axis.unit === "Hz" &&
+              Array.isArray(axis.values) &&
+              axis.values.length > 0 &&
+              (stage !== "verify" || axis.values.length === 61) &&
+              axis.values.every((x, k, a) => Number.isFinite(x) && x > 0 && (!k || x > a[k - 1])),
+            "冻结计划缺少递增的读出频率轴（Hz）",
+          );
+          check(
+            Array.isArray(controls?.segmentsByPoint) &&
+              controls.segmentsByPoint.length === axis.values.length &&
+              controls.segmentsByPoint.every((segs, n) => {
+                if (!Array.isArray(segs)) return false;
+                const read = segs.filter((seg) => seg?.channel === "Read in");
+                return read.length > 0 && read.every((seg) => seg.frequencyHz === axis.values[n]);
+              }),
+            "频率轴与每点编译的读出脉冲不一致",
+          );
+          return axis.values;
+        }
+        function fitMatches(fit) {
+          return (
+            fit?.kind === "complex_cavity" &&
+            Number.isFinite(fit.receiverPhaseSlopeRadPerHz) &&
+            Number.isFinite(fit.referenceHz) &&
+            [fit.offset, fit.gain].every(
+              (pair) => Array.isArray(pair) && pair.length === 2 && pair.every(Number.isFinite),
+            )
+          );
+        }
+        function verifyPrediction(p, f, model) {
+          const fit = model.calibrationFit;
+          const z = (2 * (f - model.resonanceHz)) / model.linewidthHz,
+            denom = 1 + z * z;
+          const i = fit.offset[0] + (fit.gain[0] + fit.gain[1] * z) / denom;
+          const q = fit.offset[1] + (fit.gain[1] - fit.gain[0] * z) / denom;
+          const phase = (f - fit.referenceHz) * fit.receiverPhaseSlopeRadPerHz;
+          check(
+            same(p?.responseI, i * Math.cos(phase) - q * Math.sin(phase)) &&
+              same(p?.responseQ, i * Math.sin(phase) + q * Math.cos(phase)) &&
+              same(p.responseMagnitude, Math.hypot(p.responseI, p.responseQ)),
+            "预测未使用冻结复增益、相位和线宽",
+          );
+        }
+        function verifyMeasurements(row) {
+          const observed = Number.isFinite(row.i) && Number.isFinite(row.q);
+          check(observed || (row.i == null && row.q == null), "存在不完整或非数值 I/Q");
+          check(Array.isArray(row.captures), "缺少复测采集块");
+          let shots = 0,
+            i = 0,
+            q = 0;
+          for (const capture of row.captures) {
+            check(Array.isArray(capture?.blocks), "缺少复测采集块");
+            for (const block of capture.blocks) {
+              check(Number.isInteger(block?.shots) && block.shots >= 0, "分块 shots 不合法");
+              if (!block.shots) continue;
+              check(Number.isFinite(block.i) && Number.isFinite(block.q), "分块 I/Q 不完整");
+              shots += block.shots;
+              i += block.i * block.shots;
+              q += block.q * block.shots;
+            }
+          }
+          check(
+            observed
+              ? !row.missing && shots > 0 && same(row.i, i / shots) && same(row.q, q / shots)
+              : shots === 0,
+            "复测 I/Q 与采集块的加权均值不符",
+          );
+          return observed;
+        }
+        window.importQ11Comparison = (report) => {
+          const j = report,
+            calibration = j?.calibrationSource,
+            target = j?.targetSource,
+            plan = j?.plan,
+            model = j?.model,
+            comp = j?.comparison;
+          check(
+            j?.status === "completed" &&
+              j.mode === "comparison" &&
+              j.engine === "QuTiP" &&
+              text(j.engineVersion) &&
+              j.procedureId === method &&
+              j.orderedQubits?.length === 1 &&
+              j.orderedQubits[0] === "Q11",
+            "请选择科学工作台已完成的 Q11 腔谱对照 JSON",
+          );
+          source(calibration, "measure");
+          const axis = source(target, "verify"),
+            frozen = source(plan, "verify");
+          check(
+            calibration.workflowId === target.workflowId &&
+              calibration.chipId === target.chipId &&
+              calibration.chipVersionId === target.chipVersionId &&
+              calibration.operationId !== target.operationId &&
+              plan.operationId === target.operationId &&
+              plan.chipId === target.chipId &&
+              plan.workflowId === target.workflowId &&
+              j.planHash === target.planHash &&
+              axis.length === frozen.length &&
+              axis.every((f, n) => f === frozen[n]),
+            "首测、复测和冻结计划没有指向同一工作流、芯片或扫描轴",
+          );
+          for (const field of ["acquisitionPhaseRad", "readoutAmplitude", "readoutWidthS", "readoutStartS"])
+            check(
+              [plan, target, calibration].every(
+                (s) => Number.isFinite(s.controls[field]) && s.controls[field] === target.controls[field],
+              ),
+              "首复测读出参考条件不同（" + field + "）",
+            );
+          const raw = registered.verify.files["raw_scan.npz"],
+            firstRaw = registered.measure.files["raw_scan.npz"];
+          check(
+            model?.calibrationPlanHash === calibration.planHash &&
+              model.calibrationRawSha256 === firstRaw &&
+              model.calibrationOperationId === calibration.operationId &&
+              fitMatches(model.calibrationFit) &&
+              Number.isFinite(model.resonanceHz) &&
+              Number.isFinite(model.linewidthHz) &&
+              model.linewidthHz > 0,
+            "缺少由首测复 I/Q 标定的相同参考面传输函数",
+          );
+          check(
+            [j.predictionHash, j.modelHash].every((h) => typeof h === "string" && /^[a-f0-9]{64}$/.test(h)) &&
+              Number.isFinite(Date.parse(j.predictionFrozenAt)) &&
+              Date.parse(j.predictionFrozenAt) <= Date.parse(j.endedAt) &&
+              comp?.predictionQuantity === "responseMagnitude" &&
+              comp.quantity === "iq_mean" &&
+              comp.unit === "a.u." &&
+              comp.diagnostics?.some(
+                (d) =>
+                  d.sources?.includes(target.id) &&
+                  d.evidence?.planHash === plan.planHash &&
+                  d.evidence?.targetRawSha256 === raw,
+              ),
+            "导出缺少冻结预测或目标实测证据",
+          );
+          check(
+            [comp.rows, j.predictions].every(
+              (values) => Array.isArray(values) && values.length === axis.length,
+            ) &&
+              j.completed === axis.length &&
+              j.total === axis.length,
+            "逐点结果与冻结扫描点数不符",
+          );
+          const iSeries = [],
+            qSeries = [];
+          let count = 0,
+            residualSquares = 0,
+            sumI = 0,
+            sumQ = 0;
+          axis.forEach((hz, n) => {
+            const row = comp.rows[n],
+              pred = j.predictions[n];
+            check(
+              row?.coordinate === hz &&
+                row?.observables?.responseI === pred?.responseI &&
+                row?.observables?.responseQ === pred?.responseQ,
+              "预测与复测坐标或报告副本不符",
+            );
+            verifyPrediction(pred, hz, model);
+            const measured = verifyMeasurements(row);
+            const role = row.excluded ? "excluded" : measured ? "independent" : "missing";
+            for (const [series, y, predicted] of [
+              [iSeries, row.i, pred.responseI],
+              [qSeries, row.q, pred.responseQ],
+            ])
+              series.push({ x: hz / 1e9, y: role === "independent" ? y : null, predicted, role });
+            if (role === "independent") {
+              count++;
+              const di = row.i - pred.responseI,
+                dq = row.q - pred.responseQ;
+              residualSquares += di * di + dq * dq;
+              sumI += di;
+              sumQ += dq;
+            }
+          });
+          check(count > 0, "没有可用于验证的独立复测 I/Q 点");
+          const rmse = Math.sqrt(residualSquares / count),
+            nfmt = (value, unit) => Number(value.toPrecision(6)) + " " + unit;
+          const result = {
+            recordId: j.id,
+            device: "八号机 · Q11",
+            title: "八号机 Q11 · 独立复测腔谱",
+            source: "本机导入的 QuTiP 对照报告",
+            model: "复数腔传输 + 接收链复增益与相位",
+            modelNote: "首测标定腔的中心频率、线宽和接收机响应，冻结后在独立复测的原始频点预测解调 I、Q。",
+            xLabel: "读出频率 (GHz)",
+            yLabel: "解调 I / Q (a.u.)",
+            series: [
+              { label: "解调 I", points: iSeries },
+              { label: "解调 Q", points: qSeries },
+            ],
+            metrics: [
+              { label: "复测有效点", value: count + " / " + axis.length },
+              { label: "复数 RMSE", value: nfmt(rmse, "a.u.") },
+              { label: "I 平均偏差", value: nfmt(sumI / count, "a.u.") },
+              { label: "Q 平均偏差", value: nfmt(sumQ / count, "a.u.") },
+            ],
+            notes: [
+              "复数 RMSE = √平均(ΔI² + ΔQ²)，Δ 为独立复测减冻结预测。排除点与缺点均不参与评分。",
+              "本页核对登记摘要、冻结预测及分块均值。原始 NPZ 的字节核验由生成报告的台站执行。",
+              "观测量为接收端解调积分后的 I/Q 均值，功率与纳秒时域波形需各自的原始证据。",
+            ],
+            provenance: [
+              { label: "校准操作", value: calibration.operationId },
+              { label: "复测操作", value: target.operationId },
+              { label: "首测原始 SHA-256", value: firstRaw },
+              { label: "复测原始 SHA-256", value: raw },
+              { label: "预测冻结时间", value: j.predictionFrozenAt },
+              { label: "预测 SHA-256（报告登记）", value: j.predictionHash },
+            ],
+            count,
+            total: axis.length,
+            rmse,
+            id: j.id,
+            engineVersion: j.engineVersion,
+            calibrationOperation: calibration.operationId,
+            targetOperation: target.operationId,
+            calibrationRawSha256: firstRaw,
+            targetRawSha256: raw,
+            planHash: j.planHash,
+            modelHash: j.modelHash,
+            predictionHash: j.predictionHash,
+          };
+          return result;
+        };
+      })();
+    </script>
+
+    <script id="twin-comparison-view">
+      (() => {
+        const panel = document.getElementById("twinCompare");
+        const get = (id) => document.getElementById(id);
+        const svg = get("twinPlot");
+        let bundle = null,
+          series = null,
+          points = [],
+          selected = 0,
+          plot = null;
+        const countFormat = new Intl.NumberFormat("zh-CN", {
+          maximumSignificantDigits: 8,
+          useGrouping: false,
+        });
+        const valueText = (value) => (Number.isFinite(value) ? countFormat.format(value) : "—");
+        const roleNames = {
+          calibration: "标定用点",
+          fit: "标定用点",
+          training: "标定用点",
+          holdout: "留出核验",
+          validation: "核验点",
+          independent: "独立复测",
+          missing: "缺少实测",
+          excluded: "已从评分排除",
+        };
+        const asArray = (v) => (Array.isArray(v) ? v : v ? [v] : []);
+        function row(label, value) {
+          const wrap = document.createElement("div");
+          const dt = document.createElement("dt"),
+            dd = document.createElement("dd");
+          dt.textContent = label;
+          dd.textContent = value;
+          wrap.append(dt, dd);
+          return wrap;
+        }
+        function entryText(item) {
+          if (typeof item === "string") return item;
+          if (!item || typeof item !== "object") return "";
+          return [item.label, item.value ?? item.url ?? item.path].filter((v) => v != null).join(" · ");
+        }
+        function element(tag, attrs, content) {
+          const result = document.createElementNS("http://www.w3.org/2000/svg", tag);
+          for (const [k, v] of Object.entries(attrs)) result.setAttribute(k, String(v));
+          if (content != null) result.textContent = content;
+          return result;
+        }
+        function extent(values) {
+          let min = Infinity,
+            max = -Infinity;
+          for (const v of values)
+            if (Number.isFinite(v)) {
+              min = Math.min(min, v);
+              max = Math.max(max, v);
+            }
+          if (!Number.isFinite(min)) return [0, 1];
+          if (min === max) {
+            const pad = Math.max(1e-9, Math.abs(min) * 0.1, min === 0 ? 0.1 : 0);
+            return [min - pad, max + pad];
+          }
+          return [min, max];
+        }
+        function tickLabel(value, step) {
+          if (Math.abs(value) > 1e7 || (value !== 0 && Math.abs(value) < 1e-4))
+            return Number(value.toPrecision(7)).toExponential().replace("e+", "e");
+          const digits = Math.max(0, Math.min(8, 1 - Math.floor(Math.log10(step))));
+          return Number(value.toFixed(digits)).toString();
+        }
+        function cursor() {
+          if (!points.length) return;
+          const p = points[selected];
+          get("twinIndex").textContent = selected + 1 + " / " + points.length;
+          get("twinPoint").value = String(selected);
+          get("twinX").textContent = valueText(p.x);
+          get("twinObserved").textContent = valueText(p.y);
+          get("twinPredicted").textContent = valueText(p.predicted);
+          get("twinResidual").textContent = valueText(
+            Number.isFinite(p.predicted) && Number.isFinite(p.y) ? p.y - p.predicted : null,
+          );
+          const role = roleNames[p.role] ?? p.role;
+          get("twinPointRole").textContent = role ? "该点用途 · " + role : "";
+          get("twinPointRole").hidden = !role;
+          get("twinPoint").setAttribute(
+            "aria-valuetext",
+            selected +
+              1 +
+              " / " +
+              points.length +
+              "，记录 " +
+              valueText(p.y) +
+              "，模型 " +
+              valueText(p.predicted),
+          );
+          if (!plot) return;
+          const x = plot.x(p.x),
+            y = plot.y(Number.isFinite(p.y) ? p.y : p.predicted);
+          get("twinCursor").setAttribute("x1", x);
+          get("twinCursor").setAttribute("x2", x);
+          get("twinSelected").setAttribute("cx", x);
+          get("twinSelected").setAttribute("cy", y);
+        }
+        function draw() {
+          if (!series || !points.length || !panel.open) return;
+          const width = Math.round(svg.getBoundingClientRect().width);
+          if (width < 100) return;
+          const small = width < 540,
+            height = small ? 192 : 234,
+            right = width - 15,
+            top = 22,
+            bottom = height - 40;
+          const xr = extent(points.map((p) => p.x)),
+            yr = extent(points.flatMap((p) => [p.y, p.predicted]));
+          const ySpan = yr[1] - yr[0];
+          yr[0] -= ySpan * 0.05;
+          yr[1] += ySpan * 0.05;
+          const yStep = (yr[1] - yr[0]) / 4,
+            xDiv = small ? 2 : 4,
+            xStep = (xr[1] - xr[0]) / xDiv;
+          const yTicks = Array.from({ length: 5 }, (_, i) => yr[0] + i * yStep);
+          const left = Math.max(38, ...yTicks.map((v) => tickLabel(v, yStep).length * 6.5 + 9));
+          const x = (v) => left + ((v - xr[0]) / (xr[1] - xr[0])) * (right - left);
+          const y = (v) => bottom - ((v - yr[0]) / (yr[1] - yr[0])) * (bottom - top);
+          const out = [];
+          const label = (xx, yy, value, anchor = "start") =>
+            element("text", { x: xx, y: yy, "font-size": 11, fill: "#536965", "text-anchor": anchor }, value);
+          const line = (x1, y1, x2, y2, attrs = {}) =>
+            element("line", { x1, y1, x2, y2, stroke: "#d4dfd6", "stroke-width": 1, ...attrs });
+          for (const v of yTicks)
+            out.push(line(left, y(v), right, y(v)), label(left - 5, y(v) + 3, tickLabel(v, yStep), "end"));
+          for (let i = 0; i <= xDiv; i++) {
+            const v = xr[0] + i * xStep;
+            out.push(
+              line(x(v), top, x(v), bottom, { "stroke-dasharray": "2 4" }),
+              label(
+                x(v),
+                bottom + 16,
+                tickLabel(v, xStep),
+                i === 0 ? "start" : i === xDiv ? "end" : "middle",
+              ),
+            );
+          }
+          out.push(
+            label(6, 13, series.yLabel || bundle.yLabel || "记录值"),
+            label((left + right) / 2, height - 4, series.xLabel || bundle.xLabel || "实验坐标", "middle"),
+          );
+          let path = "",
+            connected = false;
+          for (const p of points) {
+            if (!Number.isFinite(p.predicted)) {
+              connected = false;
+              continue;
+            }
+            path += (connected ? " L" : " M") + x(p.x).toFixed(2) + " " + y(p.predicted).toFixed(2);
+            connected = true;
+          }
+          if (path)
+            out.push(
+              element("path", {
+                id: "twinPredictionLine",
+                d: path,
+                fill: "none",
+                stroke: "#76558e",
+                "stroke-width": 2,
+                "stroke-linejoin": "round",
+              }),
+            );
+          for (const p of points) {
+            if (!Number.isFinite(p.y)) continue;
+            const holdout = p.role === "holdout",
+              excluded = p.role === "excluded";
+            out.push(
+              element("circle", {
+                cx: x(p.x),
+                cy: y(p.y),
+                r: holdout ? 3.2 : points.length > 250 ? 1.4 : 2.65,
+                fill: holdout ? "#fffefa" : excluded ? "#a9aca9" : "#087b70",
+                stroke: holdout ? "#aa602d" : "none",
+                "stroke-width": 1.6,
+              }),
+            );
+          }
+          out.push(
+            line(left, top, left, bottom, { id: "twinCursor", stroke: "#a5633b", "stroke-dasharray": "3 3" }),
+          );
+          out.push(
+            element("circle", {
+              id: "twinSelected",
+              r: 5.3,
+              fill: "none",
+              stroke: "#a5633b",
+              "stroke-width": 1.8,
+            }),
+          );
+          svg.setAttribute("viewBox", "0 0 " + width + " " + height);
+          svg.replaceChildren(...out);
+          plot = { x, y, width };
+          cursor();
+        }
+        function selectSeries(index) {
+          series = bundle.series?.[index] || null;
+          plot = null;
+          selected = 0;
+          points = (series?.points || []).filter(
+            (p) => p && Number.isFinite(p.x) && (Number.isFinite(p.y) || Number.isFinite(p.predicted)),
+          );
+          get("twinPlotArea").hidden = !points.length;
+          get("twinHoldoutKey").hidden = !points.some((p) => p.role === "holdout");
+          get("twinChartQuantity").textContent = series?.label || "";
+          get("twinModelKey").hidden = !points.some((p) => Number.isFinite(p.predicted));
+          get("twinXLabel").textContent = series?.xLabel || bundle.xLabel || "实验坐标";
+          get("twinPoint").max = String(Math.max(points.length - 1, 0));
+          get("twinPoint").disabled = points.length < 2;
+          const metrics = series?.metrics ?? bundle.metrics ?? [];
+          get("twinMetrics").replaceChildren(...metrics.map((m) => row(m.label, m.value)));
+          get("twinMetrics").hidden = !metrics.length;
+          cursor();
+          draw();
+        }
+        window.renderTwinComparison = (next) => {
+          bundle = next || {};
+          const sets = Array.isArray(bundle.series) ? bundle.series : [];
+          get("twinTitle").textContent = bundle.title || "实验对照";
+          get("twinSummary").textContent = [bundle.title, bundle.device].filter(Boolean).join(" · ");
+          get("twinSource").textContent = [bundle.source, bundle.recordId].filter(Boolean).join(" · ");
+          get("twinSeriesRow").hidden = sets.length < 2;
+          get("twinSeries").replaceChildren(
+            ...sets.map((s, i) => {
+              const o = document.createElement("option");
+              o.value = String(i);
+              o.textContent = s.label || String(i + 1);
+              return o;
+            }),
+          );
+          const provenance = asArray(bundle.provenance).map(entryText).filter(Boolean);
+          const evidence = [
+            ["记录 ID", bundle.recordId],
+            ["设备 / 通道", bundle.device],
+            ["记录来源", bundle.source],
+            ["模型", bundle.model],
+            ["参数与验证", bundle.modelNote],
+          ];
+          provenance.forEach((s, i) => evidence.push([i ? "" : "依据", s]));
+          get("twinEvidence").replaceChildren(
+            ...evidence.filter((e) => e[1] != null && e[1] !== "").map(([k, v]) => row(k, v)),
+          );
+          const notes = asArray(bundle.notes).map(entryText).filter(Boolean);
+          get("twinNotes").replaceChildren(
+            ...notes.map((s) => {
+              const li = document.createElement("li");
+              li.textContent = s;
+              return li;
+            }),
+          );
+          get("twinNotes").hidden = !notes.length;
+          selectSeries(0);
+        };
+        get("twinSeries").addEventListener("change", (e) => selectSeries(Number(e.target.value)));
+        get("twinPoint").addEventListener("input", (e) => {
+          selected = Number(e.target.value);
+          cursor();
+        });
+        svg.addEventListener("click", (e) => {
+          if (!plot || !points.length) return;
+          const rect = svg.getBoundingClientRect(),
+            px = ((e.clientX - rect.left) / rect.width) * plot.width;
+          const index = points.reduce(
+            (best, p, i) => (Math.abs(plot.x(p.x) - px) < Math.abs(plot.x(points[best].x) - px) ? i : best),
+            0,
+          );
+          selected = index;
+          cursor();
+        });
+        panel.addEventListener("toggle", draw);
+        if ("ResizeObserver" in window)
+          new ResizeObserver(() => {
+            if (panel.open && (!plot || Math.round(svg.getBoundingClientRect().width) !== plot.width)) draw();
+          }).observe(panel);
+        if (location.hash === "#twinCompare") panel.open = true;
+      })();
+    </script>
+
+    <script>
+      (() => {
+        const get = (id) => document.getElementById(id);
+        const panel = get("twinCompare"),
+          selector = get("twinDataset"),
+          input = get("twinReport");
+        const reference = JSON.parse(get("twin-reference-data").textContent);
+        const waiting = {
+          title: "八号机 Q11 · 等待台站报告",
+          device: "Q11",
+          source: "本页尚未载入设备复测点",
+          series: [],
+          model: "QuTiP · 已标定的腔复传输",
+          modelNote: "台站以首测标定接收链，用冻结参数预测独立复测。",
+        };
+        let stationReport = null,
+          request = 0;
+        function choose() {
+          const station = selector.value === "q11";
+          get("twinStation").hidden = !station;
+          get("twinPaper").hidden = station;
+          window.renderTwinComparison(station ? (stationReport ?? waiting) : reference[selector.value]);
+        }
+        selector.addEventListener("change", choose);
+        input.addEventListener("change", async () => {
+          const file = input.files[0];
+          if (!file) return;
+          const revision = ++request;
+          get("twinImportState").textContent = "正在读取 " + file.name;
+          try {
+            const report = window.importQ11Comparison(JSON.parse(await file.text()));
+            if (request !== revision) return;
+            stationReport = report;
+            get("twinImportState").textContent =
+              "已载入 " + file.name + "，复测有效点 " + report.count + " / " + report.total + "。";
+          } catch (error) {
+            if (request !== revision) return;
+            get("twinImportState").textContent =
+              (error instanceof SyntaxError ? "文件不是有效的 JSON。" : String(error.message || error)) +
+              (stationReport ? " 当前图保留上次成功导入的报告。" : "");
+          } finally {
+            if (revision === request) {
+              input.value = "";
+              choose();
+            }
+          }
+        });
+        get("twinJump").addEventListener("click", () => {
+          panel.open = true;
+        });
+        if (location.hash === "#twinCompare") panel.open = true;
+        choose();
+      })();
+    </script>
     <script id="cavity-transfer-model">
       // Linear weak-probe transmission of a side-coupled resonator, with unity through background.
       // The physical voltage is Re{(I+jQ) exp(+j 2π f_probe (t−t_start))}.
@@ -4128,6 +6393,37 @@
             edges: sampleEdges,
           };
         }
+        function boundPorts(node) {
+          const idle =
+            "八号机 Q11 的 v3 配置模板：XY 板 0 / 通道 0，读出激励 板 8 / 通道 0，采集 板 0 / 通道 0。";
+          if (!linked) return idle;
+          const station = snapshot?.stationRoutes;
+          if (!station || station.workflowId !== workflowId) return "这次蓝图尚无已绑定的台站路由。";
+          const routes = station.routes ?? {};
+          const resource =
+            node?.resourceId || (Object.keys(routes).length === 1 ? Object.keys(routes)[0] : null);
+          if (!resource || !Object.hasOwn(routes, resource)) return "当前节点缺少对应资源的端口绑定。";
+          const channels = routes[resource],
+            labels = { drive: "XY 驱动", excite: "读出激励", receive: "读出采集" };
+          const lines = Object.entries(labels).flatMap(([key, label]) => {
+            const entry = channels?.[key],
+              pair = entry?.pair;
+            if (
+              !Array.isArray(pair) ||
+              pair.length !== 2 ||
+              !pair.every((v) => Number.isInteger(v) && v >= 0)
+            )
+              return [];
+            return [label + " " + (entry.physical ? "板 " : "逻辑 ") + pair[0] + " / 通道 " + pair[1]];
+          });
+          return lines.length
+            ? (disconnected ? "上次蓝图冻结路由 · " : "蓝图冻结路由 · ") +
+                resource +
+                " · " +
+                lines.join("，") +
+                "。"
+            : "该资源尚无已登记的测控端口。";
+        }
         function inspectionPanel(blueprint, run) {
           const { nodes, edges, currentId, rabiId } = blueprint;
           const active = nodes.find((node) => node.id === currentId);
@@ -4244,6 +6540,7 @@
             disconnected: linked && disconnected,
           });
           window.drawBlueprintEdges?.(edges, selected?.id ?? null);
+          $("stationBinding").textContent = boundPorts(selected);
           window.updateCircuitLink?.(selected?.kind ?? null, isRabi ? run.stage : null, {
             selectedId: selected?.id ?? null,
             label: selected?.label,

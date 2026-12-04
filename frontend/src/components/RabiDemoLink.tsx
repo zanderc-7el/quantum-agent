@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { ExternalLink } from "lucide-react";
 import type { Workflow } from "../types";
+import type { WorkspaceGateway } from "../lib/workspaceGateway";
+import { demoStationRoutes, type BoundStation, type DemoStationRoutes } from "../lib/stationActivity";
 import type { ConnectionState, RemoteGateway } from "../lib/remoteGateway";
 import { liveFeedBinding, subscribeLiveFeed } from "../lib/blueprintLiveFeed";
 import type { RabiFirstPass } from "../lib/rabiDemoSnapshot";
@@ -11,18 +13,33 @@ interface Props {
   workflow: Workflow;
   gateway?: RemoteGateway;
   connection?: ConnectionState;
+  workspaceApi?: WorkspaceGateway;
   demoViewer?: RefObject<Window | null>;
 }
 
-export default function RabiDemoLink({ workflow, gateway, connection, demoViewer }: Props) {
+export default function RabiDemoLink({ workflow, gateway, connection, workspaceApi, demoViewer }: Props) {
   const popup = useRef<Window | null>(null);
   const [ready, setReady] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [feed, setFeed] = useState<RabiFirstPass>();
+  const [station, setStation] = useState<DemoStationRoutes>();
+  const shareRoutes = ready && connection === "live" && workflow.mode === "real";
+  const version = workflow.deploymentVersionId ?? null;
+  useEffect(() => {
+    setStation(undefined);
+    if (!shareRoutes || !workspaceApi || !popup.current || popup.current.closed) return;
+    let current = true;
+    workspaceApi.get<BoundStation>("/workflows/" + encodeURIComponent(workflow.id) + "/station-routes")
+      .then(bound => {
+        if (current && !popup.current?.closed) setStation(demoStationRoutes(bound, workflow.id, version));
+      })
+      .catch(() => { /* This task can still report progress when its port map is unavailable. */ });
+    return () => { current = false; };
+  }, [shareRoutes, workspaceApi, workflow.id, version]);
   const node = rabiDemoNode(workflow);
   const binding = node && liveFeedBinding(workflow.id, node);
   // Follow the executing Rabi attempt even while the operator inspects a different node.
-  // The customer tab receives only first-pass drive settings, never raw IQ or credentials.
+  // The customer tab receives first-pass drive settings and the task-bound port map.
   const watch = ready && connection === "live" && gateway && workflow.mode === "real" && node?.latestAttemptId && binding &&
     binding.expectedOperationId === node.latestAttemptId + "/measure" && node.status === "running";
   useEffect(() => {
@@ -38,7 +55,8 @@ export default function RabiDemoLink({ workflow, gateway, connection, demoViewer
 
   const snapshot = node && rabiDemoSnapshot(workflow, node, feed);
   const disconnected = { type: "rabi-blueprint-disconnected", workflowId: workflow.id };
-  const packet = connection && connection !== "live" ? disconnected : snapshot;
+  const stationRoutes = shareRoutes && station?.workflowId === workflow.id && station.deploymentVersionId === version ? station : undefined;
+  const packet = connection && connection !== "live" ? disconnected : snapshot && stationRoutes ? { ...snapshot, stationRoutes } : snapshot;
   const latest = useRef(packet);
   latest.current = packet;
 
