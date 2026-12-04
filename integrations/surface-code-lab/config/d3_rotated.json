@@ -1,0 +1,156 @@
+{
+  "schema": "qec_experiment_v1",
+  "name": "d3_rotated_circuit",
+  "description": "旋转 d=3、3 轮 Z 存储；H-CZ-H 门分解，独立的测量等待退极化噪声。",
+  "hardware": {
+    "name": "Rotated d3 native H/CZ with measurement-window idle noise",
+    "paper_alignment": {
+      "paper": "https://arxiv.org/html/2610.10531v1",
+      "verified": "Appendix A: five noise types and inclusive probabilities; III.2: PyMatching / correlated PyMatching.",
+      "layout_deviation": "The paper's II.2 uses the unrotated surface code. This experiment uses the rotated layout as a local comparison, so the layout is NOT aligned with the paper.",
+      "implementation_choices": "Stim rotated memory; CX replaced by H(target)-CZ-H(target) in three separate layers before noise injection. p_2q applies to CZ; p_1q to every physical H. Measurement-window idle replaces ordinary idle on waiting qubits used later.",
+      "limitation": "Local H/CZ schedule and a sixth measurement-idle depolarizing channel extend the paper model. This is not exact T1 amplitude damping or a pointwise reproduction of the paper.",
+      "shot_budget": "Interactive budget; not the paper billion-shot campaigns."
+    },
+    "parameters": {
+      "p_1q": 0.001,
+      "p_2q": 0.01,
+      "p_idle": 0.001,
+      "p_reset": 0.005,
+      "p_measure": 0.05,
+      "p_measure_idle": 0.02
+    },
+    "noise_notes": {
+      "p_measure_idle": "Total single-qubit depolarizing probability per measurement/reset waiting window on inactive qubits used again later; replaces ordinary idle in that window. Not an exact T1 relaxation probability.",
+      "p_2q": "Depolarizing probability after each physical CZ; no additional effective CX noise.",
+      "p_1q": "Depolarizing probability after each retained physical H, after optional adjacent-H cancellation.",
+      "timing": "New H and CZ layers each use one reference ordinary-idle interval. Combined MR is one measurement/reset waiting window; no extra reset duration assumed."
+    }
+  },
+  "decoder": "pymatching",
+  "rules": {
+    "one_qubit": "p_1q",
+    "two_qubit": "p_2q",
+    "idle": "p_idle",
+    "measure": "p_measure",
+    "reset": "p_reset",
+    "idle_durations": null,
+    "measurement_idle": "p_measure_idle"
+  },
+  "cases": [
+    {
+      "name": "d3_rotated_Z",
+      "layout": "rotated",
+      "distance": 3,
+      "rounds": 3,
+      "basis": "Z",
+      "entangling_gate": "CZ",
+      "merge_h": true
+    }
+  ],
+  "run": {
+    "shots": 120000,
+    "methods": [
+      "diff",
+      "fd"
+    ],
+    "fd_relative_step": 0.1,
+    "batch_size": 4096,
+    "store_contributions": false,
+    "save_raw_shots": false,
+    "seed": 20261028
+  },
+  "analysis": {
+    "seed": 20261029,
+    "batch_size": 4096,
+    "sweep": {
+      "diff_shots": 30000,
+      "fd_shots_per_point": 3000,
+      "relative_step": 0.1
+    },
+    "steps": {
+      "steps": [
+        0.02,
+        0.05,
+        0.1,
+        0.2,
+        0.4
+      ],
+      "diff_shots": 60000,
+      "fd_shots_per_point": 10000
+    },
+    "variance": {
+      "budgets": [
+        100,
+        300,
+        1000,
+        3000,
+        10000,
+        30000
+      ],
+      "pool_shots": 30000,
+      "bootstrap_repeats": 200,
+      "relative_step": 0.1
+    },
+    "spatial": {
+      "shots": 60000
+    },
+    "default_profile": "precision",
+    "profiles": {
+      "debug": {},
+      "precision": {
+        "sweep": {
+          "diff_shots": 1000000,
+          "fd_shots_per_point": 1000000
+        },
+        "steps": {
+          "diff_shots": 1000000,
+          "fd_shots_per_point": [
+            10000000,
+            1600000,
+            400000,
+            100000,
+            25000
+          ]
+        },
+        "variance": {
+          "pool_shots": 1200000,
+          "budgets": [
+            1000,
+            3000,
+            10000,
+            30000,
+            100000,
+            300000,
+            1200000
+          ]
+        },
+        "spatial": {
+          "shots": 600000
+        }
+      }
+    },
+    "parameters": [
+      "p_1q",
+      "p_2q",
+      "p_idle",
+      "p_measure",
+      "p_reset",
+      "p_measure_idle"
+    ],
+    "scaling": {
+      "scan_scales": [
+        0.2,
+        0.32,
+        0.5,
+        0.8,
+        1.0,
+        1.26,
+        2.0
+      ],
+      "step_scale": 1.0,
+      "variance_scale": 1.0,
+      "spatial_scale": 1.0
+    }
+  }
+}

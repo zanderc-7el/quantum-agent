@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "createdAt": "2026-12-03",
+  "createdAt": "2026-12-05",
   "releaseType": "incremental_complete_source_snapshot",
-  "parentCommit": "af4566cb5f00eb162a71343a7dc935fdb24ef135",
+  "parentCommit": "6b6a9a34fa07a434edd621c1484b8571125f6764",
   "fileManifestIncludesSelf": false,
   "files": [
     {
@@ -2282,8 +2282,8 @@
     },
     {
       "path": "backend/server.py",
-      "bytes": 37348,
-      "sha256": "2e3e69549b3953413098ee2077370b92a28e89107857314154d852f0f02ed5a3"
+      "bytes": 37765,
+      "sha256": "13dc349f821124a3eb81d508dbc9a562d23c9bdc6bd719fa8f70b0655a639d31"
     },
     {
       "path": "backend/shot_accounting.py",
@@ -2369,6 +2369,11 @@
       "path": "backend/supplemental_quality.py",
       "bytes": 18900,
       "sha256": "61b518cdf3ce7ecd10f751c954601a89f719cadba2cf4af06e33bd7f5a420d76"
+    },
+    {
+      "path": "backend/surface_code.py",
+      "bytes": 3713,
+      "sha256": "34b91946ea4ab623ba57c73a8d5206155866dad7521cad7f5622f9a5695ac08c"
     },
     {
       "path": "backend/workflow_budget.py",
@@ -2804,6 +2809,126 @@
       "path": "frontend/public/bloch-lab/ui/workbench.js",
       "bytes": 3768,
       "sha256": "7a28e32f62151e78e97c382240d3b8b07878e2220614651a4dc5005985fc711d"
+    },
+    {
+      "path": "frontend/public/surface-code/analysis.css",
+      "bytes": 6678,
+      "sha256": "a0b67f635a6a81d5f2422ef8d1b2134e806ead8158480d7bb05753acd08a3491"
+    },
+    {
+      "path": "frontend/public/surface-code/analysis.js",
+      "bytes": 10359,
+      "sha256": "487f30c5a91c1e1a3ca6e4963c51a311728831a53d789bb8584c4ef250f2524d"
+    },
+    {
+      "path": "frontend/public/surface-code/api.js",
+      "bytes": 2008,
+      "sha256": "e198f17e1742d61ab402089634c180e8e978600e285429f89e5c409cdd4438c6"
+    },
+    {
+      "path": "frontend/public/surface-code/app.js",
+      "bytes": 18034,
+      "sha256": "834792a69a30b3de8dbe7a3e3b643ca5e03d0f87d3f7a9b71c0dd38886f89134"
+    },
+    {
+      "path": "frontend/public/surface-code/circuit.css",
+      "bytes": 6786,
+      "sha256": "88e8fce5e83abb4b05de6dd6d2756abbec5b6b29583fc77d89ff9b77f95f49df"
+    },
+    {
+      "path": "frontend/public/surface-code/circuit.js",
+      "bytes": 28224,
+      "sha256": "b102c9ab651e8152e0c55f35311c313243fbc02d3bf45fd7a5370d1e1f03979c"
+    },
+    {
+      "path": "frontend/public/surface-code/gate-data.js",
+      "bytes": 3434,
+      "sha256": "999541fff1ea65c645ac65b600128e10bbdeae6b985bc313164cc9a28c45a80c"
+    },
+    {
+      "path": "frontend/public/surface-code/gate-import.css",
+      "bytes": 951,
+      "sha256": "613964b4f2035ec2969aac925c82322dcfac499df25703032ab753fec0bc43c1"
+    },
+    {
+      "path": "frontend/public/surface-code/gate-import.js",
+      "bytes": 5344,
+      "sha256": "1d10edac86333dd7bcbfb5c1a0d3989981e33f2566777893ea3e4defb67f2e46"
+    },
+    {
+      "path": "frontend/public/surface-code/h-gate.example.json",
+      "bytes": 244,
+      "sha256": "c0b92b4d942d4d86905b3daa8d0911524bc37d531c436942c999816cff12a81d"
+    },
+    {
+      "path": "frontend/public/surface-code/hardware.css",
+      "bytes": 8714,
+      "sha256": "e48cb1eafa989201d671c5ca24160796ecba6b75e63adea1798be2d8394196ec"
+    },
+    {
+      "path": "frontend/public/surface-code/hardware.js",
+      "bytes": 21939,
+      "sha256": "f7511fde86559d44fa2de26229fb59543e750def841b661a15d33a9e67eb7481"
+    },
+    {
+      "path": "frontend/public/surface-code/index.html",
+      "bytes": 14092,
+      "sha256": "be0979212c718c416ddb7231b113cd179e473628ca6e7d0b96349fae98df1afb"
+    },
+    {
+      "path": "frontend/public/surface-code/layout.css",
+      "bytes": 7606,
+      "sha256": "5f5bef877cb5dd31471560fd4b324a65ca143ca02037e7c97c2c37bc595806fd"
+    },
+    {
+      "path": "frontend/public/surface-code/layout.js",
+      "bytes": 14002,
+      "sha256": "2fb6c8201d742fb94d3a8c426dc216a7c20970d4760a3eac046250a18c967591"
+    },
+    {
+      "path": "frontend/public/surface-code/local.js",
+      "bytes": 6391,
+      "sha256": "7927a8c600c9bb789181d1323f15f36391024448f22ab02e8f5ef55bf9a395a5"
+    },
+    {
+      "path": "frontend/public/surface-code/pauli-editor.css",
+      "bytes": 1737,
+      "sha256": "e3d284910e92e7b760c3ae74688179715d4d23bd936304d28a25f7a856d5e862"
+    },
+    {
+      "path": "frontend/public/surface-code/replay.css",
+      "bytes": 5543,
+      "sha256": "d9daca91be6ae96959cf35bda6dd2792a588a3622a16124fe64d5f2317ddd2bf"
+    },
+    {
+      "path": "frontend/public/surface-code/replay.js",
+      "bytes": 12266,
+      "sha256": "991ffa388595867ee1f62f7a181fdcd07295f837469dc32c7e6264e05d7694d7"
+    },
+    {
+      "path": "frontend/public/surface-code/rounds.js",
+      "bytes": 6473,
+      "sha256": "016f2200c1336b55bf6bfc241681ddcb1b6462c9c445b2ea3a53c1d224399484"
+    },
+    {
+      "path": "frontend/public/surface-code/styles.css",
+      "bytes": 12243,
+      "sha256": "3fe2c6e6f52beefccb1f3de12eef0709388c1fd7ae95670d16cbbc8b2cf7514d"
+    },
+    {
+      "path": "frontend/public/surface-code/theme.js",
+      "bytes": 974,
+      "sha256": "969edb6b6837be53adc3dca82a7bfebee24f2db70b2098cc0f7d5f9d3dbfe83c"
+    },
+    {
+      "path": "frontend/public/surface-code/workbench.css",
+      "bytes": 9961,
+      "sha256": "4b7cf57d43dc843226fd8cef7654947fa7f6466feeaa75fe8db1da6efe12f553"
+    },
+    {
+      "path": "frontend/public/surface-code/workspace-ui.js",
+      "bytes": 1141,
+      "sha256": "2940143409c832b84619f5ed3dfd1e782789301863145216f578f67f7c752445"
     },
     {
       "path": "frontend/qa/aborted-node-presentation.test.ts",
@@ -3391,6 +3516,11 @@
       "sha256": "908d4a205b449438558b6de9e444408ece4da1b7c30e7a60685900f53d137b75"
     },
     {
+      "path": "frontend/qa/surface-code-gate.test.ts",
+      "bytes": 3358,
+      "sha256": "514f5906b1ebf016220eb8b30cf8ccf9daf21ad9626cbf214918b97464a61206"
+    },
+    {
       "path": "frontend/qa/topology-execution-target.test.ts",
       "bytes": 1602,
       "sha256": "c4b46f0b98d6eea520b3e3f109bb464e48cf5df17696462b73ee09121598a774"
@@ -3439,6 +3569,11 @@
       "path": "frontend/qa/ui-stability-test-only.cjs",
       "bytes": 8536,
       "sha256": "767922f094d7094c0f7c31130b9e84f7181f24a40e4d404b11ed5277736c7c6e"
+    },
+    {
+      "path": "frontend/qa/ui-surface-code.cjs",
+      "bytes": 5148,
+      "sha256": "969a5cd11c19ee8d4b728d00bf9f9d5742fb0df46994897c02ead50cf0136ad5"
     },
     {
       "path": "frontend/qa/ui-workflow-orb-server.cjs",
@@ -3519,6 +3654,11 @@
       "path": "frontend/scripts/check-qutip-p1.cjs",
       "bytes": 5361,
       "sha256": "fab68b448cc8384977acdca3853eb162d87aa5d67da52151df7f858be484b58d"
+    },
+    {
+      "path": "frontend/scripts/check-surface-code-gate.cjs",
+      "bytes": 5600,
+      "sha256": "fa99d137d8dd357186b0d6b50f7df2aca8754f1dd0f3a3e8fffbb77a69ea4a56"
     },
     {
       "path": "frontend/scripts/start-preview.mjs",
@@ -3837,8 +3977,8 @@
     },
     {
       "path": "frontend/src/components/ScienceWorkbench.tsx",
-      "bytes": 84321,
-      "sha256": "5058a0b18746232552fda990cb49b08e00d32fdf604776fd3482080e2c19e35c"
+      "bytes": 84763,
+      "sha256": "71c71cfbad010852255f98beff309991e12fcbdc536fcc8b08338592865342d3"
     },
     {
       "path": "frontend/src/components/SignalPaths.tsx",
@@ -3869,6 +4009,11 @@
       "path": "frontend/src/components/SupplementalQuality.tsx",
       "bytes": 1171,
       "sha256": "30d7f223fa4373e8087e2f643d93d38d1bebbb3fadbe05ed733d90b0320584fb"
+    },
+    {
+      "path": "frontend/src/components/SurfaceCodePanel.tsx",
+      "bytes": 744,
+      "sha256": "a2f660188fe44c8673fa7693c99d65410681ce6843c987337b87eea914afb26e"
     },
     {
       "path": "frontend/src/components/WorkflowActivity.tsx",
@@ -4039,6 +4184,11 @@
       "path": "frontend/src/components/station-overview.css",
       "bytes": 2550,
       "sha256": "46cb4cee7fd853bf559a7a19cf65485531da6049f3b70a0d6f2092718a57b872"
+    },
+    {
+      "path": "frontend/src/components/surface-code-panel.css",
+      "bytes": 532,
+      "sha256": "5581477e23cce909dc13249d7596f4cb614072d4357261ac1bc55370a7976551"
     },
     {
       "path": "frontend/src/components/workflow-coverage.css",
@@ -4539,6 +4689,241 @@
       "path": "frontend/vite.config.ts",
       "bytes": 331,
       "sha256": "9ab8b0bdbeae97ad4068067c8e754adcbfcad961d5a70a81ce84f4cf3868fd62"
+    },
+    {
+      "path": "integrations/surface-code-lab/SOURCE.md",
+      "bytes": 2181,
+      "sha256": "be89f4dbcd84a4f983748e2a78370834fadc2dd1b738a63127f070fdfc0276fa"
+    },
+    {
+      "path": "integrations/surface-code-lab/circuit_view.py",
+      "bytes": 4765,
+      "sha256": "de6b46179a51d6db67c25556a3cd27032d63a27641898c19b0e699081110fa82"
+    },
+    {
+      "path": "integrations/surface-code-lab/config/d3_rotated.json",
+      "bytes": 4524,
+      "sha256": "b172268fa73e402b92df94c2f86202055097c58e64b5addfb27352ddb81e0018"
+    },
+    {
+      "path": "integrations/surface-code-lab/fault_replay.py",
+      "bytes": 8666,
+      "sha256": "9f4c71f273a8895ce9982cdbc5efdfb3bc368ba4565540455c0159fc5aabb839"
+    },
+    {
+      "path": "integrations/surface-code-lab/layout_view.py",
+      "bytes": 4837,
+      "sha256": "d4a8314eeb918d4c21e84808c06a88181583eea653f6b6c323ae11d89d99eeba"
+    },
+    {
+      "path": "integrations/surface-code-lab/local_study.py",
+      "bytes": 3148,
+      "sha256": "d774dd9bb4c9926627b7942f041f91f9480ed2e7c70bebc5951141daf027c418"
+    },
+    {
+      "path": "integrations/surface-code-lab/noise_controls.py",
+      "bytes": 13673,
+      "sha256": "2f819e9c06714f7544c38cbc45097842fbe0d053ddb9c106d816839b90be52a7"
+    },
+    {
+      "path": "integrations/surface-code-lab/requirements.txt",
+      "bytes": 62,
+      "sha256": "a64b3e9d4d09ba8a4c7dd265b7ddcab216dea7bb37aa0036ebff82d391086537"
+    },
+    {
+      "path": "integrations/surface-code-lab/round_scan.py",
+      "bytes": 1493,
+      "sha256": "4702571a1dd4e399aaf41fc8cfaf8eba8b24bd012a33134d917fc33018a00a13"
+    },
+    {
+      "path": "integrations/surface-code-lab/simulation.py",
+      "bytes": 10153,
+      "sha256": "617cae635176e3e64a80dfc866da8598f05b2a02507ad3c9bc1d78d7e33ac4e7"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/__init__.py",
+      "bytes": 129,
+      "sha256": "c6b126c8ec5d4aba147b647aa9ac4e8d941400294fa4addef26c4710406f23b3"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/circuit_decoders.py",
+      "bytes": 4000,
+      "sha256": "28cfdb1108dbfa6b19048174486fc3a1ecbfd445c239af828b88f4782584c558"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/circuit_editor.py",
+      "bytes": 18971,
+      "sha256": "0c368862f3df3d7dec6174813e54ff666136cff271dc1b8f39b2fed9869609d5"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/circuit_ids.py",
+      "bytes": 15330,
+      "sha256": "fa77951591a1293955f3c03b6ab7fd43f1b5ab263467f47a9c7635c212307489"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/circuit_layers.py",
+      "bytes": 10086,
+      "sha256": "8582b6d65e7230978e1519c055db6c7b3e2d62331bd205590eefec55686292d0"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/circuit_model.py",
+      "bytes": 3013,
+      "sha256": "156a3cc71bb57a89101bf03eff3c4bf84fa1f5febe35ec969fe5f35b44826283"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/circuits.py",
+      "bytes": 5392,
+      "sha256": "3a52edad98e2aed8a2d71a450853d98e66502be452d61deeaee03bbdc38f9f6f"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/comparison_plots.py",
+      "bytes": 2156,
+      "sha256": "40baafb7e96d315130cd3918a4f04b304ca87f004c04d64c6942890dd8974707"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/config.py",
+      "bytes": 4845,
+      "sha256": "509a874574ea6873624c66848f4935d4087038a2bc67e99d18719e0253d9b316"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/custom_noise.py",
+      "bytes": 12853,
+      "sha256": "7a42b0195afd7f030fd3661bda1a56c046c82a68857cb6c9f5498ed0b62db7a0"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/decoders.py",
+      "bytes": 1636,
+      "sha256": "1ad6740b8dff3c45188f7978dd1b3fbba5dababa128e96de47585679f913d220"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/defaults/hardware.json",
+      "bytes": 19492,
+      "sha256": "6eb61b597c6e27f5179b8d8c09723b8dcb443c06702c4a2f6468be56bb4c40d2"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/error_budget.py",
+      "bytes": 7000,
+      "sha256": "3578cc367abf641d14e6a7bf4b18af8c1d9179a0d601059a106d73c5c35a4785"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/estimators.py",
+      "bytes": 6590,
+      "sha256": "ad06cae8f479d5047b98dfe9688aa29d961ab20fa887132b3c71a10d2c44c821"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/experiments.py",
+      "bytes": 40822,
+      "sha256": "37034dda4e8025921c7dc455fe06708c177495839ebdd447e58a1215fa389117"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/extensions/__init__.py",
+      "bytes": 884,
+      "sha256": "a8e9f5ec9a685afe7b9241970cd910a896534383e67abfd94dfa65ebaac4df9d"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/extensions/calibration.py",
+      "bytes": 5756,
+      "sha256": "3e626763855832bd431f315ee0741d9a29150b944063358054a45703391c19e4"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/extensions/coherence.py",
+      "bytes": 6630,
+      "sha256": "795ba5a5dc35caa6a862eee9c549fed9ff7e865834c93e886cfe656ef8dcbb5c"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/extensions/contracts.py",
+      "bytes": 2397,
+      "sha256": "8af71b8721868ee1a8e540f93d28912c5cc89e1c0405844c5dda3c492375a819"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/extensions/device.py",
+      "bytes": 10772,
+      "sha256": "50f7232c02ff6404fae1e20b781ebc9e0cad3a0d1d258d1cc08d6a5429691f8e"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/extensions/plots.py",
+      "bytes": 2101,
+      "sha256": "6edc9126ea282fab12046228d406ead075e451fe0ba4fefd833c4485602a8bc2"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/extensions/workflow.py",
+      "bytes": 9241,
+      "sha256": "a30a2fa52c3f2ac3732b9efacd1b591362aefcb89918efc46dacafa0cb438303"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/fault_plots.py",
+      "bytes": 4568,
+      "sha256": "4bcba2208c917dff9b62dd59f2727f28f341f767609ee1ec6b3b39951b8731b1"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/fault_studies.py",
+      "bytes": 3697,
+      "sha256": "a4a6f6ba59d942d2fa1f5cd6c2ff5e0744705be84337a0b46fd0d8e4d07da5df"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/fault_workflow.py",
+      "bytes": 12318,
+      "sha256": "80a52dbc3d010427c2a253aae240af69446d7c29d2b37be6950a9d2ceb8ae9e2"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/hardware.py",
+      "bytes": 3944,
+      "sha256": "8583c6a70ddfa2a52ca8bca690d082c269621cc1b1766ace94947ef3d9aec3f8"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/local_noise_study.py",
+      "bytes": 15198,
+      "sha256": "ca0bcde073cd8e75ceed0cf6bfca076d3026f437baadd79ab706ced639e00c67"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/models.py",
+      "bytes": 15730,
+      "sha256": "4e3108e5cb4ba5337fc38f2b60ebddc672629c86122ec5b5c1373f0824a3f1c8"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/noise.py",
+      "bytes": 17296,
+      "sha256": "edfa4c9a5054d26046be0072f0f03e0cd2c40230ae6fa58a2113cc78edfd8207"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/noise_editor.py",
+      "bytes": 9808,
+      "sha256": "da4b24828e42b91a2db82d1b24995b03d79dc54aef735bf35ce7a17910b43efb"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/pauli_diff.py",
+      "bytes": 25606,
+      "sha256": "16581380bfb348704e7e59ca38f08b34b0c1d4670f83aebe288c725151c9ee5b"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/plotting.py",
+      "bytes": 3083,
+      "sha256": "589b6ac8f5304aae0df47c0ee58af3e14811450d4cb5071943d0cbb59048fb40"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/run_store.py",
+      "bytes": 10556,
+      "sha256": "d2276d8012d11f6a19b593cf718e17f6b388f6cbfb608130e1c9b6162919f4cf"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/sampling.py",
+      "bytes": 6769,
+      "sha256": "9ae1185e0e745a5cc37f914dfc3678d28a56ba6c3cbf1bc57ae92ce03bb4dab8"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/streaming.py",
+      "bytes": 6248,
+      "sha256": "2f44ec1f20f319b65a25da93731bea3ceb3c495c2d0a537c5c59e896e250bd7f"
+    },
+    {
+      "path": "integrations/surface-code-lab/vendor/qec_demo/workflow.py",
+      "bytes": 6214,
+      "sha256": "b547c7418fdd45b1010f9340b37f75788bb778137fcc6c341090963e40ab94d9"
+    },
+    {
+      "path": "integrations/surface-code-lab/worker.py",
+      "bytes": 1748,
+      "sha256": "18f8b9e0648ec2bcdb790a89e4d7445a73af758342a42cf35c9889360f8890f5"
     },
     {
       "path": "knowledge/report-writing/defensive-language-audit/SKILL.md",
@@ -5869,6 +6254,11 @@
       "path": "tests/test_supplemental_quality.py",
       "bytes": 12118,
       "sha256": "da4d650d141d0da459430ac34fa63e01ff395baf3b7549bbfdec0335c0b7bfa3"
+    },
+    {
+      "path": "tests/test_surface_code.py",
+      "bytes": 2721,
+      "sha256": "181d5cfb13d757fe8e42a1cfdd98fb70757d079dad8e39ddfeb8470bcb1b79c4"
     },
     {
       "path": "tests/test_verification_deadline.py",

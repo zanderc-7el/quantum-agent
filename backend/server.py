@@ -260,6 +260,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send({'token': self.server.session_token, 'actor': {'id': 'local-operator', 'displayName': '现场操作员', 'role': 'leader'}})
             if path == '/api/health':
                 return self._send(self.controller.health())
+            if path == '/api/surface-code/baseline':
+                from .surface_code import baseline
+                return self._send(baseline(self.controller.root))
             if path == '/api/science/qutip/publications':
                 from .qutip_publications import catalog
                 return self._send(catalog(self.controller.root))
@@ -509,6 +512,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._error(exc)
             path = unquote(urlsplit(self.path).path)
             body = self._body()
+            if method == 'POST' and path.startswith('/api/surface-code/'):
+                from .surface_code import calculate
+                return self._send(calculate(self.controller.root, path.removeprefix('/api/surface-code/'), body))
             match = re.fullmatch(r'/api/(chips|deployments|chip-imports|campaigns|conversations|attention-items)(?:/([^/]+))?(?:/(publish|analyze|actions|messages))?', path)
             if match:
                 group, id, operation = match.groups()

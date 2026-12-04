@@ -1,0 +1,19 @@
+.pe-editor { min-width:0; padding-block:12px 2px; color:var(--ink,#173744); }
+.pe-heading,.pe-presets { display:flex; flex-wrap:wrap; align-items:center; gap:7px 10px; }
+.pe-title { font-size:13px; font-weight:650; color:#314e5b; }
+.pe-mode { display:inline-flex; background:#edf3f2; border:1px solid #d6e3e0; border-radius:6px; padding:2px; }
+.pe-editor button,.pe-editor select { font:inherit; }
+.pe-mode button { color:#4f686e; background:transparent; border:0; padding:5px 9px; border-radius:4px; font-size:12px; }
+.pe-mode button[aria-pressed=true] { color:#0b665c; font-weight:650; background:#fff; box-shadow:0 1px 3px #1c514820; }
+.pe-info { margin:5px 0; font-size:12px; color:#536c74; line-height:1.6; }
+.pe-error { color:#9a3c2b; }
+.pe-fields { padding-top:3px; }
+.pe-fields .hw-matrix { margin:7px 0; gap:5px; }
+.pe-fields .hw-matrix input { min-width:0; width:100%; max-width:100%; height:32px; border:1px solid #bdcfd0; border-radius:4px; background:#fff; color:#143e47; padding:3px 4px; font:12px/1.3 var(--mono,monospace); }
+.pe-fields .hw-matrix output { font-size:12px; overflow-wrap:anywhere; }
+.pe-presets { font-size:12px; margin:7px 0 4px; }
+.pe-presets label { display:inline-flex; align-items:center; flex-wrap:wrap; gap:4px; color:#546a72; }
+.pe-presets select,.pe-presets button { min-height:29px; border:1px solid #c4d5d5; background:#fff; color:#205b57; border-radius:5px; padding:2px 6px; }
+.pe-presets button:disabled { opacity:.55; cursor:default; }
+.pe-count { color:#176d62; background:#e6f2ee; border-radius:6px; padding:1px 8px; min-width:24px; text-align:center; font:600 13px/1.6 var(--mono,monospace); }
+@media(max-width:490px) { .pe-editor .hw-matrix { gap:5px; padding:6px; } }

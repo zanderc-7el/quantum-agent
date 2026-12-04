@@ -1,0 +1,10 @@
+{
+  "schema": "qcal.surface-code.single-gate/v1",
+  "gate": "H",
+  "metric": "average_gate_fidelity",
+  "value": 99.8,
+  "unit": "percent",
+  "qubit": "Q-example",
+  "sourceKind": "example",
+  "source": "格式示例 · H 门平均保真度"
+}

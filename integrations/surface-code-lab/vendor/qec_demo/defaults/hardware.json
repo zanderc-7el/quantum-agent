@@ -1,0 +1,411 @@
+{
+  "name": "teaching_circuit_with_superconducting_reference",
+  "description": "保留原有四类教学通道；补充超导 transmon 的实验参考、公式估算和待标定机制。这是一份参数目录，不是一台设备的完整校准数据；新增项默认未接入模拟。",
+  "parameters": {
+    "p_1q": {
+      "value": 0.001,
+      "meaning": "每个单比特 Clifford 门后，非 I Pauli 的总概率",
+      "unit": "probability / 1q gate",
+      "default_kind": "teaching",
+      "source": "project_original",
+      "simulation": "默认 NoiseRules 使用；保留原值"
+    },
+    "p_2q": {
+      "value": 0.005,
+      "meaning": "每个双比特 Clifford 门后，非 II Pauli 的总概率；是有效通道概率，不等同于实验门不保真度",
+      "unit": "probability / 2q gate",
+      "default_kind": "teaching",
+      "source": "project_original",
+      "simulation": "默认 NoiseRules 使用；保留原值"
+    },
+    "p_measure": {
+      "value": 0.01,
+      "meaning": "测量记录翻转概率，不改变测量后的量子态",
+      "unit": "probability / measurement",
+      "default_kind": "teaching",
+      "source": "project_original",
+      "simulation": "默认 NoiseRules 使用；保留原值"
+    },
+    "p_reset": {
+      "value": 0.005,
+      "meaning": "每次复位后准备成相反本征态的概率",
+      "unit": "probability / reset",
+      "default_kind": "teaching",
+      "source": "project_original",
+      "simulation": "默认 NoiseRules 使用；保留原值"
+    },
+    "p_1q_reference": {
+      "value": 0.00062,
+      "meaning": "单比特门实验错误指标；仅参考，不能直接视为 DEPOLARIZE1 参数。",
+      "unit": "reported error / 1q gate",
+      "default_kind": "reported_metric",
+      "source": "willow_si:Table S6",
+      "simulation": "未使用；先明确指标到通道的换算"
+    },
+    "p_cz_reference": {
+      "value": 0.0028,
+      "meaning": "CZ 基础错误预算，排除另列的串扰与泄漏；不自动映射到 CX。",
+      "unit": "reported error / CZ",
+      "default_kind": "reported_metric",
+      "source": "willow_si:Table S6",
+      "simulation": "未使用；先明确指标到通道的换算"
+    },
+    "p_cz_crosstalk": {
+      "value": 0.00055,
+      "meaning": "并行 CZ 杂散耦合的汇总错误指标；具体作用比特及相关 Pauli 需另建模。",
+      "unit": "reported crosstalk error / CZ",
+      "default_kind": "reported_metric",
+      "source": "willow_si:Table S6",
+      "simulation": "未使用；需要扩展噪声模型"
+    },
+    "p_cz_leakage": {
+      "value": 0.0002,
+      "meaning": "CZ 泄漏预算参数；泄漏到计算子空间外，不等价于 X/Y/Z 翻转。",
+      "unit": "reported leakage / CZ",
+      "default_kind": "reported_metric",
+      "source": "willow_si:Table S6",
+      "simulation": "未使用；需要扩展噪声模型"
+    },
+    "p_idle_reference": {
+      "value": 0.009,
+      "meaning": "数据比特在测量/复位等待窗口的总错误指标；不是任意 TICK 的概率。",
+      "unit": "reported error / measurement-reset idle window",
+      "default_kind": "reported_metric",
+      "source": "willow_si:Table S6",
+      "simulation": "未使用；需要扩展噪声模型"
+    },
+    "p_readout_reference": {
+      "value": 0.008,
+      "meaning": "实验平均读出错误；没有提供 0→1 与 1→0 的分别标定。",
+      "unit": "average assignment error / readout",
+      "default_kind": "reported_metric",
+      "source": "willow_si:Table S6",
+      "simulation": "未使用；可明确采用对称读出近似后替换 p_measure"
+    },
+    "p_reset_reference": {
+      "value": 0.0015,
+      "meaning": "实验复位错误指标；当前二能级反本征态模型只是一种有效近似。",
+      "unit": "reported error / reset",
+      "default_kind": "reported_metric",
+      "source": "willow_si:Table S6",
+      "simulation": "未使用；需确认与 p_reset 的含义相符"
+    },
+    "p_leakage_heating_reference": {
+      "value": 0.00025,
+      "meaning": "原文热致泄漏预算，建立在 1→2 加热时间 2 ms 的假设上；不是每门概率。",
+      "unit": "paper leakage budget",
+      "default_kind": "reported_model_assumption",
+      "source": "willow_si:Tables S4/S6",
+      "simulation": "未使用；需要扩展噪声模型"
+    },
+    "p_thermal_excited": {
+      "value": 0.01,
+      "meaning": "无主动复位时的稳态 |1> 占据示例；选文献讨论的 1%–3% 范围下端，不是 Willow 标定或每轮激发概率。",
+      "unit": "equilibrium population",
+      "default_kind": "illustrative_assumption",
+      "source": "thermal_2025:Main",
+      "simulation": "未使用；需要扩展噪声模型"
+    },
+    "p_relaxation_1us": {
+      "value": 0.0136052308702,
+      "meaning": "零温近似下从 |1> 出发，1 us 内发生 T1 弛豫的概率；不是状态无关 X 错误。",
+      "unit": "conditional probability / 1 us",
+      "default_kind": "derived",
+      "source": "willow_si:Table S4; project_derivation",
+      "simulation": "未使用；需要扩展噪声模型",
+      "formula": "1-exp(-t/T1); t=1 us, T1=73 us"
+    },
+    "p_dephasing_z_1us": {
+      "value": 0.00281737492013,
+      "meaning": "指数纯退相位模型的 Z 概率，1 us 窗口；T2 暂以 CPMG 数值代入，是近似。",
+      "unit": "Pauli Z probability / 1 us",
+      "default_kind": "derived",
+      "source": "willow_si:Table S4; project_derivation",
+      "simulation": "未使用；需要扩展噪声模型",
+      "formula": "(1-exp(-t/Tphi))/2; 1/Tphi=1/T2-1/(2*T1)"
+    },
+    "p_idle_x_1us": {
+      "value": 0.00340130771756,
+      "meaning": "T1/T2 联合通道 Pauli twirling 后的 X 概率；XYZ 是一个互斥通道，勿再叠加上面的弛豫和纯退相位。",
+      "unit": "mutually exclusive Pauli probability / 1 us",
+      "default_kind": "derived",
+      "source": "willow_si:Table S4; project_derivation",
+      "simulation": "未使用；需要扩展噪声模型",
+      "formula": "pX=pY=(1-exp(-t/T1))/4; pZ=(1+exp(-t/T1)-2*exp(-t/T2))/4"
+    },
+    "p_idle_y_1us": {
+      "value": 0.00340130771756,
+      "meaning": "T1/T2 联合通道 Pauli twirling 后的 Y 概率；XYZ 是一个互斥通道，勿再叠加上面的弛豫和纯退相位。",
+      "unit": "mutually exclusive Pauli probability / 1 us",
+      "default_kind": "derived",
+      "source": "willow_si:Table S4; project_derivation",
+      "simulation": "未使用；需要扩展噪声模型",
+      "formula": "pX=pY=(1-exp(-t/T1))/4; pZ=(1+exp(-t/T1)-2*exp(-t/T2))/4"
+    },
+    "p_idle_z_1us": {
+      "value": 0.0028097920355,
+      "meaning": "T1/T2 联合通道 Pauli twirling 后的 Z 概率；XYZ 是一个互斥通道，勿再叠加上面的弛豫和纯退相位。",
+      "unit": "mutually exclusive Pauli probability / 1 us",
+      "default_kind": "derived",
+      "source": "willow_si:Table S4; project_derivation",
+      "simulation": "未使用；需要扩展噪声模型",
+      "formula": "pX=pY=(1-exp(-t/T1))/4; pZ=(1+exp(-t/T1)-2*exp(-t/T2))/4"
+    },
+    "p_heating_12_1us": {
+      "value": 0.000499875020831,
+      "meaning": "已经处于 |1> 时，1 us 内 1→2 加热跃迁的单向模型概率；与稳态热占据不同。",
+      "unit": "conditional probability / 1 us",
+      "default_kind": "derived",
+      "source": "willow_si:Table S4; project_derivation",
+      "simulation": "未使用；需要扩展噪声模型",
+      "formula": "1-exp(-t/heating_12_time); t=1 us, heating_12_time=2000 us"
+    },
+    "p_lru_failure": {
+      "value": 0.016,
+      "meaning": "已泄漏输入经过一次 LRU 后仍未移除泄漏的条件比例，1−98.4%；来自另一设备，不能当普通 reset 错误。",
+      "unit": "conditional probability / LRU",
+      "default_kind": "derived",
+      "source": "lru_2025:Abstract",
+      "simulation": "未使用；需要扩展噪声模型"
+    },
+    "p_burst_per_cycle": {
+      "value": 2.98888888844e-10,
+      "meaning": "按约每小时一次、1076 ns/周期及泊松假设估算的整器件突发起始概率；不是各比特独立概率，起源不确定。",
+      "unit": "device-wide burst onset / cycle",
+      "default_kind": "derived",
+      "source": "willow_main:High-distance repetition codes; project_derivation",
+      "simulation": "未使用；需要扩展噪声模型",
+      "formula": "1-exp(-cycle_time_s/mean_burst_interval_s)"
+    }
+  },
+  "reference_metrics": {
+    "T1_us": {
+      "value": 73,
+      "unit": "us",
+      "meaning": "能量弛豫时间；主要实验参照。",
+      "default_kind": "reported_metric",
+      "source": "willow_si:Table S4"
+    },
+    "T2_CPMG_us": {
+      "value": 80,
+      "unit": "us",
+      "meaning": "CPMG 序列测得相干时间，不等于自由演化 Ramsey T2*。",
+      "default_kind": "reported_metric",
+      "source": "willow_si:Table S4"
+    },
+    "T2_for_estimate_us": {
+      "value": 80,
+      "unit": "us",
+      "meaning": "仅为 1us 估算选取的有效 T2；近似使用上述 CPMG 值。",
+      "default_kind": "illustrative_assumption",
+      "source": "project_derivation"
+    },
+    "Tphi_for_estimate_us": {
+      "value": 176.96969697,
+      "unit": "us",
+      "meaning": "指数模型下由 T1/T2 推导的纯退相位时间。",
+      "default_kind": "derived",
+      "source": "project_derivation",
+      "formula": "1/(1/T2_for_estimate_us-1/(2*T1_us))"
+    },
+    "reference_interval_us": {
+      "value": 1,
+      "unit": "us",
+      "meaning": "带 1us 后缀的概率对应窗口；不是自动读取的电路时长。",
+      "default_kind": "illustrative_assumption",
+      "source": "project_derivation"
+    },
+    "single_qubit_pi_time_ns": {
+      "value": 35,
+      "unit": "ns",
+      "meaning": "72-qubit 实验的 XY pi 脉冲时长。",
+      "default_kind": "reported_metric",
+      "source": "willow_si:Section I.B"
+    },
+    "single_qubit_pi_over_2_time_ns": {
+      "value": 18,
+      "unit": "ns",
+      "meaning": "72-qubit 实验的 XY pi/2 脉冲时长。",
+      "default_kind": "reported_metric",
+      "source": "willow_si:Section I.B"
+    },
+    "cz_time_ns": {
+      "value": 37,
+      "unit": "ns",
+      "meaning": "原生 CZ 时长，不能当成任意 CX 的时长。",
+      "default_kind": "reported_metric",
+      "source": "willow_si:Section I.B"
+    },
+    "cycle_time_ns": {
+      "value": 1076,
+      "unit": "ns",
+      "meaning": "72-qubit 实验周期；当前 Stim TICK 不自带这一时长。",
+      "default_kind": "reported_metric",
+      "source": "willow_si:Table S4"
+    },
+    "heating_12_time_us": {
+      "value": 2000,
+      "unit": "us",
+      "meaning": "原文 1→2 加热时间假设。",
+      "default_kind": "reported_model_assumption",
+      "source": "willow_si:Table S4"
+    },
+    "mean_burst_interval_s": {
+      "value": 3600,
+      "unit": "s",
+      "meaning": "特定实验中约每小时一次的整器件稀有突发；不是通用常数。",
+      "default_kind": "reported_metric",
+      "source": "willow_main:High-distance repetition codes"
+    },
+    "burst_decay_time_us": {
+      "value": 400,
+      "unit": "us",
+      "meaning": "上述突发的衰减时间量级，不是 T1。",
+      "default_kind": "reported_metric",
+      "source": "willow_main:High-distance repetition codes"
+    }
+  },
+  "reference": "详见 sources；实验参考、推导示例与教学默认值分别标注。",
+  "notes": [
+    "parameters 接受 [0,1] 内的数字，或带 value/meaning 的对象；其他说明字段会保留。JSON 不支持 # 注释。",
+    "default_kind：teaching=教学值；reported_metric=文献指标；reported_model_assumption=原文模型假设；derived=公式估算；illustrative_assumption=示例假设。",
+    "默认 NoiseRules 只读取 p_1q、p_2q、p_measure、p_reset。实际使用情况看 experiment.parameter_table()；simulation 字段只是说明，不是开关。",
+    "文献以 Willow 72-qubit 为主要参照；热占据和 LRU 来自其他实验，均在各项 source 标明，不代表同一台机器。",
+    "时长、相干时间和未定值放 reference_metrics / additional_mechanisms；null 表示未知或待标定，不代表零噪声。",
+    "带 1us 后缀的量针对 1 微秒窗口，是静态估算示例；改 T1/T2/窗口后须重新计算，加载器不会求值 formula。",
+    "总门错误、分项错误、空闲总错误与其 T1/T2 分解不能重复叠加；参数不是 Stim 指令名。"
+  ],
+  "additional_mechanisms": {
+    "asymmetric_readout": {
+      "value": null,
+      "meaning": "读出 0→1 / 1→0 不对称。",
+      "calibration_needed": "分别给 P(record=1|state=0) 与 P(record=0|state=1)。",
+      "simulation": "未使用；待标定及模型扩展",
+      "stim_note": "当前 M(p) 是对称记录翻转；不能仅改参数名得到不对称通道。",
+      "source": "project_modeling_notes"
+    },
+    "measurement_backaction": {
+      "value": null,
+      "meaning": "测量引起的实际跃迁、邻居退相位和非 QND 误差。",
+      "calibration_needed": "测量时长、条件跃迁率、受影响比特。",
+      "simulation": "未使用；待标定及模型扩展",
+      "stim_note": "记录翻转 p_measure 不包含这些物理状态变化。",
+      "source": "willow_si:Sections I.B/IV.A"
+    },
+    "measurement_induced_leakage": {
+      "value": null,
+      "meaning": "测量把 transmon 激发到 |2> 等高能级。",
+      "calibration_needed": "按输入态标定的每次测量泄漏率。",
+      "simulation": "未使用；待标定及模型扩展",
+      "stim_note": "需要泄漏态及后续传播模型。",
+      "source": "leakage_2023"
+    },
+    "one_qubit_gate_leakage": {
+      "value": null,
+      "meaning": "单比特驱动造成非计算态占据。",
+      "calibration_needed": "具体脉冲的泄漏率及能级寿命。",
+      "simulation": "未使用；待标定及模型扩展",
+      "stim_note": "不能用 DEPOLARIZE1 保留真实泄漏记忆。",
+      "source": "project_modeling_notes"
+    },
+    "leakage_return_and_transport": {
+      "value": null,
+      "meaning": "泄漏态自发回流及门作用下向邻居传播。",
+      "calibration_needed": "各能级跃迁率、双比特条件转移矩阵。",
+      "simulation": "未使用；待标定及模型扩展",
+      "stim_note": "需要跨轮保存泄漏状态；一个独立 Pauli 概率不够。",
+      "source": "willow_si:Section IV.A; leakage_2023"
+    },
+    "coherent_overrotation": {
+      "value": null,
+      "meaning": "脉冲幅度/相位误差导致系统性过旋转。",
+      "calibration_needed": "旋转轴、角度误差 rad、时间漂移。",
+      "simulation": "未使用；待标定及模型扩展",
+      "stim_note": "任意小角旋转不能直接作为 Clifford 门；Pauli twirling 仅给近似。",
+      "source": "project_modeling_notes"
+    },
+    "residual_zz": {
+      "value": null,
+      "meaning": "空闲或门操作中的残余 ZZ 耦合。",
+      "calibration_needed": "比特对、ZZ 系数 Hz、Hamiltonian 约定和作用时长。",
+      "simulation": "未使用；待标定及模型扩展",
+      "stim_note": "只有明确近似为随机相关 Pauli 后才能用 E/CORRELATED_ERROR。",
+      "source": "project_modeling_notes"
+    },
+    "microwave_crosstalk": {
+      "value": null,
+      "meaning": "驱动一颗比特时对其他比特产生非预期旋转。",
+      "calibration_needed": "成对串扰幅度、相位和频率依赖矩阵。",
+      "simulation": "未使用；待标定及模型扩展",
+      "stim_note": "不能用统一 p_cz_crosstalk 代替所有微波串扰。",
+      "source": "willow_si:Section II.B"
+    },
+    "flux_noise_and_tls_drift": {
+      "value": null,
+      "meaning": "低频磁通噪声、TLS 共振和校准漂移导致时间相关错误。",
+      "calibration_needed": "噪声谱、Ramsey/echo 数据、漂移幅度与相关时间。",
+      "simulation": "未使用；待标定及模型扩展",
+      "stim_note": "固定 T2 和独立事件模型不能描述全部非平稳效应。",
+      "source": "willow_si:Sections I.A/II.A"
+    },
+    "readout_crosstalk": {
+      "value": null,
+      "meaning": "并行测量记录相关与读出串扰。",
+      "calibration_needed": "联合混淆矩阵和并行测量分组。",
+      "simulation": "未使用；待标定及模型扩展",
+      "stim_note": "两个独立 M(p) 无法表达任意联合分布。",
+      "source": "project_modeling_notes"
+    },
+    "quasiparticle_or_radiation_bursts": {
+      "value": null,
+      "meaning": "准粒子、辐射等可能造成空间/时间相关突发。",
+      "calibration_needed": "事件率、受影响区域、持续时间及条件错误增强。",
+      "simulation": "未使用；待标定及模型扩展",
+      "stim_note": "p_burst_per_cycle 只描述起始频率；原文未知起源突发不能直接归因为宇宙射线。",
+      "source": "willow_main:High-distance repetition codes"
+    }
+  },
+  "sources": {
+    "project_original": {
+      "title": "本项目已有教学参数",
+      "note": "原有四项数值保留，不声称硬件实测。"
+    },
+    "willow_si": {
+      "title": "Google Quantum AI, Nature 2025 supplementary information",
+      "url": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-024-08449-y/MediaObjects/41586_2024_8449_MOESM1_ESM.pdf",
+      "scope": "72-qubit: Tables S4/S6, Section I.B; 不混用 105-qubit Table S5。"
+    },
+    "willow_main": {
+      "title": "Quantum error correction below the surface code threshold",
+      "url": "https://www.nature.com/articles/s41586-024-08449-y"
+    },
+    "thermal_2025": {
+      "title": "Thermally driven quantum refrigerator autonomously resets a superconducting qubit",
+      "url": "https://www.nature.com/articles/s41567-024-02708-5"
+    },
+    "lru_2025": {
+      "title": "Improved error correction with leakage reduction units built into qubit measurement in a superconducting quantum processor",
+      "url": "https://arxiv.org/abs/2511.17460"
+    },
+    "leakage_2023": {
+      "title": "Overcoming leakage in quantum error correction",
+      "url": "https://www.nature.com/articles/s41567-023-02226-w"
+    },
+    "project_derivation": {
+      "title": "本项目的指数退相干与 Poisson 示例推导",
+      "note": "公式见各项 formula 及 HARDWARE_NOISE.md；未额外测量。"
+    },
+    "project_modeling_notes": {
+      "title": "本项目预留的模型扩展字段",
+      "note": "机制列表不提供未经标定的通用错误率。"
+    },
+    "stim_gates": {
+      "title": "Stim noise channel definitions",
+      "url": "https://github.com/quantumlib/Stim/blob/main/doc/gates.md"
+    },
+    "thermal_channel": {
+      "title": "Qiskit Aer thermal relaxation channel",
+      "url": "https://qiskit.github.io/qiskit-aer/stubs/qiskit_aer.noise.thermal_relaxation_error.html"
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import BlochProtocolTimeline from './BlochProtocolTimeline';
 import BlochLabWorkspace from './BlochLabWorkspace';
+import SurfaceCodePanel, { SURFACE_CODE_TAB, setSurfaceCodeRoute } from './SurfaceCodePanel';
 import {PUBLICATIONS_QUERY} from './PublicationComparison';
 import QutipComparison, {JOB_QUERY} from './QutipComparison';
 import ReadoutCalibrationImport from './ReadoutCalibrationImport';
@@ -32,7 +33,7 @@ import ScienceShelveResult from './ScienceShelveResult';
 import ExternalPredistortionPanel, {ExternalPredistortionResult} from './ExternalPredistortionPanel';
 export type { ScienceManualContext } from '../lib/scienceGateway';
 export interface ScienceWorkbenchProps {gateway:WorkspaceGateway;workflow?:Workflow;onManual?:(context:ScienceManualContext)=>void;comparisonSource?:ResultComparisonSource}
-const tabs=[['pulse','脉冲时序'],['signals','信号与预补偿'],['bloch','布洛赫演化'],['compare','仿真实测对照'],['stability','长期稳定性'],['drag','DRAG 与门验证'],['shelve','SHELVE 读出'],['flux','磁通与工作点'],['temperature','制冷机温度']] as const;
+const tabs=[['pulse','脉冲时序'],['signals','信号与预补偿'],['bloch','布洛赫演化'],['compare','仿真实测对照'],[SURFACE_CODE_TAB,'表面码'],['stability','长期稳定性'],['drag','DRAG 与门验证'],['shelve','SHELVE 读出'],['flux','磁通与工作点'],['temperature','制冷机温度']] as const;
 const colors=['#0b9db0','#9a70dc','#df9240','#d96184','#6ea552'];
 const errorText=(e:unknown)=>e instanceof Error?e.message:String(e);
 const plotLabel=(value:string)=>({ 'reference measured':'参考 RB 实测','reference exponential fit':'参考 RB 指数拟合','interleaved measured':'交错 IRB 实测','interleaved exponential fit':'交错 IRB 指数拟合'}[value]??value).replace(/^capture (\d+) \{\}$/,(_,capture)=>`第 ${capture} 次采集`);
@@ -91,7 +92,7 @@ export default function ScienceWorkbench(props:ScienceWorkbenchProps){
  const workflowKey = useRef(props.workflow?.id ?? 'workspace');
  const lastWorkflow = useRef(props.workflow?.id);
  if (props.workflow?.id !== lastWorkflow.current) {
-   if (!publication) workflowKey.current = props.workflow?.id ?? 'workspace';
+   if (!publication && comparisonQuery.get('sciencePanel') !== SURFACE_CODE_TAB) workflowKey.current = props.workflow?.id ?? 'workspace';
    lastWorkflow.current = props.workflow?.id;
  }
  return <ScienceWorkspace key={JSON.stringify([workflowKey.current,props.comparisonSource?.workflowId,props.comparisonSource?.nodeId,props.comparisonSource?.attemptId,props.comparisonSource?.panel,props.comparisonSource?.operationId])} {...props}/>;}
@@ -101,7 +102,7 @@ function ScienceWorkspace(props:ScienceWorkbenchProps){
  const publicationLink = initialQuery.has(PUBLICATIONS_QUERY) || initialQuery.get("qutipSetup") === "1";
  const routedToQutip = props.comparisonSource?.engine === 'qutip';
  const linkedArchive = !!props.comparisonSource && !props.comparisonSource.panel && !routedToQutip;
- const [tab,setTab] = useState<string>(props.comparisonSource ? (props.comparisonSource.panel ?? 'compare') : reportId || publicationLink ? 'compare' : 'pulse');
+ const [tab,setTab] = useState<string>(props.comparisonSource ? (props.comparisonSource.panel ?? 'compare') : initialQuery.get('sciencePanel')===SURFACE_CODE_TAB ? SURFACE_CODE_TAB : reportId || publicationLink ? 'compare' : 'pulse');
  const [records,setRecords]=useState<ScienceRecord[]>([]);const [overview,setOverview]=useState<ScienceOverview>();const [error,setError]=useState('');const [notice,setNotice]=useState('');const [recordId,setRecordId]=useState('');const [attemptId,setAttemptId]=useState('');const [binding,setBinding]=useState(false);const mounted=useRef(true);
  const [linked,setLinked]=useState<{status:'idle'|'loading'|'ready'|'error';record?:ScienceRecord;message?:string}>({status:props.comparisonSource&&!routedToQutip?'loading':'idle'});const [linkRetry,setLinkRetry]=useState(0);
  const comparisonKey=JSON.stringify([props.comparisonSource?.workflowId,props.comparisonSource?.nodeId,props.comparisonSource?.attemptId,props.comparisonSource?.panel,props.comparisonSource?.operationId]);
@@ -127,10 +128,10 @@ function ScienceWorkspace(props:ScienceWorkbenchProps){
  const panel:PanelProps={...props,records:linked.record&&!linked.record.readOnlyAttempt?[linked.record,...records.filter(r=>r.id!==linked.record!.id)]:records,refresh,loadRecord,notify:setNotice,initialComparisonRecordId:props.comparisonSource?.panel==='signals'?undefined:linked.record?.id};
  const bind=async()=>{if(!props.workflow||!attemptId)return;setBinding(true);try{const r=await createScienceGateway(props.gateway).save('measurement',{}, measurementScope(props.workflow,attemptId),{reference:{workflowId:props.workflow.id,attemptId}});setRecordId(r.id);setNotice('已关联采集记录');await refresh();}catch(e){setError(errorText(e));}finally{setBinding(false);}};
  const selectedRecord=records.find(r=>r.id===recordId&&r.summary!==true);
- return <section className="science-workbench"><header className="science-heading"><div><p>QUANTUM SCIENCE</p><h2>科学工作台</h2><span>{props.workflow?`${props.workflow.name} · ${props.workflow.target}`:'选择工作流后可关联真实运行记录'}</span></div><button onClick={()=>void refresh()}>刷新记录</button></header>
- <nav className="science-tabs" aria-label="科学工具">{tabs.map(([id,label])=><button key={id} className={tab===id?'active':''} aria-pressed={tab===id} onClick={()=>{setTab(id);setNotice('');}}>{label}</button>)}</nav>
+ return <section className={tab===SURFACE_CODE_TAB?"science-workbench surface-code-active":"science-workbench"}><header className="science-heading"><div><p>QUANTUM SCIENCE</p><h2>科学工作台</h2><span>{props.workflow?`${props.workflow.name} · ${props.workflow.target}`:'选择工作流后可关联真实运行记录'}</span></div><button onClick={()=>void refresh()}>刷新记录</button></header>
+ <nav className="science-tabs" aria-label="科学工具">{tabs.map(([id,label])=><button key={id} className={tab===id?'active':''} aria-pressed={tab===id} onClick={()=>{if(id===SURFACE_CODE_TAB||tab===SURFACE_CODE_TAB)setSurfaceCodeRoute(id);setTab(id);setNotice('');}}>{label}</button>)}</nav>
  <PanelError value={error}/>{notice&&<div className="science-notice" role="status">{notice}</div>}
- <div className="science-content">
+ <div className="science-content">{tab===SURFACE_CODE_TAB&&<SurfaceCodePanel/>}
  {props.comparisonSource&&!routedToQutip&&tab===(props.comparisonSource.panel??'compare')&&<div aria-live="polite">{linked.status==='loading'&&<p role="status">正在载入该节点的指定采集记录…</p>}{linked.status==='error'&&<><PanelError value={linked.message??'指定采集载入失败'}/><button onClick={()=>setLinkRetry(value=>value+1)}>重试载入该次采集</button></>}{linked.status==='ready'&&<p className="science-note">已载入所选采集</p>}</div>}
  {tab==='pulse'&&<PulsePanel key={JSON.stringify([props.workflow?.id,props.workflow?.currentNodeId])} {...panel}/>}{tab==='signals'&&(props.comparisonSource?.panel==='signals'
    ? linked.status==='ready'&&linked.record&&<article className="science-card"><h3>本次测量的信号与反馈</h3><SignalRecordEvidence key={linked.record.id} record={linked.record} gateway={props.gateway}/></article>

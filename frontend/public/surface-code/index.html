@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <script src="./theme.js"></script>
+  <title>仿真工作台 · 表面码实验台</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./analysis.css">
+  <link rel="stylesheet" href="./layout.css">
+  <link rel="stylesheet" href="./circuit.css">
+  <link rel="stylesheet" href="./hardware.css">
+  <link rel="stylesheet" href="./workbench.css">
+  <link rel="stylesheet" href="./gate-import.css">
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+    <symbol id="i-work" viewBox="0 0 24 24"><path d="M3 19h18M4 15l4-7 4 8 5-12 3 7"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h17M8 16v-5m5 5V6m5 10v-7"/></symbol>
+    <symbol id="i-replay" viewBox="0 0 24 24"><path d="M3.5 11a8.5 8.5 0 1 1 1.8 6M3 5v6h6"/><path d="m10 8 5 4-5 3z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h8m4 0h4M4 12h2m4 0h10M4 18h10m4 0h2"/><circle cx="14" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/><rect x="9" y="9" width="6" height="6" rx=".7"/></symbol>
+  </svg>
+  <a class="skip-link" href="#main">跳至工作区</a>
+  <header class="app-header">
+    <div class="topbar">
+      <nav class="topnav" aria-label="主导航">
+        <a href="#workbench" data-nav="workbench" aria-current="page"><svg><use href="#i-work"/></svg>仿真工作台</a>
+        <a href="#analysis" data-nav="analysis"><svg><use href="#i-chart"/></svg>数据分析</a>
+        <a href="#replay" data-nav="replay"><svg><use href="#i-replay"/></svg>错误回放</a>
+      </nav>
+      <span class="local-label"><span></span>本地仿真</span>
+    </div>
+  </header>
+  <main id="main" class="workspace">
+    <section id="view-workbench" aria-labelledby="work-title">
+      <div class="view-heading">
+        <div>
+          <p class="eyebrow"><span class="code-glyph" aria-hidden="true">⌗</span> 旋转表面码 <span class="eyebrow-divider">/</span> <span id="draft-distance">d = 3</span></p>
+          <h1 id="work-title">表面码记忆实验</h1>
+        </div>
+        <div class="heading-actions">
+          <button type="button" id="jump-circuit" class="secondary-action">浏览电路</button>
+          <button type="button" id="jump-config" class="secondary-action"><svg><use href="#i-settings"/></svg>调整参数</button>
+          <button type="submit" form="config-form" id="run-button" class="primary-action"><svg><use href="#i-play"/></svg><span>运行仿真</span></button>
+        </div>
+      </div>
+      <div class="structure-grid">
+        <div id="layout-content" aria-label="表面码布局"></div>
+        <div class="results-column">
+          <div class="result-header"><h2>仿真结果</h2><span id="result-state" role="status" class="status-pill" data-tone="dirty">等待运行</span></div>
+          <p id="single-gate-result-source" hidden></p>
+          <div id="overview-content" aria-live="polite">
+            <div class="simulation-draft">
+              <h3>待采样配置</h3>
+              <dl id="draft-summary">
+                <div><dt>逻辑基底与码距</dt><dd data-field="basis"></dd></div>
+                <div><dt>纠错轮数</dt><dd data-field="rounds"></dd></div>
+                <div><dt>采样次数</dt><dd data-field="shots"></dd></div>
+              </dl>
+              <p>运行后可查看逻辑错误率、置信区间和噪声预算。</p>
+              <button id="restore-result" class="text-action" type="button" hidden>载入上次结果</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p id="preview-state" class="preview-state" role="status"></p>
+      <div id="circuit-content" class="circuit-region" aria-label="完整纠错电路"></div>
+      <section id="hardware-region" class="hardware-region" aria-labelledby="hardware-heading">
+        <div class="hardware-heading">
+          <div><h2 id="hardware-heading">硬件与噪声设置</h2><p>为每类物理操作设定通道，也可单独修改某个比特或时间片。</p></div>
+          <button type="button" id="reset-button" class="text-action" title="恢复所有基准设置并清除自定义分量与位置覆盖">恢复基准</button>
+        </div>
+        <form id="config-form" class="hardware-form" aria-labelledby="hardware-heading">
+          <section class="hardware-panel hardware-setup" aria-labelledby="config-title">
+            <h3 id="config-title">电路与采样</h3>
+            <div class="hardware-setup-fields">
+              <label><span class="field-label">码距 d</span><select name="distance" class="hardware-distance" aria-label="码距 d"><option value="3" selected>3</option><option value="5">5</option><option value="7">7</option></select></label>
+              <div><span class="field-label" id="basis-label">逻辑基底</span><div class="segmented" role="radiogroup" aria-labelledby="basis-label">
+                <label><input type="radio" name="basis" value="Z" checked><span>Z 基</span></label>
+                <label><input type="radio" name="basis" value="X"><span>X 基</span></label>
+              </div></div>
+              <label><span class="field-label">纠错轮数</span><span class="input-unit"><input name="rounds" type="number" required min="1" max="10" step="1" value="3"><span>轮</span></span></label>
+              <label><span class="field-label">采样次数</span><span class="input-unit"><input name="shots" type="number" required min="100" max="100000" step="1" value="20000"></span></label>
+              <label><span class="field-label">随机种子</span><span class="input-unit"><input name="seed" type="number" required min="0" max="4294967295" step="1" value="20261028"></span></label>
+            </div>
+          </section>
+
+          <div class="hardware-gates">
+            <section class="hardware-panel hardware-gate" aria-labelledby="one-gate-title">
+              <h3 id="one-gate-title"><code>H</code> 单比特门</h3>
+              <label><span class="field-label hardware-probability"><span>H 门后总退极化概率</span><code>p_1q</code></span><span class="input-unit"><input name="p_1q" type="number" required min="0" max="75" step="any" value="0.1"><span>%</span></span></label>
+              <details class="hardware-fidelity"><summary>用平均门保真度换算</summary>
+                <label><span class="field-label">H 平均门保真度</span><span class="input-unit"><input name="one_qubit" type="number" required min="50" max="100" step="any" value="99.93333333333334"><span>%</span></span></label>
+                <p class="hardware-note">与本卡的 H 门概率即时双向换算。</p>
+              </details>
+              <div id="single-gate-import"></div>
+              <div data-channel-editor="p_1q"></div>
+            </section>
+            <section class="hardware-panel hardware-gate" aria-labelledby="two-gate-title">
+              <h3 id="two-gate-title"><code>CZ</code> 双比特门</h3>
+              <label><span class="field-label hardware-probability"><span>CZ 门后总退极化概率</span><code>p_2q</code></span><span class="input-unit"><input name="p_2q" type="number" required min="0" max="93.75" step="any" value="1"><span>%</span></span></label>
+              <details class="hardware-fidelity"><summary>用平均门保真度换算</summary>
+                <label><span class="field-label">CZ 平均门保真度</span><span class="input-unit"><input name="two_qubit" type="number" required min="25" max="100" step="any" value="99.2"><span>%</span></span></label>
+                <p class="hardware-note">与本卡的 CZ 门概率即时双向换算。</p>
+              </details>
+              <div data-channel-editor="p_2q"></div>
+            </section>
+          </div>
+
+          <details class="hardware-fold">
+            <summary><span>空闲噪声</span><small>普通空闲、测量窗口与 T₁/T₂</small></summary>
+            <section class="hardware-panel hardware-idle" aria-label="空闲噪声">
+            <div class="hardware-idle-head">
+              <label class="timing-toggle"><input id="use-timing" name="useTiming" type="checkbox" aria-controls="timing-fields"><span class="switch" aria-hidden="true"></span><span>用 T₁ / T₂ 与时长推算</span></label>
+            </div>
+            <div class="hardware-idle-groups">
+              <div><label><span class="field-label hardware-probability"><span>普通空闲错误概率</span><code>p_idle</code></span><span class="input-unit"><input name="p_idle" type="number" required min="0" max="75" step="any" value="0.1"><span>%</span></span></label><div data-channel-editor="p_idle"></div></div>
+              <div><label><span class="field-label hardware-probability"><span>测量窗口空闲错误概率</span><code>p_measure_idle</code></span><span class="input-unit"><input name="p_measure_idle" type="number" required min="0" max="75" step="any" value="2"><span>%</span></span></label><div data-channel-editor="p_measure_idle"></div></div>
+            </div>
+            <div id="timing-fields" class="timing-fields" hidden>
+              <div class="hardware-timing-head">
+                <label class="timing-model">空闲通道模型<select name="timing_model"><option value="isotropic">各向同性等效退极化</option><option value="pauli_twirl">T₁/T₂ 的 Pauli 扭转近似</option></select></label>
+                <p class="field-help">按各操作的实际时长换算等待噪声，T₂ ≤ 2T₁。</p>
+              </div>
+              <div class="hardware-timing-values">
+                <label><span class="field-label">弛豫时间 T₁</span><span class="input-unit"><input type="number" name="t1_us" required min="0.000001" step="any" value="60" disabled><span>μs</span></span></label>
+                <label><span class="field-label">相干时间 T₂</span><span class="input-unit"><input type="number" name="t2_us" required min="0.000001" step="any" value="50" disabled><span>μs</span></span></label>
+                <label><span class="field-label">H 门时长</span><span class="input-unit"><input type="number" name="one_qubit_ns" required min="0.000001" step="any" value="25" disabled><span>ns</span></span></label>
+                <label><span class="field-label">CZ 门时长</span><span class="input-unit"><input type="number" name="two_qubit_ns" required min="0.000001" step="any" value="50" disabled><span>ns</span></span></label>
+                <label><span class="field-label">测量窗口</span><span class="input-unit"><input type="number" name="measurement_ns" required min="0.000001" step="any" value="500" disabled><span>ns</span></span></label>
+              </div>
+            </div>
+          </section>
+          </details>
+
+          <details class="hardware-fold">
+          <summary><span>测量与复位</span><small>经典记录翻转、初态制备与复位错误</small></summary>
+          <div class="hardware-io">
+            <section class="hardware-panel" aria-labelledby="readout-title"><h3 id="readout-title">测量读出</h3>
+              <label><span class="field-label hardware-probability"><span>经典记录翻转概率</span><code>p_measure</code></span><span class="input-unit"><input name="p_measure" type="number" required min="0" max="100" step="any" value="5"><span>%</span></span></label>
+              <p class="hardware-note">0 → 1 与 1 → 0 使用相同误判概率。</p>
+            </section>
+            <section class="hardware-panel" aria-labelledby="reset-title"><h3 id="reset-title">初始化与复位</h3>
+              <label><span class="field-label hardware-probability"><span>复位错误概率</span><code>p_reset</code></span><span class="input-unit"><input name="p_reset" type="number" required min="0" max="100" step="any" value="0.5"><span>%</span></span></label>
+              <div data-channel-editor="p_reset"></div>
+            </section>
+          </div>
+          </details>
+        </form>
+        <div id="noise-editor" class="noise-editor"></div>
+        <div id="form-message" class="form-message" role="status" hidden></div>
+        <div class="hardware-actions"><button type="submit" form="config-form" id="run-from-form" class="primary-action"><svg><use href="#i-play"/></svg><span>运行并查看结果</span></button></div>
+      </section>
+    </section>
+    <section id="view-analysis" hidden aria-labelledby="analysis-title">
+      <div class="view-heading"><div><h1 id="analysis-title">数据分析</h1><p class="intro">查看当前实验的误差预算，与上一组参数比较。</p></div><a class="secondary-action" href="#workbench"><svg><use href="#i-settings"/></svg>调整参数</a></div>
+      <p id="analysis-scope" class="preview-state"></p><div id="analysis-content"></div>
+    </section>
+    <section id="view-replay" hidden aria-labelledby="replay-title">
+      <div class="view-heading"><div><h1 id="replay-title">错误回放</h1><p class="intro">逐轮查看注入故障、探测事件与解码结果。</p></div><a class="secondary-action" href="#workbench"><svg><use href="#i-settings"/></svg>调整参数</a></div>
+      <p id="replay-scope" class="preview-state"></p><div id="replay-content"></div>
+    </section>
+  </main>
+  <script type="module" src="./workspace-ui.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

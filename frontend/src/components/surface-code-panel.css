@@ -1,0 +1,16 @@
+.surface-code-frame {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: clamp(560px, calc(100dvh - 150px), 1200px);
+  box-sizing: border-box;
+  border: 1px solid var(--science-line);
+  border-radius: var(--r-3);
+  background: var(--science-card);
+}
+.science-workspace:has(> .surface-code-active) > .science-field,
+.science-workbench.surface-code-active > .science-records,
+.science-workbench.surface-code-active > .science-heading span,
+.science-workbench.surface-code-active > .science-heading button {
+  display: none;
+}
