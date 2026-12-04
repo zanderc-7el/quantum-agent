@@ -11,6 +11,7 @@ from .common import ROOT, APIError, digest
 REVISION = "6754084ee3c0679d54426a0cbc4fc31079b3814b"
 SCHEMA = 1
 RATE = 1000  # LeeQ MS/s, 1 ns per complex baseband sample
+NOTCH_DEPTH = 0.72  # normalized feed-through minus this fraction of the cavity pole
 
 
 def fixed_station():
@@ -242,7 +243,7 @@ def sett_fit():
 def qubit_model(recipe):
     _, transmon, _ = runtime()
     fq, fr, width, shift, reference = CHIPS[recipe["chip"]]["qubits"][recipe["qubit"]]
-    gain_mhz, offset, gain, slope, ref_mhz = 6.25, 1 + 0j, -0.72 + 0j, 0.0, fr
+    gain_mhz, offset, gain, slope, ref_mhz = 6.25, 1 + 0j, -NOTCH_DEPTH + 0j, 0.0, fr
     unit = "a.u."
     if reference == "sett":
         _, _, fit, _ = sett_fit()
@@ -373,11 +374,18 @@ def point(recipe, device, calibration, coord, with_trace):
     return value
 
 
-def calculate(body, *, detail=False):
+def calculate(body, *, detail=False, capture=None, scan=None):
     recipe = validate(body)
     engine = runtime()[2]
     device, source, calibration, unit = qubit_model(recipe)
     x, observed, evidence = sweep_axis(recipe, device, source)
+    if scan is not None:
+        import numpy as np
+        recipe = {**recipe, "scan": scan}
+        origin = device.readout_frequency if recipe["experiment"] == "resonator" else 0
+        x = origin + np.linspace(scan["start"], scan["stop"], scan["points"])
+        # Published observations belong to the source coordinates only.
+        observed, evidence = None, None
     identity = digest(
         [
             SCHEMA,
@@ -404,7 +412,15 @@ def calculate(body, *, detail=False):
             "index": idx,
             "point": point(recipe, device, calibration, x[idx], True),
         }
-    points = [point(recipe, device, calibration, coord, False) for coord in x]
+    middle = len(x) // 2
+    points = []
+    for idx, coord in enumerate(x):
+        sample = point(recipe, device, calibration, coord, capture is not None or idx == middle)
+        points.append({key: sample[key] for key in ("x", "i", "q", "p1")})
+        if idx == middle:
+            middle_point = sample
+        if capture is not None:
+            capture(sample)
     score = None
     comparable = observed is not None and recipe["controls"] == defaults(
         recipe["experiment"]
@@ -431,7 +447,6 @@ def calculate(body, *, detail=False):
                 if source == "sett"
                 else None,
             }
-    middle = len(points) // 2
     return {
         "runId": identity,
         "recipe": recipe,
@@ -450,5 +465,5 @@ def calculate(body, *, detail=False):
         "score": score,
         "points": points,
         "index": middle,
-        "point": point(recipe, device, calibration, x[middle], True),
+        "point": middle_point,
     }

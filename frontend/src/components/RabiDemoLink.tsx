@@ -98,7 +98,8 @@ export default function RabiDemoLink({ workflow, gateway, connection, workspaceA
     return () => window.clearInterval(timer);
   }, [ready]);
 
-  const stationLink = <a className="secondary rp-link-button" href="leeq-station.html" target="_blank" rel="noopener"><ExternalLink size={15} />虚拟测控台</a>;
+  const stationLink = <><a className="secondary rp-link-button" href="leeq-station.html" target="_blank" rel="noopener"><ExternalLink size={15} />虚拟测控台</a>
+    <a className="secondary rp-link-button" href="experiment-console.html" target="_blank" rel="noopener"><ExternalLink size={15} />虚拟实验操作台</a></>;
   if (!node) return stationLink;
   function open() {
     if (popup.current && !popup.current.closed) {

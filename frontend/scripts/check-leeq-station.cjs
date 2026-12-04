@@ -19,6 +19,15 @@ async function main() {
       .click();
     const entry = blueprint.getByRole("link", { name: "虚拟测控台" });
     await entry.waitFor();
+    const [consolePage] = await Promise.all([
+      blueprint.waitForEvent("popup"),
+      blueprint.getByRole("link", { name: "虚拟实验操作台", exact: true }).click(),
+    ]);
+    assert.equal(new URL(consolePage.url()).pathname, "/experiment-console.html");
+    await consolePage.getByRole("heading", { name: "虚拟实验操作台" }).waitFor();
+    await consolePage.getByRole("button", { name: "新建实验" }).click();
+    await consolePage.getByRole("button", { name: "网分传输谱" }).waitFor();
+    await consolePage.close();
     const [customer] = await Promise.all([
       blueprint.waitForEvent("popup"),
       blueprint.getByRole("button", { name: /Rabi 定幅客户演示/ }).click(),
