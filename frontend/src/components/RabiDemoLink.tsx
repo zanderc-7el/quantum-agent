@@ -98,7 +98,8 @@ export default function RabiDemoLink({ workflow, gateway, connection, workspaceA
     return () => window.clearInterval(timer);
   }, [ready]);
 
-  if (!node) return null;
+  const stationLink = <a className="secondary rp-link-button" href="leeq-station.html" target="_blank" rel="noopener"><ExternalLink size={15} />虚拟测控台</a>;
+  if (!node) return stationLink;
   function open() {
     if (popup.current && !popup.current.closed) {
       popup.current.focus();
@@ -110,6 +111,6 @@ export default function RabiDemoLink({ workflow, gateway, connection, workspaceA
     setReady(false);
     setBlocked(!popup.current);
   }
-  return <><button type="button" className="secondary" onClick={open}><ExternalLink size={15} />Rabi 定幅客户演示</button>
+  return <><button type="button" className="secondary" onClick={open}><ExternalLink size={15} />Rabi 定幅客户演示</button>{stationLink}
     {blocked && <span role="status">请允许浏览器为本页打开演示窗口。</span>}</>;
 }

@@ -1892,6 +1892,7 @@
             /></svg></span
         ><span class="brand">量子测控</span
         ><a class="bar-path" href="#twinCompare" id="twinJump">实测匹配 ↓</a
+        ><a class="bar-path" id="leeqLaunch" href="leeq-station.html" target="_blank" rel="noopener">虚拟测控台 ↗</a
         ><span class="source-indicator"><i class="dot"></i><span id="mode">独立演示</span></span>
       </div>
     </header>
@@ -4234,7 +4235,10 @@
         get("twinJump").addEventListener("click", () => {
           panel.open = true;
         });
-        if (location.hash === "#twinCompare") panel.open = true;
+        if (location.hash === "#twinCompare") {
+          panel.open = true;
+          if (new URLSearchParams(location.search).get("dataset") === "q11") selector.value = "q11";
+        }
         choose();
       })();
     </script>
@@ -6820,6 +6824,12 @@
         }
         render();
       })();
+    </script>
+  <script>
+      // Standalone copies open the loopback station that runs the Python backend.
+      if (!/^https?:$/.test(location.protocol) || !location.pathname.endsWith("/rabi-prototype.html")) {
+        document.getElementById("leeqLaunch").href = "http://127.0.0.1:8765/leeq-station.html";
+      }
     </script>
   </body>
 </html>

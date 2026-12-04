@@ -35,6 +35,37 @@ Rabi 工作块内部按准备脉冲、逐点扫幅、选择幅度、复核结果
 
 可在演示蓝图中启动模拟任务，核对前置工作块、Rabi 扫描和后续 IQ 工作块是否同步切换。暂停蓝图后，客户页保持同一进度，此时仍能单独查看链路。
 
+### LeeQ 虚拟测控台
+
+蓝图工具栏和 Rabi 客户演示顶栏都有「虚拟测控台」。打开后默认运行芯片 A / Q0 的幅度 Rabi。可换芯片、比特和实验，在「脉冲与采集参数」选择包络、相位、脉宽、失谐及积分窗，点击「重新计算」。选择曲线任意点或用滑块方向键，可查看该点的 XY 复包络、读出前密度矩阵、入腔激励、接收波形和窗内复均值。表单编辑后，在重新计算前仍能查看上一条曲线。恢复基准参数并重新计算可复现留出评分。
+
+从**仓库根目录**启动本地后端（Python 3.12、Node 22.12+）。目标环境需要能够安装固定提交的 LeeQ 依赖。项目未配置此服务的 Docker 镜像。
+
+```sh
+uv venv --python 3.12 .venv-leeq
+uv pip install --python .venv-leeq/bin/python -r requirements-leeq.txt
+(cd frontend && npm ci && npm run build)
+LITELLM_LOCAL_MODEL_COST_MAP=True MPLBACKEND=Agg .venv-leeq/bin/python -m backend.server --port 8765
+```
+
+打开 [虚拟测控台](http://127.0.0.1:8765/leeq-station.html) 或[蓝图](http://127.0.0.1:8765/?demo=1#blueprint)。Windows 虚拟环境解释器位于 `.venv-leeq/Scripts/python.exe`。开发时也可启动前端 Vite 并保留 8765 后端。该页面使用台站会话接口，单独托管静态 HTML 无法执行计算。
+
+| 基准流程 | 标定与留出 | 留出接收误差（RMSE） |
+| --- | --- | --- |
+| A / Q0 幅度 Rabi，Kono 公开解调 I | 同一扫描 16 / 5 点 | I 0.02666 mV |
+| B / Q0 腔扫频，Sett 裸腔接收复数 | 同一扫描 46 / 15 点 | I 3.373×10⁻⁵、Q 3.244×10⁻⁵ a.u. |
+
+两条记录对应不同样品。每组从零起算，索引模 4 等于 2 的点只用于评分。Rabi 从标定点识别驱动面积与读出 I 的增益、偏置。腔谱从标定点联合识别腔频、加载线宽、接收复背景、增益和随探测频率变化的相位。在其他虚拟比特或改动脉冲后可观察预测。两份数据都未提供该序列的时域 ADC 记录或态层析；Kono 记录只标定 I，Sett 裸腔记录只约束基态腔谱。原始来源见 [Kono 数据](https://zenodo.org/records/11034817) 和 [Sett 数据](https://doi.org/10.5281/zenodo.10518321)。Sett I/Q 样本按项目既有 `scripts.build_cavity_iq_reference.read_measurement` 核对原始文件 SHA-256 后提取，保留 +10 dBm 扫描的中心 61 点。
+
+后端读取 `adapters/arclight_profile_v3.json` 的物理端口映射。虚拟采样率为每通道 1 GS/s。LeeQ 编译三种复包络，在两能级旋转坐标系中由基态演化得到读出前密度矩阵。此版使用相干驱动，不含退相干或单次读出噪声。接收时域由平台按 LeeQ 的两个条件腔极点逐样本推进并按布居加权，叠加接收背景和增益，再对半开采集窗取复均值。发射波形以复基带 a.u. 显示，载频单列。固定模板、单次拟合约束和虚拟芯片标签均不代表八号机 Q11 的实测。八号机自身的首测与复测通过下节原有归档入口核对。
+
+在仓库根目录运行以下验收。浏览器脚本使用正在运行的后端和 Chrome；可将 `QCAL_CHROME` 指向本机 Chrome 可执行文件，`LEEQ_URL` 可覆盖服务地址。
+
+```sh
+LITELLM_LOCAL_MODEL_COST_MAP=True .venv-leeq/bin/python -m unittest tests.test_leeq_station
+node frontend/scripts/check-leeq-station.cjs
+```
+
 ### B · 数字孪生与实测匹配
 
 在客户页顶栏点「实测匹配」。默认对照 Sett 等人的两端口裸腔扫频记录。选 I 或 Q 可逐点核对接收机实测与 QuTiP 5.2.3 的复数预测。61 个点来自同一次源端 +10 dBm 扫描，其中 46 点标定加载线宽、共振频率、复增益、背景和等效接收延迟，另外 15 点只评分。在 I/Q 联合标定中，腔频为 10.470065 GHz，加载线宽为 8.0005 MHz。I 和 Q 的留出 RMSE 分别约 3.37×10⁻⁵ 和 3.24×10⁻⁵ 接收机相对单位，各约为该分量标定点峰峰值的 0.21%。切到透射功率时，按同一频率划分，以归一化功率和两端口腔线形单独拟合。首屏教学波形使用另一组侧耦合腔参数。[Sett 等人的原始实验数据及许可证](https://doi.org/10.5281/zenodo.10518321)

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LeeQ 虚拟测控台 · 量子测控</title>
+    <link rel="stylesheet" href="leeq-station.css" />
+    <script src="leeq-station.js" defer></script>
+  </head>
+  <body>
+    <nav>
+      <div class="shell">
+        <a href="rabi-prototype.html">← 单比特校准蓝图</a><span class="brand">量子测控</span>
+      </div>
+    </nav>
+    <main class="shell">
+      <header class="intro">
+        <div>
+          <h1>虚拟测控台</h1>
+          <p>从一条表征曲线，追溯到一个扫描点的发射、芯片响应与接收。</p>
+        </div>
+        <span class="engine" id="engine">LeeQ</span>
+      </header>
+      <form id="settings" class="panel controls">
+        <div class="toolbar">
+          <label>芯片<select id="chip" required></select></label
+          ><label>比特<select id="qubit" required></select></label>
+          <label>实验<select id="experiment" required></select></label
+          ><button type="submit" id="compute" disabled>重新计算</button>
+        </div>
+        <details id="editor">
+          <summary>脉冲与采集参数</summary>
+          <div class="groups">
+            <fieldset>
+              <legend>XY 驱动</legend>
+              <div class="fields" id="xyFields"></div>
+            </fieldset>
+            <fieldset>
+              <legend>读出激励</legend>
+              <div class="fields" id="readFields"></div>
+            </fieldset>
+            <fieldset>
+              <legend>采集窗 · 相对读出起点</legend>
+              <div class="fields" id="gateFields"></div>
+            </fieldset>
+          </div>
+          <button type="button" class="secondary" id="reset">恢复基准参数</button>
+        </details>
+        <p id="status" role="status" aria-live="polite">正在连接本地后端…</p>
+      </form>
+      <section id="output" hidden>
+        <div class="grid overview">
+          <article class="panel curve">
+            <header class="section-head">
+              <div>
+                <h2 id="curveTitle">表征曲线</h2>
+                <small id="runLabel"></small>
+              </div>
+              <label
+                >纵轴<select id="channel">
+                  <option value="i">接收 I</option>
+                  <option value="q">接收 Q</option>
+                  <option value="p1">P(1)</option>
+                </select></label
+              >
+            </header>
+            <div id="curvePlot" class="plot interactive"></div>
+            <div class="legend">
+              <span class="model">模拟</span><span id="trainingKey" class="train">实测 · 标定</span
+              ><span id="holdoutKey" class="holdout">实测 · 留出</span>
+            </div>
+            <label class="scrub"
+              >扫描点 <input id="scan" type="range" min="0" step="1" aria-label="选择扫描点" /><output
+                id="position"
+              ></output
+            ></label>
+          </article>
+          <article class="panel chain">
+            <header>
+              <h2>发射与接收链路</h2>
+              <small id="equipment"></small>
+            </header>
+            <div class="circuit" aria-label="XY 接比特，Read in 经耦合腔到 Read out">
+              <div class="wire">
+                <span><b>XY</b><small id="xyPort"></small></span><i>→</i
+                ><span><b id="routeQubit">Q0</b><small>比特状态</small></span>
+              </div>
+              <div class="wire">
+                <span><b>Read in</b><small id="inPort"></small></span><i>→</i
+                ><span class="resonator"><b>读出腔</b><small>色散耦合</small></span
+                ><i>→</i><span><b>Read out</b><small id="outPort"></small></span>
+              </div>
+            </div>
+            <div id="scope" aria-label="同一时轴的入腔与接收包络幅值">
+              <div>
+                <span>入腔 |a|<small id="inPeak"></small></span
+                ><svg id="inScope" viewBox="0 0 320 30" role="img" aria-label="入腔包络幅值"></svg>
+              </div>
+              <div>
+                <span>接收 |v|<small id="outPeak"></small></span
+                ><svg id="outScope" viewBox="0 0 320 30" role="img" aria-label="接收包络幅值"></svg>
+              </div>
+            </div>
+            <small id="scopeTime"></small><br /><small id="pole"></small>
+            <p id="purpose"></p>
+            <div class="readouts">
+              <div><small>窗内平均 I</small><strong id="meanI"></strong></div>
+              <div><small>窗内平均 Q</small><strong id="meanQ"></strong></div>
+            </div>
+            <small id="gateLabel"></small>
+          </article>
+        </div>
+        <div class="point-head">
+          <h2>扫描点信号</h2>
+          <div class="legend">
+            <span class="model">I 同相</span><span class="quadrature">Q 正交</span
+            ><span class="window">采集窗</span>
+          </div>
+        </div>
+        <div class="grid">
+          <article class="panel wave">
+            <h3>XY 驱动</h3>
+            <small id="driveLabel"></small>
+            <div id="xyPlot" class="plot"></div>
+          </article>
+          <article class="panel state">
+            <h3>读出前量子态</h3>
+            <small id="stateLabel"></small>
+            <div class="state-data">
+              <div><small>激发概率 P(1)</small><strong id="pop"></strong></div>
+              <div>
+                <small>密度矩阵 ρ · 计算基 |0〉, |1〉</small>
+                <div id="matrix" class="matrix"></div>
+              </div>
+            </div>
+          </article>
+          <article class="panel wave">
+            <h3>Read in · 入腔激励</h3>
+            <small id="readLabel"></small>
+            <div id="inPlot" class="plot"></div>
+          </article>
+          <article class="panel wave">
+            <h3>Read out · 接收波形</h3>
+            <small>含腔建立、衰减和接收机复增益</small>
+            <div id="outPlot" class="plot"></div>
+          </article>
+        </div>
+        <article class="panel evidence">
+          <h2>实测匹配</h2>
+          <p id="score"></p>
+          <small id="source"></small>
+          <p><a href="rabi-prototype.html?dataset=q11#twinCompare">查看八号机 Q11 的独立复测归档 →</a></p>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>

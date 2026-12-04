@@ -1,0 +1,5 @@
+# Optional virtual-station backend. Tested on Python 3.12.
+leeq @ git+https://github.com/ShuxiangCao/LeeQ.git@6754084ee3c0679d54426a0cbc4fc31079b3814b
+qutip==5.2.3
+numpy==2.5.5
+scipy==1.18.1

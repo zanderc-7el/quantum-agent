@@ -260,6 +260,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send({'token': self.server.session_token, 'actor': {'id': 'local-operator', 'displayName': '现场操作员', 'role': 'leader'}})
             if path == '/api/health':
                 return self._send(self.controller.health())
+            if path == '/api/science/leeq/catalog':
+                from .leeq_station import catalog
+                return self._send(catalog())
             if path == '/api/science/qutip/publications':
                 from .qutip_publications import catalog
                 return self._send(catalog(self.controller.root))
@@ -540,6 +543,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(self.controller.present_workflows([launch(self.controller, body)])[0], 201)
             if path == '/api/workflows' and method == 'POST':
                 return self._send(self.controller.present_workflows([self.controller.create(body)])[0], 201)
+            if method == 'POST' and path in ('/api/science/leeq/simulate', '/api/science/leeq/point'):
+                from .leeq_station import calculate
+                return self._send(calculate(body, detail=path.endswith('/point')))
             if path == '/api/science/qutip/jobs' and method == 'POST':
                 return self._send(self._qutip().create(body), 202)
             calculation = re.fullmatch(r'/api/science/qutip/publications/curves/([A-Za-z0-9_.-]+)/calculations', path)
