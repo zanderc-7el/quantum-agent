@@ -1407,3 +1407,337 @@ h1 {
     scroll-behavior: auto !important;
   }
 }
+
+.workspace-actions,
+.scope-head,
+.scope-foot,
+.catalog-method-head,
+.scope-selects,
+.scope-cursor,
+.scope-lane > div:first-child,
+.scope-head h3,
+.catalog-search,
+.slice-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.workspace-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.readout-scope {
+  margin: 16px 18px 6px;
+  border: 1px solid var(--line);
+  background: var(--inner);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+}
+.scope-head,
+.scope-foot,
+.catalog-method-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.scope-head h3,
+.protocol-data h3 {
+  margin: 4px 0 8px;
+  font-size: 16px;
+}
+.scope-kicker {
+  font: 10px var(--mono);
+  color: var(--mint);
+  letter-spacing: 0.1em;
+}
+.scope-selects label,
+.scope-cursor,
+.scope-caption,
+.scope-lane span,
+.setup-purpose,
+.catalog-methods p,
+.protocol-data p,
+.sequence-view p {
+  color: var(--muted);
+  font-size: 12px;
+}
+.scope-selects,
+.scope-selects label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.scope-selects select,
+.slice-picker select,
+.catalog-search input {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 5px 7px;
+}
+.scope-lanes {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.scope-lane {
+  padding: 8px 10px 2px;
+  border: 1px solid var(--thin);
+  border-radius: 5px;
+}
+.scope-lane b,
+.scope-table th,
+.scope-readings dd,
+.scope-cursor code,
+.catalog-methods code {
+  font-family: var(--mono);
+}
+.scope-cursor {
+  margin: 10px 0;
+}
+.scope-cursor input {
+  flex: 1;
+  min-width: 30px;
+  accent-color: var(--mint);
+}
+.scope-cursor code {
+  color: var(--text);
+}
+.scope-readings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 13px 0 0;
+  gap: 8px;
+}
+.scope-readings > div {
+  border-left: 2px solid var(--line);
+  padding-left: 9px;
+}
+.scope-readings dt,
+.scope-table small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.scope-readings dd {
+  margin: 5px 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.scope-table-wrap {
+  overflow-x: auto;
+}
+.scope-table,
+.classification table {
+  border-collapse: collapse;
+  width: 100%;
+  font: 12px var(--mono);
+}
+.scope-table :is(td, th),
+.classification :is(td, th) {
+  padding: 7px 5px;
+  text-align: right;
+  border-bottom: 1px solid var(--thin);
+  white-space: nowrap;
+}
+.scope-table th:first-child {
+  text-align: left;
+}
+.scope-table thead th {
+  color: var(--muted);
+  font-weight: 500;
+}
+.scope-caption {
+  line-height: 1.55;
+  margin: 8px 0 0;
+}
+.scope-foot {
+  align-items: flex-end;
+}
+.scope-foot p {
+  flex: 1;
+  min-width: 160px;
+}
+.blueprint-select {
+  margin-top: 12px;
+}
+.setup-purpose {
+  margin: 7px 0;
+  line-height: 1.6;
+}
+.blueprint-library {
+  padding: 15px 18px;
+}
+.catalog-search {
+  background: var(--inner);
+  border: 1px solid var(--line);
+  padding: 2px 9px;
+  border-radius: 6px;
+}
+.catalog-search input {
+  border: 0;
+  background: transparent;
+  flex: 1;
+  min-width: 0;
+}
+.blueprint-columns {
+  display: grid;
+  grid-template-columns: minmax(105px, 32%) 1fr;
+  gap: 16px;
+  margin-top: 12px;
+  align-items: start;
+}
+.blueprint-columns nav {
+  display: grid;
+  gap: 3px;
+  max-height: 64vh;
+  overflow: auto;
+}
+.blueprint-columns nav button {
+  display: grid;
+  padding: 7px 8px;
+  gap: 3px;
+  justify-content: start;
+  text-align: left;
+  border-left: 2px solid transparent;
+}
+.blueprint-columns nav button[aria-pressed="true"] {
+  border-color: var(--mint);
+  background: var(--mint-bg);
+}
+.catalog-methods {
+  min-width: 0;
+  max-height: 64vh;
+  overflow: auto;
+}
+.catalog-methods h3 {
+  margin: 0 0 6px;
+}
+.catalog-methods article {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.catalog-methods article code,
+.blueprint-columns small,
+.catalog-method-head small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.catalog-methods code {
+  overflow-wrap: anywhere;
+}
+.catalog-methods details,
+.protocol-data details {
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 8px 0;
+}
+.catalog-methods details summary,
+.protocol-data summary {
+  cursor: pointer;
+  color: var(--mint);
+}
+.catalog-methods ol {
+  padding-left: 19px;
+}
+.catalog-methods article p {
+  margin: 7px 0;
+}
+.slice-picker {
+  font-size: 12px;
+  margin: 8px 16px;
+  color: var(--muted);
+}
+.slice-picker select {
+  max-width: 100%;
+}
+.sequence-view,
+.protocol-data,
+.compile-panel > p {
+  margin: 12px 18px;
+  padding: 12px;
+  background: var(--inner);
+  border: 1px solid var(--thin);
+  border-radius: var(--radius);
+}
+.sequence-view .field select {
+  max-width: 100%;
+}
+.protocol-data pre {
+  overflow: auto;
+  max-height: 185px;
+  background: var(--page);
+  padding: 8px;
+}
+.count-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
+  gap: 5px 12px;
+  margin: 10px 0;
+}
+.count-grid > div {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.count-grid meter {
+  min-width: 15px;
+  width: 100%;
+  accent-color: var(--mint);
+}
+.count-grid b {
+  font: 12px var(--mono);
+}
+@media (max-width: 700px) {
+  .scope-readings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .readout-scope {
+    margin: 10px 3px;
+    padding: 10px;
+  }
+  .scope-head {
+    align-items: flex-start;
+  }
+  .workspace-actions {
+    gap: 4px;
+  }
+  .blueprint-library {
+    padding: 10px;
+  }
+  .blueprint-columns {
+    gap: 8px;
+  }
+}
+@media (max-width: 430px) {
+  .workspace-actions {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  .scope-cursor code {
+    font-size: 10px;
+  }
+  .scope-table {
+    font-size: 10px;
+  }
+  .catalog-method-head {
+    gap: 4px;
+  }
+  .scope-lane {
+    padding: 6px 2px;
+  }
+  .sequence-view,
+  .protocol-data {
+    margin: 8px 3px;
+  }
+}
+.carrier-detail {
+  margin-top: 12px;
+  border-top: 1px solid var(--thin);
+  padding: 8px 0 0;
+}
+.carrier-detail summary {
+  cursor: pointer;
+  color: var(--mint);
+  font-size: 12px;
+}

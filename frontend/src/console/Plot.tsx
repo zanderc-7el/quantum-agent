@@ -27,8 +27,10 @@ type Props = {
   fill?: boolean;
 };
 function bounds(values: number[], pad: number): [number, number] {
-  const min = Math.min(...values),
-    max = Math.max(...values);
+  const finite = values.filter(Number.isFinite);
+  if (!finite.length) return [-1, 1];
+  const min = Math.min(...finite),
+    max = Math.max(...finite);
   const margin = max === min ? Math.max(0.05, Math.abs(min) * 0.08) : (max - min) * pad;
   return [min - margin, max + margin];
 }
@@ -97,11 +99,13 @@ export default function Plot(props: Props) {
   function line(s: Series) {
     return s.y
       .map((v, i) =>
-        i === 0
-          ? `M${sx(s.x[i]).toFixed(2)},${sy(v).toFixed(2)}`
-          : s.step
-            ? `H${sx(s.x[i]).toFixed(2)}V${sy(v).toFixed(2)}`
-            : `L${sx(s.x[i]).toFixed(2)},${sy(v).toFixed(2)}`,
+        !Number.isFinite(v)
+          ? ""
+          : i === 0 || !Number.isFinite(s.y[i - 1])
+            ? `M${sx(s.x[i]).toFixed(2)},${sy(v).toFixed(2)}`
+            : s.step
+              ? `H${sx(s.x[i]).toFixed(2)}V${sy(v).toFixed(2)}`
+              : `L${sx(s.x[i]).toFixed(2)},${sy(v).toFixed(2)}`,
       )
       .join(" ");
   }
@@ -191,36 +195,38 @@ export default function Plot(props: Props) {
               {vectors && <circle cx={sx(s.x.at(-1)!)} cy={sy(s.y.at(-1)!)} r="4" fill={s.color} />}
             </g>
           ))}
-          {selected !== undefined && first.x[selected] !== undefined && (
-            <g>
-              {!equalScale && (
-                <line
-                  x1={sx(first.x[selected])}
-                  x2={sx(first.x[selected])}
-                  y1={top}
-                  y2={bottom}
-                  stroke={cyan}
-                  opacity=".6"
-                  strokeDasharray="3 4"
+          {selected !== undefined &&
+            first.x[selected] !== undefined &&
+            Number.isFinite(first.y[selected]) && (
+              <g>
+                {!equalScale && (
+                  <line
+                    x1={sx(first.x[selected])}
+                    x2={sx(first.x[selected])}
+                    y1={top}
+                    y2={bottom}
+                    stroke={cyan}
+                    opacity=".6"
+                    strokeDasharray="3 4"
+                  />
+                )}
+                <circle
+                  cx={sx(first.x[selected])}
+                  cy={sy(first.y[selected])}
+                  r="7"
+                  fill={first.color}
+                  opacity=".19"
                 />
-              )}
-              <circle
-                cx={sx(first.x[selected])}
-                cy={sy(first.y[selected])}
-                r="7"
-                fill={first.color}
-                opacity=".19"
-              />
-              <circle
-                cx={sx(first.x[selected])}
-                cy={sy(first.y[selected])}
-                r="3.5"
-                fill={first.color}
-                stroke="#122227"
-                strokeWidth="1.2"
-              />
-            </g>
-          )}
+                <circle
+                  cx={sx(first.x[selected])}
+                  cy={sy(first.y[selected])}
+                  r="3.5"
+                  fill={first.color}
+                  stroke="#122227"
+                  strokeWidth="1.2"
+                />
+              </g>
+            )}
         </g>
       </svg>
     </div>

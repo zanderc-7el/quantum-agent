@@ -1,11 +1,18 @@
-export type Method = "vna" | "resonator" | "rabi";
+export type Method = string;
 export type Mode = "bench" | "data";
 export type Stage = "input" | "output" | "record";
 export type IQ = { i: number; q: number };
 export type Wave = { i: number[]; q: number[] };
 export type Controls = Record<string, number | string>;
 export type Scan = { start: number; stop: number; points: number };
-export type Recipe = { experiment: Method; chip: string; qubit: string; controls: Controls; scan?: Scan };
+export type Recipe = {
+  experiment: Method;
+  chip: string;
+  qubit: string;
+  controls: Controls;
+  partner?: string;
+  scan?: Scan;
+};
 type Station = {
   id: string;
   label: string;
@@ -13,7 +20,54 @@ type Station = {
   ports: Record<string, number[]>;
   profileId: string;
 };
+export type BlueprintMethod = {
+  id: string;
+  method: string;
+  label: string;
+  source: string;
+  primary: boolean;
+  kind: "compile" | "acquire";
+  purpose: string;
+  sequence: string[];
+  observables: string[];
+  axis: null | (Scan & { label: string; unit: string; low: number; high: number; kind: string });
+};
+export type BlueprintGroup = {
+  id: string;
+  label: string;
+  domain: string;
+  dependsOn: string[];
+  methods: BlueprintMethod[];
+};
+export type PulseEvent = {
+  channel: string;
+  startNs: number;
+  durationNs: number;
+  label: string;
+  levelMHz?: number;
+  biasAU?: number;
+  carrierMHz?: number;
+  wave?: Wave;
+};
+export type Program = {
+  kind: "program";
+  events: PulseEvent[];
+  durationNs: number;
+  branch: string;
+  couplingMHz: number;
+  anharmonicityMHz: number;
+};
+export type Receiver = {
+  target: string;
+  unit: string;
+  readMHz: number;
+  i: number;
+  q: number;
+  readIn: Wave;
+  readOut: Wave;
+};
 export type Catalog = {
+  blueprint: BlueprintGroup[];
   station: Station;
   chips: { id: string; label: string; qubits: string[] }[];
   experiments: Record<Method, string>;
@@ -38,11 +92,21 @@ export type Sample = IQ & {
   observedI?: number;
   observedQ?: number;
   role?: string;
+  value?: number;
+  slice?: number;
 };
 export type VnaPoint = Sample & { incident: IQ; returned: IQ; magnitudeDb: number; phaseDeg: number };
 export type PulsePoint = Sample & {
   p1: number;
   xy: Wave;
+  xyStartNs?: number;
+  events?: PulseEvent[];
+  partnerReadout?: Receiver;
+  counts?: Record<string, number>;
+  shotIQ?: Wave;
+  protocol?: Record<string, unknown>;
+  populations?: Record<string, number>;
+  shots?: number;
   readIn: Wave;
   readOut: Wave;
   readStartNs: number;
@@ -62,6 +126,31 @@ export type Run = Header & {
   station: Station;
   unit: string;
   axis: string;
+  axisLabel?: string;
+  axisUnit?: string;
+  modelNote?: string;
+  kind?: "program";
+  program?: Program;
+  metric?: { id: string; label: string; unit: string };
+  slices?: {
+    label: string;
+    metric?: { id: string; label: string; unit: string };
+    parameters: Record<string, unknown>;
+    start: number;
+    count: number;
+  }[];
+  analysis?: {
+    readings?: { label: string; value: number; unit: string }[];
+    classification?: { condition: string; heldoutCounts: number[][]; meanAssignment: number }[];
+    candidate?: Record<string, unknown>;
+    tomography?: {
+      condition: string;
+      trace: number;
+      moments: Record<string, number>;
+      eigenvalues: number[];
+    }[];
+    process?: { inputs: number; bases: number; circuits: number; designRank: number; trace: number };
+  };
   points: Sample[];
   index: number;
   durationMs: number;
@@ -107,6 +196,15 @@ export function dateLabel(iso: string) {
 }
 export const chipLabel = (id: string) => "芯片 " + id.toUpperCase();
 export const fieldNames: Record<string, string> = {
+  t1Us: "能量弛豫 T₁ (μs)",
+  t2Us: "横向相干 T₂ (μs)",
+  shots: "每条线路 shots",
+  seed: "随机种子",
+  echoCount: "重聚焦脉冲数",
+  czWidthNs: "耦合窗宽 (ns)",
+  couplingMHz: "交换耦合 g (MHz)",
+  ramseyMHz: "分析帧转频 (MHz)",
+  dragNs: "DRAG 导数系数 (ns)",
   spanMHz: "扫频带宽 (MHz)",
   offsetMHz: "中心频偏 (MHz)",
   points: "扫描点数",
@@ -137,10 +235,36 @@ export function download(name: string, content: string, type: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 export function downloadCsv(run: Run) {
+  if (run.metric) {
+    const rows = [
+      [run.axis, "condition", "observable", "value", "unit", "I_" + run.unit, "Q_" + run.unit, "model_P1"],
+      ...run.points.map((p) => [
+        p.x,
+        run.slices?.[p.slice ?? 0]?.label,
+        (run.slices?.[p.slice ?? 0]?.metric ?? run.metric)?.label,
+        p.value,
+        (run.slices?.[p.slice ?? 0]?.metric ?? run.metric)?.unit,
+        p.i,
+        p.q,
+        p.p1,
+      ]),
+    ];
+    download(
+      run.id + ".csv",
+      rows
+        .map((r) => r.map((v) => '"' + String(v ?? "").replaceAll('"', '""') + '"').join(","))
+        .join("\r\n") + "\r\n",
+      "text/csv;charset=utf-8",
+    );
+    return;
+  }
   const hasReference = run.points.some((p) => p.observedI != null);
-  const axes = { rabi: "drive_setting_au", resonator: "nominal_probe_MHz", vna: "frequency_MHz" }[
-    run.experiment
-  ];
+  const axes = (
+    { rabi: "drive_setting_au", resonator: "nominal_probe_MHz", vna: "frequency_MHz" } as Record<
+      string,
+      string
+    >
+  )[run.experiment];
   const columns =
     run.experiment === "vna"
       ? [axes, "Re_S21", "Im_S21", "S21_dB", "phase_deg"]

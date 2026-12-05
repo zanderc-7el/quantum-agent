@@ -15,7 +15,7 @@ import {
 import type { Catalog, Controls, Header, Method, Recipe } from "./model";
 import { chipLabel, dateLabel, fieldNames } from "./model";
 
-function Modal({
+export function Modal({
   title,
   children,
   onClose,
@@ -95,7 +95,7 @@ export function HistoryDialog({
 }
 
 const shapes: Record<string, string> = { square: "矩形", gaussian: "高斯", blackman: "Blackman" };
-const methods: Method[] = ["vna", "resonator", "rabi"];
+const methods = ["vna", "resonator", "rabi"] as const;
 const icons = { vna: Radio, resonator: Waves, rabi: Activity };
 export function SetupDialog({
   catalog,
@@ -113,8 +113,18 @@ export function SetupDialog({
     [qubit, qubitSet] = useState(initial?.qubit || catalog.chips[0].qubits[0]);
   const [values, valuesSet] = useState<Controls>({ ...(initial?.controls || catalog.defaults[method]) });
   const [custom, setCustom] = useState(!!initial?.scan);
-  const defaultScan = (m: Method) =>
-    m === "rabi" ? { start: 0, stop: 1, points: 41 } : { start: -20, stop: 20, points: 41 };
+  const options = catalog.blueprint.flatMap((g) => g.methods);
+  const current = options.find((p) => p.method === method);
+  const axis = current?.axis;
+  const isPair = method.startsWith("tq_") || method === "p0_bell";
+  const defaultScan = (m: Method) => {
+    const a = options.find((p) => p.method === m)?.axis;
+    return a
+      ? { start: a.start, stop: a.stop, points: a.points }
+      : m === "rabi"
+        ? { start: 0, stop: 1, points: 41 }
+        : { start: -20, stop: 20, points: 41 };
+  };
   const [scan, setScan] = useState(initial?.scan || defaultScan(method));
   const [busy, busySet] = useState(false),
     [error, errorSet] = useState("");
@@ -147,6 +157,7 @@ export function SetupDialog({
         chip,
         qubit,
         controls: values,
+        ...(isPair ? { partner: target.qubits.find((q) => q !== qubit) } : {}),
         ...(custom && method !== "vna" ? { scan } : {}),
       },
       key = JSON.stringify(recipe);
@@ -160,12 +171,39 @@ export function SetupDialog({
       busySet(false);
     }
   }
+  function usesControl(key: string) {
+    const cavityOnly = ["ro_power_shift", "ro_bias_map", "ro_flux_scan", "tq_coupler_resonator_map"].includes(
+      method,
+    );
+    if (cavityOnly && (key.startsWith("xy") || key === "driveDetuningMHz")) return false;
+    if (
+      key === "couplingMHz" &&
+      ["tq_gateoff_reference", "tq_residual_zz", "tq_coupler_resonator_map"].includes(method)
+    )
+      return false;
+    if (
+      key === "czWidthNs" &&
+      [
+        "tq_exchange_off",
+        "tq_iswap",
+        "tq_gateoff_reference",
+        "tq_residual_zz",
+        "tq_dressed_zz",
+        "tq_coupler_resonator_map",
+        "tq_cz_chevron",
+        "tq_cz_return",
+        "p0_bell",
+      ].includes(method)
+    )
+      return false;
+    return true;
+  }
   function field(key: string) {
     const value = values[key],
       limits = catalog.limits[key];
     return (
       <label className="field" key={key}>
-        <span>{fieldNames[key]}</span>
+        <span>{fieldNames[key] || key}</span>
         {key.endsWith("Shape") ? (
           <select value={value} onChange={(e) => valuesSet({ ...values, [key]: e.target.value })}>
             {catalog.shapes.map((s) => (
@@ -181,7 +219,12 @@ export function SetupDialog({
             value={value}
             min={limits[0]}
             max={limits[1]}
-            step={key === "points" || key.endsWith("Ns") ? "1" : "any"}
+            step={
+              ["points", "shots", "seed", "echoCount"].includes(key) ||
+              (key.endsWith("Ns") && key !== "dragNs")
+                ? "1"
+                : "any"
+            }
             onChange={(e) =>
               valuesSet({ ...values, [key]: e.target.value === "" ? "" : Number(e.target.value) })
             }
@@ -206,6 +249,22 @@ export function SetupDialog({
               );
             })}
           </div>
+          <label className="field blueprint-select">
+            <span>蓝图实验方法</span>
+            <select value={method} onChange={(e) => chooseMethod(e.target.value)}>
+              <option value="vna">{catalog.experiments.vna}</option>
+              {catalog.blueprint.map((g) => (
+                <optgroup key={g.id} label={g.label}>
+                  {g.methods.map((p) => (
+                    <option key={p.id} value={p.method}>
+                      {p.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          {current && <p className="setup-purpose">{current.purpose}</p>}
           <div className="field-grid targets">
             <label className="field">
               <span>虚拟芯片</span>
@@ -225,7 +284,7 @@ export function SetupDialog({
               </select>
             </label>
             <label className="field">
-              <span>比特</span>
+              <span>{isPair ? "控制位 · 第一通道" : "比特"}</span>
               <select value={qubit} onChange={(e) => qubitSet(e.target.value)}>
                 {target.qubits.map((q) => (
                   <option key={q}>{q}</option>
@@ -233,7 +292,12 @@ export function SetupDialog({
               </select>
             </label>
           </div>
-          {method !== "vna" && (
+          {isPair && (
+            <p className="setup-purpose">
+              有序比特对 {qubit} → {target.qubits.find((q) => q !== qubit)}。切换第一通道可交换两者。
+            </p>
+          )}
+          {method !== "vna" && axis?.kind !== "fixed" && (
             <div className="scan-config">
               <label className="checkbox">
                 <input type="checkbox" checked={custom} onChange={(e) => setCustom(e.target.checked)} />
@@ -247,15 +311,21 @@ export function SetupDialog({
                         {k === "points"
                           ? "扫描点数"
                           : (k === "start" ? "起点" : "终点") +
-                            (method === "rabi" ? "幅度 (a.u.)" : "频偏 (MHz)")}
+                            (axis
+                              ? axis.label + " (" + axis.unit + ")"
+                              : method === "rabi"
+                                ? "幅度 (a.u.)"
+                                : "频偏 (MHz)")}
                       </span>
                       <input
                         required
                         type="number"
                         value={Number.isFinite(scan[k]) ? scan[k] : ""}
-                        min={k === "points" ? 9 : method === "rabi" ? 0 : -60}
-                        max={k === "points" ? 401 : method === "rabi" ? 1.5 : 60}
-                        step={k === "points" ? 1 : "any"}
+                        min={k === "points" ? (axis ? 2 : 9) : (axis?.low ?? (method === "rabi" ? 0 : -60))}
+                        max={
+                          k === "points" ? (axis ? 81 : 401) : (axis?.high ?? (method === "rabi" ? 1.5 : 60))
+                        }
+                        step={k === "points" || axis?.kind === "integer" ? 1 : "any"}
                         onChange={(e) => setScan({ ...scan, [k]: e.target.valueAsNumber })}
                       />
                     </label>
@@ -268,21 +338,36 @@ export function SetupDialog({
           <div className="field-grid">
             {(method === "vna"
               ? ["spanMHz", "offsetMHz", "points", "probeAmp", "phaseDeg"]
-              : [
-                  "xyShape",
-                  "xyScale",
-                  "xyWidthNs",
-                  "xyPhaseDeg",
-                  "driveDetuningMHz",
-                  "readShape",
-                  "readAmp",
-                  "readPhaseDeg",
-                  "readWidthNs",
-                  "readDetuningMHz",
-                  "gateStartNs",
-                  "gateWidthNs",
-                ]
-            ).map(field)}
+              : current?.kind === "compile"
+                ? ["czWidthNs", "couplingMHz"]
+                : [
+                    "xyShape",
+                    "xyScale",
+                    "xyWidthNs",
+                    "xyPhaseDeg",
+                    "driveDetuningMHz",
+                    "readShape",
+                    "readAmp",
+                    "readPhaseDeg",
+                    "readWidthNs",
+                    "readDetuningMHz",
+                    "gateStartNs",
+                    "gateWidthNs",
+                    ...[
+                      "shots",
+                      "seed",
+                      "t1Us",
+                      "t2Us",
+                      "echoCount",
+                      "ramseyMHz",
+                      "czWidthNs",
+                      "couplingMHz",
+                      "dragNs",
+                    ].filter((k) => k in values),
+                  ]
+            )
+              .filter(usesControl)
+              .map(field)}
           </div>
         </fieldset>
         {error && (
@@ -298,7 +383,7 @@ export function SetupDialog({
           </span>
           <button type="submit" className="primary" disabled={busy}>
             {busy ? <LoaderCircle className="spin" /> : <Play />}
-            {busy ? "运行中…" : "运行实验"}
+            {busy ? "运行中…" : current?.kind === "compile" ? "编译波形" : "运行实验"}
           </button>
         </div>
       </form>

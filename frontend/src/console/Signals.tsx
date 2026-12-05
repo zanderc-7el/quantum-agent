@@ -17,17 +17,20 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import Plot, { Legend } from "./Plot";
+import ReadoutScope from "./ReadoutScope";
+import { SequenceView, ProtocolData } from "./ProtocolDetail";
 import type { Series } from "./Plot";
 import type { Detail, IQ, Method, Mode, PulsePoint, Run, Sample, Stage, VnaPoint } from "./model";
 import { cyan, dateLabel, download, downloadCsv, fieldNames, gold, pointLabel, precision } from "./model";
 
-type Metric = "i" | "q" | "p1" | "magnitudeDb" | "linear" | "phaseDeg";
+type Metric = "value" | "i" | "q" | "p1" | "magnitudeDb" | "linear" | "phaseDeg";
 const metrics: Record<Method, Metric[]> = {
   vna: ["magnitudeDb", "linear", "phaseDeg"],
   rabi: ["i", "q", "p1"],
   resonator: ["i", "q", "p1"],
 };
 const names: Record<Metric, string> = {
+  value: "实验读数",
   i: "接收 I",
   q: "接收 Q",
   p1: "P₁",
@@ -124,28 +127,37 @@ export function ResponsePlot({
   index: number;
   onPoint: (n: number) => void;
 }) {
-  const [metric, setMetric] = useState<Metric>(metrics[run.experiment][0]),
+  const [metric, setMetric] = useState<Metric>(metrics[run.experiment]?.[0] ?? "value"),
     [reference, setReference] = useState(true);
   const [frequencyUnit, setFrequencyUnit] = useState("GHz"),
     [edit, setEdit] = useState(false),
     [axes, setAxes] = useState<Axes>();
-  const allowed = metrics[run.experiment],
+  const allowed: Metric[] = metrics[run.experiment] ?? ["value", "i", "q", "p1"],
     selected = allowed.includes(metric) ? metric : allowed[0];
+  const segment = run.slices?.[run.points[index].slice ?? 0];
+  const observation = segment?.metric ?? run.metric;
   const unit =
-    selected === "magnitudeDb"
-      ? "dB"
-      : selected === "phaseDeg"
-        ? "°"
-        : selected === "p1" || selected === "linear"
-          ? "1"
-          : run.unit;
-  const isFreq = run.experiment !== "rabi",
-    title = run.experiment === "vna" ? "传输响应" : run.experiment === "rabi" ? "Rabi 响应" : "腔谱响应";
-  const xUnit = isFreq ? frequencyUnit : "a.u.";
-  const x = run.points.map((p) => (isFreq && frequencyUnit === "GHz" ? p.x / 1000 : p.x));
-  const y = run.points.map((p) => (selected === "linear" ? Math.hypot(p.i, p.q) : p[selected]!));
+    selected === "value"
+      ? observation!.unit
+      : selected === "magnitudeDb"
+        ? "dB"
+        : selected === "phaseDeg"
+          ? "°"
+          : selected === "p1" || selected === "linear"
+            ? "1"
+            : run.unit;
+  const isFreq = run.experiment === "vna" || run.experiment === "resonator";
+  const title =
+    observation?.label ??
+    (run.experiment === "vna" ? "传输响应" : run.experiment === "rabi" ? "Rabi 响应" : "腔谱响应");
+  const metricName = selected === "value" ? observation!.label : names[selected];
+  const xUnit = isFreq ? frequencyUnit : (run.axisUnit ?? "a.u.");
+  const samples = segment ? run.points.slice(segment.start, segment.start + segment.count) : run.points;
+  const localIndex = index - (segment?.start ?? 0);
+  const x = samples.map((p) => (isFreq && frequencyUnit === "GHz" ? p.x / 1000 : p.x));
+  const y = samples.map((p) => (selected === "linear" ? Math.hypot(p.i, p.q) : p[selected]!));
   const series: Series[] = [
-    { name: run.experiment === "vna" ? "S₂₁ · 模拟" : names[selected] + " · 模拟", x, y, color: cyan },
+    { name: run.experiment === "vna" ? "S₂₁ · 模拟" : metricName + " · 模拟", x, y, color: cyan },
   ];
   const observed = selected === "i" ? "observedI" : selected === "q" ? "observedQ" : null;
   const hasReference = !!(run.score && observed && run.points.some((p) => p[observed] != null));
@@ -168,9 +180,29 @@ export function ResponsePlot({
         </h2>
         <code>{run.experiment === "vna" ? "S₂₁" : run.experiment === "rabi" ? "RABI" : "I/Q"}</code>
       </div>
+      {run.slices && run.slices.length > 1 && (
+        <label className="slice-picker">
+          实验条件{" "}
+          <select
+            aria-label="选择实验条件"
+            value={run.points[index].slice}
+            onChange={(e) => {
+              const part = run.slices![+e.target.value];
+              onPoint(part.start + Math.min(localIndex, part.count - 1));
+              setAxes(undefined);
+            }}
+          >
+            {run.slices.map((s, i) => (
+              <option key={i} value={i}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <div className="reading-row">
         <div className="reading">
-          <strong>{precision(y[index], 3)}</strong>
+          <strong>{precision(y[localIndex], 3)}</strong>
           <span>{unit}</span>
         </div>
         <div className="seg small" aria-label="响应纵轴">
@@ -191,11 +223,18 @@ export function ResponsePlot({
       <Plot
         title={title}
         series={series}
-        selected={index}
-        onSelect={onPoint}
-        yLabel={(selected === "p1" ? "模型布居 P₁" : names[selected]) + " / " + unit}
+        selected={localIndex}
+        onSelect={(i) => onPoint(i + (segment?.start ?? 0))}
+        yLabel={(selected === "p1" ? "模型布居 P₁" : metricName) + " / " + unit}
         xLabel={
-          { vna: "频率", resonator: "名义探测频率", rabi: "驱动幅度设定" }[run.experiment] + " / " + xUnit
+          (run.axisLabel ??
+            (run.experiment === "vna"
+              ? "频率"
+              : run.experiment === "rabi"
+                ? "驱动幅度设定"
+                : "名义探测频率")) +
+          " / " +
+          xUnit
         }
         area
         fill
@@ -238,11 +277,13 @@ export function ResponsePlot({
   );
 }
 export function Plane({ run, index, onPoint }: { run: Run; index: number; onPoint: (n: number) => void }) {
+  const segment = run.slices?.[run.points[index].slice ?? 0];
+  const samples = segment ? run.points.slice(segment.start, segment.start + segment.count) : run.points;
   const series = [
     {
       name: run.experiment === "vna" ? "复数 S₂₁" : "积分 I/Q",
-      x: run.points.map((p) => p.i),
-      y: run.points.map((p) => p.q),
+      x: samples.map((p) => p.i),
+      y: samples.map((p) => p.q),
       color: gold,
     },
   ];
@@ -266,8 +307,8 @@ export function Plane({ run, index, onPoint }: { run: Run; index: number; onPoin
       <Plot
         title="扫描点复平面"
         series={series}
-        selected={index}
-        onSelect={onPoint}
+        selected={index - (segment?.start ?? 0)}
+        onSelect={(i) => onPoint(i + (segment?.start ?? 0))}
         equalScale
         fill
         yLabel={"Q / " + xyUnit(run)}
@@ -306,7 +347,7 @@ function Waveforms({ p, unit, stage }: { p: PulsePoint; unit: string; stage: Sta
   const output = stage === "output",
     key = output ? "readOut" : input,
     wave = p[key];
-  const start = key === "xy" ? 0 : p.readStartNs,
+  const start = key === "xy" ? (p.xyStartNs ?? 0) : p.readStartNs,
     time = wave.i.map((_, i) => start + (i + (output ? 1 : 0)) * p.dtNs);
   // Control samples are held throughout [t,t+dt). Receiver samples are saved at the right edge.
   const xs = output ? time : [...time, time[time.length - 1] + p.dtNs];
@@ -332,14 +373,18 @@ function Waveforms({ p, unit, stage }: { p: PulsePoint; unit: string; stage: Sta
         )}
         <Legend items={series} />
       </div>
-      <Plot
-        title={output ? "返回波形及积分窗" : "实际提交的输入包络"}
-        series={series}
-        yLabel={"I, Q / " + (output ? unit : "a.u.")}
-        xLabel="序列时间 / ns"
-        height={158}
-        gate={output ? p.gateNs : undefined}
-      />
+      {wave.i.length ? (
+        <Plot
+          title={output ? "返回波形及积分窗" : "实际提交的输入包络"}
+          series={series}
+          yLabel={"I, Q / " + (output ? unit : "a.u.")}
+          xLabel="序列时间 / ns"
+          height={158}
+          gate={output ? p.gateNs : undefined}
+        />
+      ) : (
+        <p className="scope-caption">此线路没有提交 XY 脉冲。</p>
+      )}
     </div>
   );
 }
@@ -371,7 +416,12 @@ function facts(run: Run, p: VnaPoint | PulsePoint, stage: Stage): [string, strin
     ? [
         ["XY 载频", f(p.driveMHz) + " MHz"],
         ["读出载频", f(p.readMHz) + " MHz"],
-        ["XY 脉宽", p.xy.i.length * p.dtNs + " ns"],
+        [
+          p.events ? "首段 XY 脉宽" : "XY 脉宽",
+          p.events && !p.events.some((e) => e.channel.startsWith("XY"))
+            ? "无 XY"
+            : p.xy.i.length * p.dtNs + " ns",
+        ],
         ["读出起点", p.readStartNs + " ns"],
       ]
     : [
@@ -415,6 +465,7 @@ function Record({ run, index, detail }: { run: Run; index: number; detail: Detai
           </div>
         ))}
       </div>
+      {!("incident" in p) && <ProtocolData p={p} run={run} />}
       <div className="record-end">
         <span>
           <Database size={14} />
@@ -437,6 +488,31 @@ function Record({ run, index, detail }: { run: Run; index: number; detail: Detai
         <p>
           模型标识 <code>{run.modelId}</code>
         </p>
+        {run.modelNote && <p>{run.modelNote}</p>}
+        {run.metric && (
+          <button
+            className="quiet"
+            onClick={() =>
+              download(
+                run.id + "-analysis.json",
+                JSON.stringify(
+                  {
+                    id: run.id,
+                    recipe: run.recipe,
+                    metric: run.metric,
+                    slices: run.slices,
+                    analysis: run.analysis,
+                  },
+                  null,
+                  2,
+                ),
+                "application/json",
+              )
+            }
+          >
+            导出实验分析 JSON
+          </button>
+        )}
         {run.record && (
           <p>
             参考记录{" "}
@@ -523,11 +599,15 @@ export function Replay({
           value={index}
           onChange={(e) => onPoint(Number(e.target.value))}
           style={{
-            background: `linear-gradient(to right, var(--mint) ${(index * 100) / (run.count - 1)}%, var(--line) 0)`,
+            background: `linear-gradient(to right, var(--mint) ${(index * 100) / Math.max(1, run.count - 1)}%, var(--line) 0)`,
           }}
         />
         <span className="coord">
-          {run.experiment === "rabi" ? precision(sample.x) + " a.u." : (sample.x / 1000).toFixed(6) + " GHz"}
+          {run.axisUnit
+            ? precision(sample.x) + " " + run.axisUnit
+            : run.experiment === "rabi"
+              ? precision(sample.x) + " a.u."
+              : (sample.x / 1000).toFixed(6) + " GHz"}
         </span>
         <div className="arrows">
           <button
@@ -576,22 +656,28 @@ export function Replay({
       ) : stage === "record" ? (
         <Record run={run} index={index} detail={detail} />
       ) : (
-        <div className="trace-content">
-          {"incident" in detail.point ? (
-            <Phasors p={detail.point} stage={stage} />
-          ) : (
-            <Waveforms p={detail.point} unit={run.unit} stage={stage} />
-          )}
-          <div className="trace-facts">
-            {mode === "bench" && (
-              <p>
-                {stage === "input" ? <Radio /> : <ScanLine />}
-                {description}
-              </p>
+        <>
+          <ReadoutScope run={run} point={detail.point} index={index} />
+          <div className="trace-content">
+            {"incident" in detail.point ? (
+              <Phasors p={detail.point} stage={stage} />
+            ) : (
+              <Waveforms p={detail.point} unit={run.unit} stage={stage} />
             )}
-            <KeyValues rows={facts(run, detail.point, stage)} />
+            <div className="trace-facts">
+              {mode === "bench" && (
+                <p>
+                  {stage === "input" ? <Radio /> : <ScanLine />}
+                  {description}
+                </p>
+              )}
+              <KeyValues rows={facts(run, detail.point, stage)} />
+            </div>
           </div>
-        </div>
+          {!("incident" in detail.point) && detail.point.events && (
+            <SequenceView events={detail.point.events} />
+          )}
+        </>
       )}
     </section>
   );

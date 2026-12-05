@@ -240,7 +240,7 @@ def sett_fit():
     )
 
 
-def qubit_model(recipe):
+def qubit_model(recipe, levels=2):
     _, transmon, _ = runtime()
     fq, fr, width, shift, reference = CHIPS[recipe["chip"]]["qubits"][recipe["qubit"]]
     gain_mhz, offset, gain, slope, ref_mhz = 6.25, 1 + 0j, -NOTCH_DEPTH + 0j, 0.0, fr
@@ -262,13 +262,13 @@ def qubit_model(recipe):
         fr,
         readout_linewith=width,
         readout_dipsersive_shift=shift,
-        truncate_level=2,
+        truncate_level=levels,
     )
     if reference == "kono":
         _, _, (base, contrast, angle), _ = kono_fit()
         # LeeQ uses 2π × drive(MHz) × width(µs) as the exponent of Pauli X.
         gain_mhz = angle / (2 * math.pi * DEFAULT["xyWidthNs"] * 0.001)
-        h0, h1 = device.get_resonator_response(fr)
+        h0, h1 = device.get_resonator_response(fr)[:2]
         gain = contrast / (h1 - h0)
         offset = base - gain * h0
         unit = "mV"
@@ -314,9 +314,26 @@ def components(signal):
     return {"i": signal.real.tolist(), "q": signal.imag.tolist()}
 
 
-def point(recipe, device, calibration, coord, with_trace):
+def readout_fields(c, device, calibration, fr, *, pole_offset_mhz=0.0):
+    """Common Read in and state-conditioned Read out at the ends of 1 ns intervals."""
     import numpy as np
     from scipy.signal import lfilter
+
+    _, offset, gain, slope, ref_mhz = calibration
+    read = pulse(c["readShape"], c["readAmp"], c["readPhaseDeg"], c["readWidthNs"])
+    incident = np.pad(read, (0, 112))
+    gamma = math.pi * device.readout_linewidth / 1000
+    phase = np.exp(1j * (fr - ref_mhz) * slope)
+    fields = []
+    for pole in device.get_resonator_response(fr - pole_offset_mhz):
+        a = np.exp(-gamma / pole)
+        field = lfilter([pole * (1 - a)], [1, -a], incident)
+        fields.append(phase * (offset * incident + gain * field))
+    return incident, fields
+
+
+def point(recipe, device, calibration, coord, with_trace):
+    import numpy as np
 
     c = recipe["controls"]
     is_rabi = recipe["experiment"] == "rabi"
@@ -324,7 +341,7 @@ def point(recipe, device, calibration, coord, with_trace):
     fq = device.qubit_frequency + c["driveDetuningMHz"]
     fr = (device.readout_frequency if is_rabi else coord) + c["readDetuningMHz"]
     xy = pulse(c["xyShape"], drive_amp, c["xyPhaseDeg"], c["xyWidthNs"])
-    drive_gain, offset, gain, slope, ref_mhz = calibration
+    drive_gain = calibration[0]
     device.reset_state()
     # At resonance these fixed-phase slices commute. Off resonance retain sample ordering.
     if c["driveDetuningMHz"]:
@@ -338,18 +355,8 @@ def point(recipe, device, calibration, coord, with_trace):
     )  # LeeQ exposes populations but no public complex coherence accessor.
     pops = np.diag(rho).real
     start = len(xy) + 24
-    read = pulse(c["readShape"], c["readAmp"], c["readPhaseDeg"], c["readWidthNs"])
-    # Each sample describes the envelope during [t,t+1 ns). The return value is
-    # sampled at the right edge after advancing the linear cavity by one interval.
-    u = np.pad(read, (0, 112))
-    resonator = np.zeros(len(u), dtype=complex)
-    gamma = math.pi * device.readout_linewidth / 1000
-    for population, h in zip(pops, device.get_resonator_response(fr)):
-        # h=1/(1+j*2Δ/B) is LeeQ's state-specific steady pole.
-        a = np.exp(-gamma / h)
-        field = lfilter([h * (1 - a)], [1, -a], u)
-        resonator += population * field
-    out = np.exp(1j * (fr - ref_mhz) * slope) * (offset * u + gain * resonator)
+    u, fields = readout_fields(c, device, calibration, fr)
+    out = sum(pop * field for pop, field in zip(pops, fields))
     gate = c["gateStartNs"]
     iq = np.mean(out[gate : gate + c["gateWidthNs"]])
     value = {

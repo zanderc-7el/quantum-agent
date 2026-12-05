@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Box, Cable, ChevronRight, Radio, ScanLine, SlidersHorizontal, Waves } from "lucide-react";
 import scene from "../assets/station/experiment-bench.webp";
-import type { Catalog, Method, Run, Stage } from "./model";
+import type { Catalog, Method, PulseEvent, Run, Stage } from "./model";
 import { chipLabel } from "./model";
 import { lineNames } from "../lib/stationActivity";
 
@@ -24,17 +24,27 @@ export default function Bench({
   catalog,
   run,
   onStage,
+  events,
 }: {
   catalog: Catalog;
   run?: Run;
   onStage: (s: Stage) => void;
+  events?: PulseEvent[];
 }) {
   const method: Method = run?.experiment || "vna",
     isVna = method === "vna";
   const [device, setDevice] = useState<Device>(isVna ? "vna" : "source"),
     [wires, setWires] = useState(false);
   const station = run?.station || catalog.station;
-  const usesDrive = !isVna && Number(run?.recipe.controls.xyScale) !== 0;
+  const activeEvents = run?.program?.events ?? events;
+  const usesDrive = activeEvents
+    ? activeEvents.some(
+        (e) => e.channel.startsWith("XY") && e.wave?.i.some((v, i) => v !== 0 || e.wave!.q[i] !== 0),
+      )
+    : !isVna && Number(run?.recipe.controls.xyScale) !== 0;
+  const bias = activeEvents?.some((e) => e.channel.startsWith("Z")),
+    coupler = activeEvents?.some((e) => e.channel.startsWith("Coupler"));
+  const compiled = run?.kind === "program";
   const ports = station.ports,
     port = (key: string) => ports[key].join(" / ");
   const role: Record<Device, string> = {
@@ -53,6 +63,11 @@ export default function Bench({
       ? "本次连续波由网分端口 2 接收，脉冲采集模块处于待机。"
       : `返回信号经过环行器和放大链，进入 Read out 槽位 / 通道 ${port("Read out")}。积分窗决定最终 I/Q。`,
   };
+  if (compiled) {
+    role.chip = "本步骤编译两个比特的 Z 工作点与耦合器控制时序。";
+    role.source = "在编译预览中检查 Z 与耦合器的有效窗口和目标频移。";
+    role.adc = "波形编译没有触发读出采集。";
+  }
   const chosen = equipment[device],
     Icon = chosen.icon;
   const selected = (id: Device) => {
@@ -138,11 +153,11 @@ export default function Bench({
         <>
           <div className="route-caption">
             <SlidersHorizontal size={14} />
-            {isVna ? "VNA P1" : usesDrive ? "XY + Read in" : "Read in"}
+            {compiled ? "Z + Coupler" : isVna ? "VNA P1" : usesDrive ? "XY + Read in" : "Read in"}
             <ChevronRight />
             {chipLabel(run?.chip || "a")} · {run?.qubit || "Q0"}
             <ChevronRight />
-            {isVna ? "VNA P2" : "Read out / ADC"}
+            {compiled ? "编译预览" : isVna ? "VNA P2" : "Read out / ADC"}
           </div>
           <details className="auxiliary">
             <summary>蓝图辅助设备</summary>
@@ -160,7 +175,14 @@ export default function Bench({
                 <dd>泵浦源 → 参数放大器</dd>
               </div>
             </dl>
-            <p>这些支路在本次虚拟实验中待机。</p>
+            <p>
+              {bias || coupler
+                ? "当前编译时序使用" +
+                  [bias ? "偏置源" : "", coupler ? "可调耦合器" : ""].filter(Boolean).join("及") +
+                  "，具体窗口见脉冲段。"
+                : "当前序列没有偏置或耦合器控制段。"}{" "}
+              泵浦支路为机台接线参考。
+            </p>
           </details>
         </>
       )}

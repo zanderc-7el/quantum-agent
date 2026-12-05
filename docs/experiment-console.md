@@ -16,7 +16,7 @@ npm --prefix frontend run build
 
 Windows 使用 `py -3.12 -m venv .venv-leeq` 创建环境，将命令中的 `.venv-leeq/bin/python` 换成 `.venv-leeq\Scripts\python.exe`。在已经构建好的工作区，平时只需最后一条启动命令。浏览器打开[本机操作台](http://127.0.0.1:8768/)。按 Ctrl+C 可结束独立服务。
 
-在完整平台运行时，进入单比特蓝图，点击「虚拟实验操作台」也可打开同一应用。独立服务仅加载虚拟实验接口，实验数据保存在本机。
+在完整平台中选中蓝图节点，点击「虚拟实验操作台」可打开该方法的虚拟配方。旧版「虚拟测控台」的 Read out 图下也可以将已计算配方归档，按原扫描点进入同步示波。独立服务仅加载虚拟实验接口，实验数据保存在本机。
 
 ## 第一次实验
 
@@ -25,6 +25,34 @@ Windows 使用 `py -3.12 -m venv .venv-leeq` 创建环境，将命令中的 `.ve
 3. 点击响应曲线或拖动扫描点，依次看「入射微波」「返回信号」「采集记录」。播放键顺序读取已保存的点。切换到「纯数据视图」可在响应曲线和 I/Q 复平面上选点。
 4. 使用「坐标设置」切换 GHz / MHz、手动设置 X / Y 上下限或恢复自动范围。网分纵轴可读 dB、线性模长或相位。顶栏的三种风格使用同一组数据，风格偏好保存在当前浏览器。
 5. 「实验记录」可重开以往运行。当前地址带有运行、扫描点、视图和信号阶段。刷新后回到同一位置。再次点「新建实验」会以当前记录的配方作为起点。
+
+## 从蓝图选择实验
+
+「实验蓝图」按平台的 8 个单比特步骤、7 个双比特流程步骤组织 44 个归属方法，并在所属步骤下标出 2 个完整流程补充方法和 11 个科学扩展。网分另有独立入口。可按实验名、ID 或观测量搜索。目录、步骤依赖和主方法读取项目的[工作流归属](../vendor/experience/config/workflow_ownership.json)及[方法登记表](../vendor/experience/config/procedure_catalog.json)。点击「配置虚拟采集」可修改配方。带多条分支的方法在「实验条件」中切换制备态、分析基、第二扫描轴或随机线路。每条分支单独绘图。
+
+| 蓝图步骤 | 可查看的虚拟实验 |
+| --- | --- |
+| 读出腔与比特定频 | 腔频、读出功率引起的频移、偏置腔图、f01 与 f02/2 谱、f12 与正交 Ramsey 校频 |
+| 单比特脉冲、读出与相干 | 幅度与时长 Rabi、f12 Rabi、重复门与 DRAG、XY–Z 时延、二态和三态 IQ、读出频率×幅度、T₁、Ramsey、Echo 与 CPMG |
+| 单比特门基准 | 随机 Clifford 与逆门、交错门、单比特 XEB、AllXY |
+| 双比特工作点与 CZ | 偏置能谱、关断与 iSWAP、残余及 dressed ZZ、耦合器腔谱、CZ 避交叉、回归、幅度、时延和条件相位 |
+| 联合验收与优化 | 双比特 XEB、泄漏、4 输入×9 输出真值表、9 基态层析、16 输入×9 基过程层析、半交换 Bell 关联和有界参数网格筛选 |
+
+CZ 波形与工作点合同生成 Z 与耦合器编译窗口，没有采集点或 Reading。其余方法执行虚拟实验。目录中展示的整套蓝图包含独立复测、器件参数提交等实验室步骤；操作台负责生成虚拟线路、读数和分析，硬件校准仍由原平台执行。可直接打开[实验蓝图](http://127.0.0.1:8768/?blueprint=1)。
+
+## 对照一束微波的读入、读出和 Reading
+
+1. 到「信号回溯」选当前扫描点。Read in 是送入读出腔的激励，XY 是比特制备或控制脉冲。Read out 是接收通道返回的复基带。双比特运行可以切换第一或第二接收通道。
+2. 在「读入与读出同步示波」切换 I/Q、复幅与相位。两个图共用序列时钟，每一路标明自己的幅度单位。时间范围可选前沿、积分窗或关断与尾波。拖动样本游标，逐点比较两端的 I、Q、幅度比和相位差。读出脉冲关断后可继续观察 112 ns 的腔衰减。时间范围、分量、接收通道和样本游标会写入浏览器地址，复制链接可回到同一处。
+3. 输入在每个 1 ns 区间内保持，输出取该区间右端的样本。若窗口按区间边界为 [a,b)，界面用起点在 [a,b) 内的区间对应的返回样本计算 Reading。Reading 是这些 I+iQ 的算术平均。示波表直接从归档逐样本复算，逐样本 CSV 含区间两端、两路 I/Q 及入窗标记。
+4. 「查看游标附近的读出载波重建」将输入的保持包络、输出的线性插值包络与载频结合，显示局部振荡。网分连续波没有时域 ADC 记录，在同一相位参考下由两个归档相量重建三个周期，显示 a₁、b₂ 和复比 b₂/a₁。
+5. 在「采集记录」看最终 I/Q、模型期望布居和虚拟 shots。蓝图采集附带稀疏控制事件，展开可查看每一段 XY 的实际编译 I/Q、Z 或耦合器的等效频移和时序。分类实验保存逐 shot I/Q 与训练、留出混淆矩阵。层析与基准实验可导出分析 JSON、完整计数或理想线路参考。
+
+### 模型和可调条件
+
+两个虚拟芯片分别提供 Q0、Q1。新蓝图协议用 LeeQ 编译包络及色散腔模型，局域控制使用三能级旋转波 Hamiltonian，双比特采用两个三能级 transmon 的有序张量积。脉冲段与空置区间按密度矩阵演化，耗散在各段末施加。默认非谐性 −230 MHz、T₁ = 50 μs、T₂ = 40 μs，可调耗散满足 T₂ ≤ 2T₁。Z 和耦合通道以虚拟偏置或等效 MHz 记录。偏置–频移映射、读出噪声与工作点是虚拟模型设定。每条方法记录自身模型说明和随机种子。
+
+返回包络按状态布居加权，Reading 对应虚拟接收端的期望复均值。联合计数由同一态布居做独立有限 shots 抽样。选择不同种子会改变计数。二态和三态 IQ 分类用每个制备态前半样本训练、后半样本验算。XEB 用理想计算基概率与实得计数求 D·Σ p理想(i)·nᵢ/shots − 1，双比特保留泄漏在总分母内。过程层析保留子空间迹，线性反演的 Choi 矩阵和 Pauli 矩在分析 JSON 中。CZ 优化对实际已采的参数网格比较泄漏与条件相位的联合代价。[线性 XEB 定义](https://quantumai.google/reference/python/cirq/linear_xeb_fidelity_from_probabilities) · [随机基准测试方法](https://arxiv.org/abs/1009.3639)
 
 ## 参数和读数
 
@@ -49,12 +77,12 @@ Windows 使用 `py -3.12 -m venv .venv-leeq` 创建环境，将命令中的 `.ve
 安装前端依赖并构建后，可在本机用以下命令复验。浏览器脚本会启动临时端口并创建独立数据库，结束前重启服务再读同一采样点。设置 `QCAL_CHROME` 指向本机 Chrome 可执行文件，可用 `QCAL_PYTHON` 指定安装了 LeeQ 的 Python。
 
 ```bash
-.venv-leeq/bin/python -m unittest tests.test_console_runs tests.test_leeq_station tests.test_server_exclusive_bind tests.test_http
+.venv-leeq/bin/python -m unittest tests.test_console_blueprint tests.test_console_runs tests.test_leeq_station tests.test_server_exclusive_bind tests.test_http
 npm --prefix frontend test
 QCAL_CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node frontend/scripts/check-experiment-console.cjs
 ```
 
-浏览器验收覆盖三种实验、三种风格与两种模式、手动坐标轴、单位换算、独立复算复数传输比和积分均值、导出、历史重开，以及 320 px 和 390 px 窄屏布局。截图和机器可读结果默认位于 `frontend/qa-artifacts/experiment-console/`。
+逐方法验收遍历蓝图目录、三能级与联合计数、复积分、Ramsey 相位、T₁ 衰减、逆 Clifford、XEB、层析设计与编译合同。浏览器验收覆盖蓝图选取、伙伴通道、原始 CSV、载波重建及无 ADC 的编译入口，还覆盖三种风格与两种模式、手动坐标轴、单位换算、独立复算复数传输比和积分均值、导出、历史重开，以及 320 px 和 390 px 窄屏布局。截图和机器可读结果默认位于 `frontend/qa-artifacts/experiment-console/`。
 
 ## 设备场景素材
 

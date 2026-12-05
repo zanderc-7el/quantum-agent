@@ -26,6 +26,7 @@ let catalog,
   token,
   current,
   currentDetail,
+  archiveOperation,
   selection = 0,
   scanRequest = 0,
   runRequest = 0,
@@ -362,6 +363,7 @@ async function simulate(event) {
     if (request !== runRequest) return;
     scanRequest++;
     current = data;
+    archiveOperation = crypto.randomUUID();
     const { station, engine, runId } = data;
     const chip = catalog.chips.find((c) => c.id === recipe.chip);
     el("output").hidden = false;
@@ -403,6 +405,23 @@ async function simulate(event) {
   }
 }
 
+async function openArchivedScope() {
+  const run = current, index = selection, button = el("archiveScope");
+  if (!run) return;
+  button.disabled = true;
+  try {
+    const archived = await api("/api/science/console/runs", {...run.recipe, operationId: archiveOperation});
+    if (archived.modelId !== run.runId) throw new Error("当前模型版本和归档不一致，请重新计算后再打开。");
+    const url = new URL("experiment-console.html", document.baseURI);
+    url.search = new URLSearchParams({run: archived.id, point: String(index), view: "bench", stage: "output"});
+    location.assign(url);
+  } catch (e) {
+    notice(e.message, true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
 async function start() {
   try {
     const [meta, session] = await Promise.all([api("/api/science/leeq/catalog"), api("/api/session")]);
@@ -424,6 +443,7 @@ async function start() {
       restore();
       pending();
     });
+    el("archiveScope").addEventListener("click", openArchivedScope);
     el("channel").addEventListener("change", renderCurve);
     el("scan").addEventListener("input", (event) => selectPoint(Number(event.target.value)));
     let lastWidth;

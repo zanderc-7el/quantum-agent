@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { ExternalLink } from "lucide-react";
-import type { Workflow } from "../types";
+import type { Workflow, ExperimentNode } from "../types";
 import type { WorkspaceGateway } from "../lib/workspaceGateway";
 import { demoStationRoutes, type BoundStation, type DemoStationRoutes } from "../lib/stationActivity";
 import type { ConnectionState, RemoteGateway } from "../lib/remoteGateway";
@@ -11,13 +11,14 @@ import { rabiDemoNode, rabiDemoSnapshot } from "../lib/rabiDemoSnapshot";
 
 interface Props {
   workflow: Workflow;
+  selected?: ExperimentNode;
   gateway?: RemoteGateway;
   connection?: ConnectionState;
   workspaceApi?: WorkspaceGateway;
   demoViewer?: RefObject<Window | null>;
 }
 
-export default function RabiDemoLink({ workflow, gateway, connection, workspaceApi, demoViewer }: Props) {
+export default function RabiDemoLink({ workflow, selected, gateway, connection, workspaceApi, demoViewer }: Props) {
   const popup = useRef<Window | null>(null);
   const [ready, setReady] = useState(false);
   const [blocked, setBlocked] = useState(false);
@@ -98,8 +99,10 @@ export default function RabiDemoLink({ workflow, gateway, connection, workspaceA
     return () => window.clearInterval(timer);
   }, [ready]);
 
+  const procedure = selected?.procedureId || selected?.ownerId || selected?.name;
+  const consoleRoute = "experiment-console.html" + (procedure ? "?procedure=" + encodeURIComponent(procedure) : "");
   const stationLink = <><a className="secondary rp-link-button" href="leeq-station.html" target="_blank" rel="noopener"><ExternalLink size={15} />虚拟测控台</a>
-    <a className="secondary rp-link-button" href="experiment-console.html" target="_blank" rel="noopener"><ExternalLink size={15} />虚拟实验操作台</a></>;
+    <a className="secondary rp-link-button" href={consoleRoute} target="_blank" rel="noopener"><ExternalLink size={15} />虚拟实验操作台</a></>;
   if (!node) return stationLink;
   function open() {
     if (popup.current && !popup.current.closed) {

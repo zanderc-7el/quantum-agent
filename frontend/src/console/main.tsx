@@ -16,6 +16,8 @@ import {
   RotateCcw,
 } from "lucide-react";
 import Bench from "./Bench";
+import BlueprintDialog from "./BlueprintDialog";
+import { CompileView } from "./ProtocolDetail";
 import { HistoryDialog, SetupDialog } from "./RunDialogs";
 import { Plane, Replay, ResponsePlot } from "./Signals";
 import { acquire, chipLabel, dateLabel, getCatalog, history, loadPoint, loadRun } from "./model";
@@ -47,12 +49,19 @@ function App() {
     initialStage === "output" || initialStage === "record" ? initialStage : "input",
   );
   const [playing, setPlaying] = useState(false),
-    [modal, setModal] = useState<"setup" | "history" | null>(null);
+    [modal, setModal] = useState<"setup" | "blueprint" | "history" | null>(null);
+  const [chosenMethod, chooseMethod] = useState<string>();
   const [loading, setLoading] = useState(true),
     [failure, setFailure] = useState(""),
     [pointError, setPointError] = useState("");
   const nav = useRef<AbortController | null>(null);
   function showRecord(value: Run, point = value.index) {
+    const url = new URL(location.href);
+    if (url.searchParams.has("run") && url.searchParams.get("run") !== value.id) {
+      for (const k of ["window", "component", "rx", "sample", "cwSample"]) url.searchParams.delete(k);
+      url.hash = "";
+      window.history.replaceState(null, "", url);
+    }
     setRun(value);
     setIndex(Math.max(0, Math.min(value.count - 1, point)));
     setPlaying(false);
@@ -89,6 +98,24 @@ function App() {
         if (id)
           await openRecord(id, requested !== null && /^\d+$/.test(requested) ? Number(requested) : undefined);
         else setLoading(false);
+        const procedure = query.get("procedure");
+        if (active && query.get("blueprint") === "1") setModal("blueprint");
+        if (active && procedure) {
+          const group = cat.blueprint.find((g) => g.id === procedure);
+          const selected =
+            group?.methods.find((m) => m.primary) ??
+            cat.blueprint.flatMap((g) => g.methods).find((m) => m.id === procedure || m.method === procedure);
+          if (selected) {
+            chooseMethod(selected.method);
+            setModal("setup");
+          }
+        }
+        if (active && (procedure || query.has("blueprint"))) {
+          const url = new URL(location.href);
+          url.searchParams.delete("procedure");
+          url.searchParams.delete("blueprint");
+          window.history.replaceState(null, "", url);
+        }
       } catch (e) {
         if (active) {
           setFailure((e as Error).message);
@@ -103,7 +130,7 @@ function App() {
     };
   }, []);
   useEffect(() => {
-    if (!run) return;
+    if (!run || run.kind === "program") return;
     const ctl = new AbortController();
     setPointError("");
     loadPoint(run.id, index, ctl.signal)
@@ -162,6 +189,7 @@ function App() {
     }
   }
   function setup() {
+    chooseMethod(undefined);
     setPlaying(false);
     setModal("setup");
   }
@@ -228,7 +256,13 @@ function App() {
                   <span>{catalog.experiments[run.experiment]}</span>
                   <em /> {chipLabel(run.chip)} · {run.qubit}
                   <em />
-                  <code>{run.count} 个扫描点</code>
+                  <code>{run.kind === "program" ? "编译预览" : run.count + " 个扫描点"}</code>
+                  {run.recipe.partner && (
+                    <span>
+                      {" "}
+                      · {run.qubit} → {run.recipe.partner}
+                    </span>
+                  )}
                 </>
               ) : loading ? (
                 "正在读取实验记录…"
@@ -237,10 +271,23 @@ function App() {
               )}
             </div>
           </div>
-          <button className="primary" onClick={setup} disabled={!catalog || loading}>
-            <Plus />
-            新建实验
-          </button>
+          <div className="workspace-actions">
+            <button
+              className="quiet blueprint-button"
+              disabled={!catalog || loading}
+              onClick={() => {
+                setPlaying(false);
+                setModal("blueprint");
+              }}
+            >
+              <Layers3 size={16} />
+              实验蓝图
+            </button>
+            <button className="primary" onClick={setup} disabled={!catalog || loading}>
+              <Plus />
+              新建实验
+            </button>
+          </div>
         </div>
         {failure && (
           <div className="error" role="alert">
@@ -260,9 +307,19 @@ function App() {
         )}
         <div className="dashboard">
           {mode === "bench" && catalog && (
-            <Bench key={"bench-" + (run?.id || "ready")} catalog={catalog} run={run} onStage={setStage} />
+            <Bench
+              key={"bench-" + (run?.id || "ready")}
+              catalog={catalog}
+              run={run}
+              events={
+                visibleDetail && !("incident" in visibleDetail.point) ? visibleDetail.point.events : undefined
+              }
+              onStage={setStage}
+            />
           )}
-          {run ? (
+          {run?.kind === "program" && run.program ? (
+            <CompileView run={run} program={run.program} />
+          ) : run ? (
             <ResponsePlot key={"response-" + run.id} run={run} index={index} onPoint={choosePoint} />
           ) : (
             <section className="panel empty">
@@ -278,9 +335,11 @@ function App() {
               )}
             </section>
           )}
-          {mode === "data" && run && <Plane run={run} index={index} onPoint={choosePoint} />}
+          {mode === "data" && run && run.kind !== "program" && (
+            <Plane run={run} index={index} onPoint={choosePoint} />
+          )}
         </div>
-        {run && (
+        {run && run.kind !== "program" && (
           <Replay
             run={run}
             index={index}
@@ -310,10 +369,29 @@ function App() {
           )}
         </footer>
       </main>
+      {modal === "blueprint" && catalog && (
+        <BlueprintDialog
+          catalog={catalog}
+          onClose={() => setModal(null)}
+          onPick={(method) => {
+            chooseMethod(method);
+            setModal("setup");
+          }}
+        />
+      )}
       {modal === "setup" && catalog && (
         <SetupDialog
           catalog={catalog}
-          initial={run?.recipe}
+          initial={
+            chosenMethod
+              ? {
+                  experiment: chosenMethod,
+                  chip: run?.chip ?? catalog.chips[0].id,
+                  qubit: run?.qubit ?? catalog.chips[0].qubits[0],
+                  controls: catalog.defaults[chosenMethod],
+                }
+              : run?.recipe
+          }
           onCreate={newRun}
           onClose={() => setModal(null)}
         />

@@ -184,7 +184,12 @@ async function main() {
       const mean = pulse.readOut[ch].slice(20, 80).reduce((a, b) => a + b, 0) / 60;
       assert.ok(Math.abs(mean - rabi.points[rabi.index][ch]) < 1e-12);
     }
-    assert.equal(await page.locator(".gate rect").count(), 1);
+    assert.equal(await page.locator(".trace-content .gate rect").count(), 1);
+    const gates = page.locator(".scope-lanes .gate rect");
+    assert.equal(await gates.count(), 2);
+    for (const attr of ["x", "width"])
+      assert.equal(await gates.nth(0).getAttribute(attr), await gates.nth(1).getAttribute(attr));
+    assert.match(await page.locator(".scope-readings").innerText(), /108–168 ns/);
     await setMode("解释性操作台");
     await select("界面风格").selectOption("contrast");
     await page.setViewportSize({ width: 390, height: 844 });
@@ -229,6 +234,86 @@ async function main() {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     assert.equal(await page.locator('path[d*="NaN"], path[d*="Infinity"]').count(), 0);
     assert.deepEqual(errors, []);
+    // Start from the operator's blueprint rather than a synthetic component mount.
+    await page.setViewportSize({ width: 1366, height: 920 });
+    await button("实验蓝图").click();
+    await page.getByRole("navigation", { name: "蓝图步骤" }).waitFor();
+    assert.equal(await page.locator(".blueprint-columns nav button").count(), 15);
+    await field("搜索实验蓝图").fill("tq_truth_table");
+    await button("配置虚拟采集").click();
+    assert.equal(await select("蓝图实验方法").inputValue(), "tq_truth_table");
+    await field("每条线路 shots").fill("128");
+    await field("读出脉宽 (ns)").fill("140");
+    await field("积分起点 (ns)").fill("18");
+    await field("积分窗宽 (ns)").fill("64");
+    const pair = await execute();
+    assert.equal(pair.count, 8);
+    await select("选择实验条件").selectOption("1");
+    await pointReady();
+    await select("接收通道").selectOption("Q1");
+    await select("时间范围").selectOption("积分窗");
+    await select("分量").selectOption("相位");
+    const pairIndex = Number(await page.locator("main").getAttribute("data-point"));
+    const pairPoint = await savedPoint(pair, pairIndex);
+    const partner = pairPoint.partnerReadout;
+    const scoped = await page.locator(".scope-readings").innerText();
+    assert.ok(
+      scoped.includes(Math.abs(partner.i).toFixed(6)) || scoped.includes(Number(partner.i).toExponential(2)),
+    );
+    assert.match(scoped, /64 ·/);
+    await page.getByText("查看游标附近的读出载波重建", { exact: true }).click();
+    await page.getByRole("img", { name: "Read out 局部载波重建", exact: true }).waitFor();
+    await select("分量").selectOption("I/Q");
+    await select("时间范围").selectOption("关断与尾波");
+    await field("读出样本游标").focus();
+    await page.keyboard.press("End");
+    assert.match(await page.locator(".scope-table tbody tr").first().innerText(), /—/);
+    const [samplesDownload] = await Promise.all([
+      page.waitForEvent("download"),
+      button("逐样本 CSV").click(),
+    ]);
+    assert.equal(new URL(page.url()).searchParams.get("rx"), "Q1");
+    assert.equal(new URL(page.url()).searchParams.get("window"), "tail");
+    await page.reload();
+    await pointReady();
+    assert.equal(await select("接收通道").inputValue(), "Q1");
+    assert.equal(await select("时间范围").inputValue(), "关断与尾波");
+    assert.equal(Number(await field("读出样本游标").inputValue()), partner.readOut.i.length - 1);
+    const samplesCsv = await fs.readFile(await samplesDownload.path(), "utf8");
+    assert.equal(samplesCsv.trim().split(/\r?\n/).length, partner.readIn.i.length + 1);
+    await stage("采集记录");
+    await page.getByRole("heading", { name: "本条线路的读数" }).waitFor();
+    assert.equal(await page.locator(".count-grid > div").count(), 9);
+    await page.goto(origin + "/?procedure=sq_ramsey");
+    await page.getByRole("dialog", { name: "新建实验" }).waitFor();
+    assert.equal(await select("蓝图实验方法").inputValue(), "sq_ramsey");
+    const ramsey = await execute();
+    assert.equal(ramsey.slices.length, 2);
+    await page.reload();
+    await pointReady();
+    assert.equal(await page.getByRole("dialog").count(), 0);
+    await select("选择实验条件").selectOption("1");
+    await stage("入射微波");
+    await pointReady();
+    await select("查看脉冲段").selectOption({ index: 1 });
+    await select("时间范围").selectOption("激励前沿");
+    await saveScreenshot("blueprint-readout.png");
+    await page.goto(origin + "/?procedure=tq_cz_setup");
+    await page.getByRole("dialog").waitFor();
+    await button("编译波形").click();
+    await page.getByRole("heading", { name: "CZ 波形编译预览" }).waitFor();
+    assert.equal(await page.locator(".readout-scope").count(), 0);
+    assert.equal(await page.locator(".response").count(), 0);
+    await setMode("纯数据视图");
+    assert.equal(await page.locator(".scene-panel").count(), 0);
+    await page.goto(origin + "/?blueprint=1");
+    await page.getByRole("dialog", { name: "实验蓝图" }).waitFor();
+    await field("搜索实验蓝图").fill("过程层析");
+    await page.getByText("16输入×9基过程层析", { exact: true }).waitFor();
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await saveScreenshot("blueprint-library.png");
+    assert.deepEqual(errors, []);
     const result = {
       status: "pass",
       engine: vna.engine,
@@ -245,6 +330,13 @@ async function main() {
         "playback",
         "history after restart",
         "320px layout",
+        "15-step blueprint navigation",
+        "partner readout mean",
+        "raw waveform CSV",
+        "RF reconstruction",
+        "144-circuit tomography discovery",
+        "CZ compile without ADC",
+        "method deep link and reload",
       ],
       browserErrors: errors,
     };

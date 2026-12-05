@@ -9,7 +9,7 @@ import time
 import zlib
 from contextlib import closing
 
-from . import leeq_station as station
+from . import console_blueprint as blueprint, leeq_station as station
 from .common import APIError, digest, dumps, ident, now, number
 
 METHODS = {"vna": "网分传输谱", "resonator": "脉冲腔谱", "rabi": "幅度 Rabi"}
@@ -20,12 +20,16 @@ VNA_LIMITS = {"spanMHz": (1, 120), "offsetMHz": (-60, 60), "points": (9, 401),
 
 def catalog():
     result = station.catalog()
-    return {**result, "experiments": METHODS, "defaults": {**result["defaults"], "vna": VNA_DEFAULTS},
-            "limits": {**result["limits"], **VNA_LIMITS}}
+    return {**result, "experiments": {**METHODS, **blueprint.methods()}, "blueprint": blueprint.groups(),
+            "defaults": {**result["defaults"], "vna": VNA_DEFAULTS, **{m:blueprint.defaults(m) for m in blueprint.methods()}},
+            "limits": {**result["limits"], **VNA_LIMITS, **blueprint.EXTRA_LIMITS}}
 
 
 def recipe_for(body):
-    if body.get("experiment") != "vna":
+    method = body.get("experiment")
+    if isinstance(method,str) and method in blueprint.MODELS:
+        return blueprint.validate(body)
+    if method != "vna":
         recipe = station.validate(body)
         if "scan" not in body:
             return recipe
@@ -148,11 +152,15 @@ class ConsoleRuns:
         experiment = recipe["experiment"]
         if experiment == "vna":
             result = vna_sweep(recipe, capture)
+        elif experiment in blueprint.MODELS:
+            from .console_acquisition import acquire
+            result = acquire(recipe,capture)
         else:
             result = station.calculate(recipe, capture=capture, scan=recipe.get("scan"))
             del result["point"]  # detailed traces are stored separately, including this point
         header = {"id": ident("lab"), "experiment": experiment, "chip": recipe["chip"], "qubit": recipe["qubit"],
                   "createdAt": started_at, "completedAt": now(), "count": len(traces)}
+        if "partner" in recipe: header["partner"] = recipe["partner"]
         model_id = result.pop("runId")
         document = {**result, **header, "schema": 1, "modelId": model_id,
                     "durationMs": round((time.monotonic() - timer) * 1000)}

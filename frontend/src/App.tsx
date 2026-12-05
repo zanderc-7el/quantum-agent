@@ -1218,7 +1218,7 @@ function WorkspaceApp({ gateway, user, onLogout }: { gateway?: WorkflowGateway; 
                 </div>
               </div>
               <div className="heading-actions">
-                <RabiDemoLink key={workflow.id} workflow={workflow} demoViewer={rabiDemoViewer} />
+                <RabiDemoLink key={workflow.id} workflow={workflow} selected={node} demoViewer={rabiDemoViewer} />
                 <button className="secondary" onClick={() => showParameters(workflow, selectedNodeId || undefined)}><PanelRightOpen size={15}/> 实时参数</button>
                 <button className="secondary" onClick={() => setView("chat")}>
                   <MessageSquare size={15} />
