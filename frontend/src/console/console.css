@@ -1741,3 +1741,218 @@ h1 {
   color: var(--mint);
   font-size: 12px;
 }
+.journey-panel {
+  margin: 0 0 16px;
+  overflow: hidden;
+}
+.journey-tools,
+.journey-controls,
+.journey-step-line,
+.journey-status,
+.journey-readings {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.journey-track {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  padding: 12px 18px 0;
+  gap: 3px;
+}
+.journey-track button {
+  border-bottom: 2px solid var(--thin);
+  border-radius: 2px;
+  padding: 8px 2px 10px;
+  color: var(--muted);
+  font-size: 12px;
+  gap: 4px;
+  white-space: nowrap;
+}
+.journey-track button span {
+  font: 10px var(--mono);
+  display: grid;
+  place-items: center;
+  height: 18px;
+  min-width: 18px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.journey-track button[aria-current="step"] {
+  color: var(--mint);
+  border-color: var(--mint);
+  background: var(--mint-bg);
+}
+.journey-core,
+.journey-handoff,
+.journey-evidence {
+  display: grid;
+  gap: 14px;
+  margin: 14px 18px;
+}
+.journey-core {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.journey-core h3,
+.journey-dialog h3 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text);
+}
+.journey-core p,
+.journey-handoff p,
+.journey-dialog p {
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 5px 0;
+  color: var(--muted);
+}
+.journey-step-line code,
+.journey-handoff small {
+  font: 11px var(--mono);
+  color: var(--mint);
+}
+.journey-controls select {
+  background: var(--inner);
+  color: var(--text);
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-size: 11px;
+}
+.journey-controls :is(.primary, .quiet) {
+  min-height: 31px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.journey-evidence {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.journey-signal {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--inner);
+}
+.journey-signal .plot {
+  margin: auto 6px 0;
+}
+.journey-evidence button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 10px 12px;
+  gap: 6px;
+}
+.journey-signal[data-active="true"] {
+  border-color: var(--mint);
+}
+.journey-evidence button span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.journey-evidence button strong {
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.5;
+}
+.journey-handoff {
+  grid-template-columns: 1.3fr 1fr;
+  border-top: 1px solid var(--thin);
+  padding-top: 12px;
+}
+.journey-readings {
+  font-size: 12px;
+  gap: 5px 12px;
+  margin-top: 5px;
+}
+.journey-readings b {
+  font-family: var(--mono);
+}
+.journey-inputs,
+.journey-status {
+  margin: 9px 18px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.journey-inputs summary {
+  cursor: pointer;
+}
+.journey-inputs > div {
+  display: flex;
+  gap: 6px 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--thin);
+}
+.journey-status {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.journey-status a {
+  color: var(--mint);
+}
+.journey-dialog {
+  padding: 4px 18px 16px;
+}
+.journey-dialog fieldset {
+  margin: 8px 0;
+  padding: 0;
+}
+.journey-dialog .checkbox {
+  margin: 8px 0;
+}
+.journey-dialog .primary {
+  margin: 9px 0;
+}
+.journey-dialog h3 {
+  margin: 14px 0 8px;
+}
+@media (max-width: 950px) {
+  .journey-core {
+    grid-template-columns: 1fr;
+  }
+  .journey-track {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 615px) {
+  .journey-track {
+    padding: 8px 8px 0;
+  }
+  .journey-core,
+  .journey-evidence,
+  .journey-handoff {
+    margin: 10px;
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .journey-controls {
+    gap: 4px;
+  }
+  .journey-evidence button {
+    padding: 7px;
+  }
+  .journey-evidence strong {
+    font-size: 11px;
+  }
+  .journey-track button {
+    font-size: 10px;
+  }
+  .workspace-actions .journey-launch {
+    font-size: 11px;
+  }
+  .journey-handoff > div {
+    margin-bottom: 3px;
+  }
+}

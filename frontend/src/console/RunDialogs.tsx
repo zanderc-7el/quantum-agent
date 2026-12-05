@@ -354,6 +354,7 @@ export function SetupDialog({
                     "gateStartNs",
                     "gateWidthNs",
                     ...[
+                      "piAmplitude",
                       "shots",
                       "seed",
                       "t1Us",

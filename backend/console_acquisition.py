@@ -86,7 +86,7 @@ def read_channel(seq, target, populations, family, x, cond):
     }, np.array([np.mean(w[gate]) for w in fields])
 
 
-def measure(seq, family, x, cond, meta, rng):
+def measure(seq, family, x, cond, meta, rng, classifier=None):
     c = seq.c
     width = c["readWidthNs"]
     seq.wait(24, label="读出前保护间隔")
@@ -117,7 +117,7 @@ def measure(seq, family, x, cond, meta, rng):
         "protocol": meta,
         "events": seq.events,
     }
-    if family in ("iq", "iq3", "opt_read", "shelve"):
+    if classifier is not None or family in ("iq", "iq3", "opt_read", "shelve"):
         means = centers[0]
         # Fixed receiver noise relative to nominal untuned (unit incident) calibrated complex gain.
         sigma = max(abs(seq.devices[0][2][2]) * 0.13, 1e-12)
@@ -126,6 +126,11 @@ def measure(seq, family, x, cond, meta, rng):
         )
         payload["shotIQ"] = station.components(z)
         payload["noiseSigma"] = sigma
+        if classifier:
+            frozen = np.array([complex(*pair) for pair in classifier["centers"]])
+            assigned = np.argmin(abs(z[:, None] - frozen), axis=1)
+            total = np.bincount(assigned, minlength=2)
+            payload["assignedCounts"] = {"0": int(total[0]), "1": int(total[1])}
     xy, drive, xy_start = (
         seq.first_xy
         if seq.first_xy is not None
@@ -408,14 +413,23 @@ def acquire(recipe, capture):
             )
             shot_rng = np.random.default_rng([c["seed"], k, i, 101])
             metric, meta = build(seq, method, family, x, cond, circuit_rng)
-            trace, p = measure(seq, family, x, cond, meta, shot_rng)
+            trace, p = measure(
+                seq, family, x, cond, meta, shot_rng, recipe.get("classifier")
+            )
             series_metric = {
                 "id": metric,
                 "label": METRICS[metric],
                 "unit": result["unit"] if metric == "IQ_ABS" else "1",
             }
-            slices[-1]["metric"] = series_metric
             value = float(score_metric(metric, trace, p, seq.targets))
+            if "assignedCounts" in trace:
+                state = "0" if family == "rb" else "1"
+                value = trace["assignedCounts"][state] / trace["shots"]
+                series_metric = {
+                    **series_metric,
+                    "label": "冻结 IQ 判读 P(" + state + ")",
+                }
+            slices[-1]["metric"] = series_metric
             trace.update(value=value, slice=k)
             sample = {
                 key: trace[key] for key in ("x", "i", "q", "p1", "value", "slice")
@@ -427,7 +441,16 @@ def acquire(recipe, capture):
                 {
                     k: v
                     for k, v in trace.items()
-                    if k in ("shotIQ", "counts", "protocol", "value", "x", "slice")
+                    if k
+                    in (
+                        "shotIQ",
+                        "counts",
+                        "assignedCounts",
+                        "protocol",
+                        "value",
+                        "x",
+                        "slice",
+                    )
                 }
             )
     return {

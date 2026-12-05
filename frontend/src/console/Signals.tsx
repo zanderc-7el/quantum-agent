@@ -542,6 +542,7 @@ export function Replay({
   playing,
   onPlay,
   pointError,
+  continuous = false,
   onRetry,
 }: {
   run: Run;
@@ -553,6 +554,7 @@ export function Replay({
   onPoint: (n: number) => void;
   playing: boolean;
   onPlay: () => void;
+  continuous?: boolean;
   pointError: string;
   onRetry: () => void;
 }) {
@@ -640,6 +642,9 @@ export function Replay({
           );
         })}
       </div>
+      {detail && (continuous || stage !== "record") && (
+        <ReadoutScope key={run.id} run={run} point={detail.point} index={index} />
+      )}
       {!detail ? (
         <div className="trace-placeholder" role="status">
           {pointError ? (
@@ -657,7 +662,6 @@ export function Replay({
         <Record run={run} index={index} detail={detail} />
       ) : (
         <>
-          <ReadoutScope run={run} point={detail.point} index={index} />
           <div className="trace-content">
             {"incident" in detail.point ? (
               <Phasors p={detail.point} stage={stage} />

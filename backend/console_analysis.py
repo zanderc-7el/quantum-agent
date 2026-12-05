@@ -6,7 +6,7 @@ import numpy as np
 
 
 def outcome(point, target=0):
-    counts = point["counts"]
+    counts = point.get("assignedCounts", point["counts"])
     return sum(v for k, v in counts.items() if k[target] == "1") / sum(counts.values())
 
 
@@ -31,7 +31,7 @@ def extract(method, family, records, slices):
 
     result = {}
     descriptors = []
-    if family == "relax":
+    if family == "relax" or (family == "echo" and "assignedCounts" in records[0]):
         from scipy.optimize import curve_fit
 
         fits = []
@@ -52,8 +52,18 @@ def extract(method, family, records, slices):
                 )
             except (ValueError, RuntimeError):
                 continue
-            fits.append({"condition": s["label"], "t1Us": float(coeff[1])})
-            descriptors.append(desc(s["label"] + " · 计数拟合 T₁", coeff[1], "μs"))
+            key = "t1Us" if family == "relax" else "t2Us"
+            fits.append({"condition": s["label"], key: float(coeff[1])})
+            descriptors.append(
+                desc(
+                    s["label"]
+                    + (
+                        " · 计数拟合 T₁" if family == "relax" else " · CPMG 包络拟合 T₂"
+                    ),
+                    coeff[1],
+                    "μs",
+                )
+            )
         result["decays"] = fits
     elif family in ("phase", "phase_check", "cz_rough", "zz"):
         grouped = {}

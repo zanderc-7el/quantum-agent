@@ -42,21 +42,25 @@ function Readings({ rows }: { rows: [string, string][] }) {
   );
 }
 const iqText = (v: IQ) => fmt(v.i, 6) + (v.q < 0 ? " − " : " + ") + fmt(Math.abs(v.q), 6) + "i";
-function CwScope({ p }: { p: VnaPoint }) {
-  const [cursor, saveCursor] = useState(() => Math.min(192, sampleParam("cwSample") ?? 0));
-  function setCursor(n: number) {
-    saveCursor(n);
-    changeParam("cwSample", n);
-  }
+export function continuousWaveSeries(p: VnaPoint) {
   const periodPs = 1e6 / p.x;
   const samples = 193;
   const t = Array.from({ length: samples }, (_, i) => (3 * periodPs * i) / (samples - 1));
   const carrier = (z: IQ) =>
     t.map((v) => z.i * Math.cos((2 * Math.PI * v) / periodPs) - z.q * Math.sin((2 * Math.PI * v) / periodPs));
-  const series = [
+  return [
     { name: "Port 1 · 入射 a₁", color: cyan, x: t, y: carrier(p.incident) },
     { name: "Port 2 · 透射 b₂", color: gold, x: t, y: carrier(p.returned) },
   ];
+}
+function CwScope({ p }: { p: VnaPoint }) {
+  const series = continuousWaveSeries(p);
+  const t = series[0].x;
+  const [cursor, saveCursor] = useState(() => Math.min(t.length - 1, sampleParam("cwSample") ?? 0));
+  function setCursor(n: number) {
+    saveCursor(n);
+    changeParam("cwSample", n);
+  }
   return (
     <section id="readout" className="readout-scope" aria-label="连续波波形对照">
       <div className="scope-head">
@@ -81,7 +85,7 @@ function CwScope({ p }: { p: VnaPoint }) {
           aria-label="连续波时间游标"
           type="range"
           min={0}
-          max={samples - 1}
+          max={t.length - 1}
           value={cursor}
           onChange={(e) => setCursor(+e.target.value)}
         />
@@ -96,7 +100,7 @@ function CwScope({ p }: { p: VnaPoint }) {
         ]}
       />
       <p className="scope-caption">
-        此频点归档的是两端复相量。曲线按 Re[z·exp(i2πft)] 重建三个载波周期，周期 {fmt(periodPs, 3)}{" "}
+        此频点归档的是两端复相量。曲线按 Re[z·exp(i2πft)] 重建三个载波周期，周期 {fmt(1e6 / p.x, 3)}{" "}
         ps。时间零点共用同一相位参考。
       </p>
     </section>

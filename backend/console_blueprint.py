@@ -113,6 +113,7 @@ EXTRA_LIMITS = {
     "couplingMHz": (1, 30),
     "ramseyMHz": (-8, 8),
     "dragNs": (-12, 12),
+    "piAmplitude": (0.001, 1.5),
     "t1Us": (1, 500),
     "t2Us": (0.5, 1000),
 }
@@ -216,6 +217,12 @@ def validate(body):
     method = body["experiment"]
     baseline = defaults(method)
     changes = body.get("controls", {})
+    if (
+        isinstance(changes, dict)
+        and "piAmplitude" in changes
+        and method in {"ro_iq01", "ro_optimize", "sq_t1", "sq_cpmg", "sq_rb"}
+    ):
+        baseline["piAmplitude"] = changes["piAmplitude"]
     if not isinstance(changes, dict) or set(changes) - baseline.keys():
         raise APIError("CONSOLE_CONTROL", "该方法含有未登记的控制参数。")
     c = {**baseline, **changes}
@@ -243,6 +250,27 @@ def validate(body):
     if "t2Us" in c and c["t2Us"] > 2 * c["t1Us"]:
         raise APIError("CONSOLE_COHERENCE", "该耗散模型要求 T₂ ≤ 2T₁。")
     result = {**base, "experiment": method, "controls": {**c, **base["controls"]}}
+    if "classifier" in body:
+        classifier = body["classifier"]
+        centers = classifier.get("centers") if isinstance(classifier, dict) else None
+        if (
+            method not in {"sq_t1", "sq_cpmg", "sq_rb"}
+            or not isinstance(centers, list)
+            or len(centers) != 2
+            or not all(
+                isinstance(z, list) and len(z) == 2 and all(number(v) for v in z)
+                for z in centers
+            )
+            or centers[0] == centers[1]
+            or not isinstance(classifier.get("sourceRun"), str)
+        ):
+            raise APIError(
+                "CONSOLE_CLASSIFIER", "需要同一工作点的两个不同 IQ 中心及来源运行。"
+            )
+        result["classifier"] = {
+            "centers": centers,
+            "sourceRun": classifier["sourceRun"],
+        }
     if needs_pair(method):
         available = station.CHIPS[base["chip"]]["qubits"]
         peer = body.get("partner", next(q for q in available if q != base["qubit"]))

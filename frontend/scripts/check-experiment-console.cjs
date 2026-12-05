@@ -314,6 +314,8 @@ async function main() {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await saveScreenshot("blueprint-library.png");
     assert.deepEqual(errors, []);
+    await require("./check-console-journey.cjs").checkJourney(page, origin, vna, output);
+    assert.deepEqual(errors, []);
     const result = {
       status: "pass",
       engine: vna.engine,
@@ -337,6 +339,8 @@ async function main() {
         "144-circuit tomography discovery",
         "CZ compile without ADC",
         "method deep link and reload",
+        "single-qubit handoffs and automatic stage replay",
+        "zero blank or mixed replay frames",
       ],
       browserErrors: errors,
     };

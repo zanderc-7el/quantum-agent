@@ -129,7 +129,11 @@ class Sequence:
             return
         gain = cal[0]
         # A unit nominal pi gate is the area of a 40 ns square pulse.
-        scale = turns * c["xyScale"] * 250 / (gain * station.DEFAULT["xyWidthNs"])
+        scale = (
+            turns
+            * c["xyScale"]
+            * c.get("piAmplitude", 250 / (gain * station.DEFAULT["xyWidthNs"]))
+        )
         phase = axis + math.radians(c["xyPhaseDeg"])
         offset = delta + c["driveDetuningMHz"]
         local, wave = drive_unitary(

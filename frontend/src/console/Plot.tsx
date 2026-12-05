@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useLayoutEffect, useId, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import { cyan } from "./model";
 
@@ -58,7 +58,10 @@ export default function Plot(props: Props) {
   const [boxHeight, setBoxHeight] = useState(220);
   const height = fill ? Math.max(155, boxHeight - 19) : props.height || 193;
   const gradient = "shade" + useId().replace(/:/g, "");
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (!container.current) return;
+    setWidth(Math.max(160, Math.floor(container.current.clientWidth)));
+    setBoxHeight(Math.floor(container.current.clientHeight));
     const observer = new ResizeObserver((entries) => {
       setWidth(Math.max(160, Math.floor(entries[0].contentRect.width)));
       setBoxHeight(Math.floor(entries[0].contentRect.height));

@@ -132,6 +132,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.server.console_runs = ConsoleRuns(self.server.console_root or self.controller.root)
             return self.server.console_runs
 
+    def _console_journeys(self):
+        from .console_journey import SingleQubitReplays
+        return SingleQubitReplays(self._console_runs())
     def _static(self, root, path, entry):
         static_root = root / 'frontend' / 'dist'
         static = checked_path(static_root / (path.lstrip('/') or entry), parent=static_root)
@@ -281,6 +284,11 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/science/console/catalog':
                 from .console_runs import catalog
                 return self._send(catalog())
+            if path == '/api/science/console/journeys':
+                return self._send(self._console_journeys().list())
+            journey = re.fullmatch(r'/api/science/console/journeys/(seq-[0-9a-f]{32})', path)
+            if journey:
+                return self._send(self._console_journeys().get(journey[1]))
             if path == '/api/science/console/runs':
                 return self._send(self._console_runs().list())
             console_run = re.fullmatch(r'/api/science/console/runs/(lab-[0-9a-f]{32})(?:/points/([0-9]{1,6}))?', path)
@@ -540,6 +548,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._error(exc)
             path = unquote(urlsplit(self.path).path)
             body = self._body()
+            if method == 'POST' and path == '/api/science/console/journeys':
+                return self._send(self._console_journeys().create(body), 201)
+            advance = re.fullmatch(r'/api/science/console/journeys/(seq-[0-9a-f]{32})/steps', path)
+            if method == 'POST' and advance:
+                return self._send(self._console_journeys().advance(advance[1],body.get('index')))
             if method == 'POST' and path == '/api/science/console/runs':
                 return self._send(self._console_runs().create(body), 201)
             if self.server.console_root is not None:

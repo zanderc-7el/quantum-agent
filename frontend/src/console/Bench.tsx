@@ -25,16 +25,27 @@ export default function Bench({
   run,
   onStage,
   events,
+  guidedStage,
 }: {
   catalog: Catalog;
   run?: Run;
   onStage: (s: Stage) => void;
   events?: PulseEvent[];
+  guidedStage?: Stage;
 }) {
   const method: Method = run?.experiment || "vna",
     isVna = method === "vna";
-  const [device, setDevice] = useState<Device>(isVna ? "vna" : "source"),
-    [wires, setWires] = useState(false);
+  const [choice, setChoice] = useState<{ context: string; id: Device }>(),
+    [wires, setWires] = useState(!!guidedStage);
+  const context = (run?.id ?? "ready") + (guidedStage ?? "");
+  const device: Device =
+    choice?.context === context
+      ? choice.id
+      : isVna
+        ? "vna"
+        : guidedStage && guidedStage !== "input"
+          ? "adc"
+          : "source";
   const station = run?.station || catalog.station;
   const activeEvents = run?.program?.events ?? events;
   const usesDrive = activeEvents
@@ -71,9 +82,9 @@ export default function Bench({
   const chosen = equipment[device],
     Icon = chosen.icon;
   const selected = (id: Device) => {
-    setDevice(id);
-    if (id === "source" || id === "vna") onStage("input");
-    else onStage("output");
+    const phase = id === "source" || id === "vna" ? "input" : "output";
+    setChoice({ context: (run?.id ?? "ready") + (guidedStage ? phase : ""), id });
+    onStage(phase);
   };
   const path = miniSweep(run);
   return (

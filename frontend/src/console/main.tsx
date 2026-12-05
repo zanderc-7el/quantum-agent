@@ -11,17 +11,29 @@ import {
   Layers3,
   Monitor,
   Palette,
+  Play,
   Plus,
   RadioTower,
   RotateCcw,
 } from "lucide-react";
 import Bench from "./Bench";
+import { JourneyDialog, JourneyPanel } from "./Journey";
+import useArchiveFrame from "./useArchiveFrame";
 import BlueprintDialog from "./BlueprintDialog";
 import { CompileView } from "./ProtocolDetail";
 import { HistoryDialog, SetupDialog } from "./RunDialogs";
 import { Plane, Replay, ResponsePlot } from "./Signals";
-import { acquire, chipLabel, dateLabel, getCatalog, history, loadPoint, loadRun } from "./model";
-import type { Catalog, Detail, Header, Mode, Recipe, Run, Stage } from "./model";
+import {
+  acquire,
+  chipLabel,
+  dateLabel,
+  getCatalog,
+  history,
+  createJourney,
+  getJourney,
+  advanceJourney,
+} from "./model";
+import type { Catalog, Header, Mode, Recipe, Stage, Journey, JourneyRequest } from "./model";
 import "./console.css";
 
 const themes = { instrument: "深色仪器", paper: "浅色科研", contrast: "高对比" };
@@ -38,52 +50,92 @@ document.documentElement.dataset.theme = themeAtStart;
 
 function App() {
   const [catalog, setCatalog] = useState<Catalog>(),
-    [items, setItems] = useState<Header[]>([]),
-    [run, setRun] = useState<Run>();
-  const [index, setIndex] = useState(0),
-    [detail, setDetail] = useState<Detail>(),
-    [retry, setRetry] = useState(0);
+    [items, setItems] = useState<Header[]>([]);
+  const archive = useArchiveFrame();
+  const run = archive.frame?.run,
+    index = archive.frame?.index ?? 0,
+    visibleDetail = archive.frame?.detail;
   const [mode, setMode] = useState<Mode>(initialMode),
     [theme, setTheme] = useState<Theme>(themeAtStart);
   const [stage, setStage] = useState<Stage>(
     initialStage === "output" || initialStage === "record" ? initialStage : "input",
   );
   const [playing, setPlaying] = useState(false),
-    [modal, setModal] = useState<"setup" | "blueprint" | "history" | null>(null);
+    [modal, setModal] = useState<"setup" | "blueprint" | "history" | "journey" | null>(null);
   const [chosenMethod, chooseMethod] = useState<string>();
   const [loading, setLoading] = useState(true),
-    [failure, setFailure] = useState(""),
-    [pointError, setPointError] = useState("");
-  const nav = useRef<AbortController | null>(null);
-  function showRecord(value: Run, point = value.index) {
-    const url = new URL(location.href);
-    if (url.searchParams.has("run") && url.searchParams.get("run") !== value.id) {
-      for (const k of ["window", "component", "rx", "sample", "cwSample"]) url.searchParams.delete(k);
-      url.hash = "";
-      window.history.replaceState(null, "", url);
-    }
-    setRun(value);
-    setIndex(Math.max(0, Math.min(value.count - 1, point)));
+    [failure, setFailure] = useState("");
+  const [flow, setFlow] = useState<Journey>(),
+    [flowAuto, setFlowAuto] = useState(false),
+    [flowBusy, setFlowBusy] = useState(false),
+    [speed, setSpeed] = useState(3000);
+  const transition = useRef(0);
+  const position = flow?.steps.findIndex((s) => s.runId === run?.id) ?? -1;
+  function stopMotion() {
+    ++transition.current;
     setPlaying(false);
+    setFlowAuto(false);
+    setFlowBusy(false);
+    archive.cancel();
+  }
+  async function flowFrame(doc: Journey, n: number, point?: number, phase: Stage = "input") {
+    const ticket = ++transition.current;
+    setPlaying(false);
+    setFlowBusy(true);
     setFailure("");
-    setPointError("");
-    setModal(null);
+    archive.cancel();
+    try {
+      if (n === doc.steps.length) doc = await advanceJourney(doc.id, n);
+      if (ticket !== transition.current) return;
+      const step = doc.steps[n];
+      if (!step) throw new Error("找不到所选蓝图步骤。");
+      const ok = await archive.open(step.runId, point ?? step.point, () => {
+        setFlow(doc);
+        setStage(phase);
+        setModal(null);
+        setFailure("");
+      });
+      if (!ok && ticket === transition.current) setFlowAuto(false);
+    } catch (e) {
+      if (ticket === transition.current) {
+        setFailure((e as Error).message);
+        setFlowAuto(false);
+      }
+      throw e;
+    } finally {
+      if (ticket === transition.current) {
+        setFlowBusy(false);
+        setLoading(false);
+      }
+    }
+  }
+  function moveFlow(n: number, manual = true) {
+    if (!flow || n < 0 || n >= flow.plan.length) return;
+    if (manual) setFlowAuto(false);
+    void flowFrame(flow, n).catch(() => {});
+  }
+  async function startFlow(request: JourneyRequest) {
+    stopMotion();
+    const ticket = transition.current;
+    const doc = await createJourney(request);
+    if (ticket === transition.current) await flowFrame(doc, 0);
+  }
+  async function resumeFlow(id: string) {
+    stopMotion();
+    const ticket = transition.current;
+    const doc = await getJourney(id);
+    if (ticket === transition.current) await flowFrame(doc, Math.max(0, doc.steps.length - 1));
+  }
+  function selectStage(s: Stage) {
+    setFlowAuto(false);
+    setStage(s);
   }
   async function openRecord(id: string, point?: number) {
-    nav.current?.abort();
-    const ctl = new AbortController();
-    nav.current = ctl;
-    setLoading(true);
-    setPlaying(false);
+    stopMotion();
     setModal(null);
-    try {
-      const record = await loadRun(id, ctl.signal);
-      if (!ctl.signal.aborted) showRecord(record, point);
-    } catch (e) {
-      if (!ctl.signal.aborted) setFailure((e as Error).message);
-    } finally {
-      if (!ctl.signal.aborted) setLoading(false);
-    }
+    setFailure("");
+    await archive.open(id, point, () => setFlow(undefined));
+    setLoading(false);
   }
   useEffect(() => {
     let active = true;
@@ -95,9 +147,23 @@ function App() {
         setItems(list);
         const id = query.get("run") || list[0]?.id,
           requested = query.get("point");
-        if (id)
+        const flowId = query.get("journey");
+        if (flowId) {
+          const doc = await getJourney(flowId);
+          if (!active) return;
+          const stepText = query.get("step"),
+            ordinal = stepText && /^\d+$/.test(stepText) ? Number(stepText) - 1 : 0;
+          const n = Math.min(Math.max(0, ordinal), Math.max(0, doc.steps.length - 1));
+          await flowFrame(
+            doc,
+            n,
+            requested !== null && /^\d+$/.test(requested) ? Number(requested) : undefined,
+            stage,
+          );
+        } else if (id)
           await openRecord(id, requested !== null && /^\d+$/.test(requested) ? Number(requested) : undefined);
         else setLoading(false);
+        if (active && query.get("flow") === "single") setModal("journey");
         const procedure = query.get("procedure");
         if (active && query.get("blueprint") === "1") setModal("blueprint");
         if (active && procedure) {
@@ -110,10 +176,11 @@ function App() {
             setModal("setup");
           }
         }
-        if (active && (procedure || query.has("blueprint"))) {
+        if (active && (procedure || query.has("blueprint") || query.has("flow"))) {
           const url = new URL(location.href);
           url.searchParams.delete("procedure");
           url.searchParams.delete("blueprint");
+          url.searchParams.delete("flow");
           window.history.replaceState(null, "", url);
         }
       } catch (e) {
@@ -126,61 +193,74 @@ function App() {
     void init();
     return () => {
       active = false;
-      nav.current?.abort();
     };
   }, []);
   useEffect(() => {
-    if (!run || run.kind === "program") return;
-    const ctl = new AbortController();
-    setPointError("");
-    loadPoint(run.id, index, ctl.signal)
-      .then((value) => {
-        if (!ctl.signal.aborted) setDetail(value);
-      })
-      .catch((e) => {
-        if (!ctl.signal.aborted) {
-          setPointError((e as Error).message);
-          setPlaying(false);
-        }
-      });
-    return () => ctl.abort();
-  }, [run?.id, index, retry]);
-  const visibleDetail = detail?.id === run?.id && detail?.index === index ? detail : undefined;
+    if (archive.error) {
+      setPlaying(false);
+      setFlowAuto(false);
+    }
+  }, [archive.error]);
   useEffect(() => {
-    if (!run || !playing || !visibleDetail) return;
+    if (!run || !playing || !visibleDetail || archive.pending || archive.error) return;
     if (index >= run.count - 1) {
       setPlaying(false);
       return;
     }
-    const timer = window.setTimeout(() => setIndex((i) => i + 1), 480);
+    const timer = window.setTimeout(() => {
+      void archive.open(run, index + 1);
+    }, 480);
     return () => window.clearTimeout(timer);
-  }, [playing, visibleDetail, index, run]);
+  }, [playing, visibleDetail, index, run, archive.pending, archive.error]);
+  useEffect(() => {
+    if (!flowAuto || !flow || position < 0 || flowBusy || archive.pending || archive.error) return;
+    const timer = window.setTimeout(() => {
+      if (stage === "input") setStage("output");
+      else if (stage === "output") setStage("record");
+      else if (position < flow.plan.length - 1) moveFlow(position + 1, false);
+      else setFlowAuto(false);
+    }, speed);
+    return () => window.clearTimeout(timer);
+  }, [flowAuto, flow, position, flowBusy, archive.pending, archive.error, stage, speed]);
   useEffect(() => {
     if (!run) return;
     const url = new URL(location.href);
+    if (flow && position >= 0) {
+      url.searchParams.set("journey", flow.id);
+      url.searchParams.set("step", String(position + 1));
+    } else {
+      url.searchParams.delete("journey");
+      url.searchParams.delete("step");
+    }
     url.searchParams.set("view", mode);
     url.searchParams.set("run", run.id);
     url.searchParams.set("point", String(index));
     url.searchParams.set("stage", stage);
     window.history.replaceState(null, "", url);
-  }, [run?.id, mode, index, stage]);
+  }, [run?.id, mode, index, stage, flow?.id, position]);
   function chooseTheme(value: Theme) {
     document.documentElement.dataset.theme = value;
     localStorage.setItem("experiment-console-theme", value);
     setTheme(value);
   }
   function choosePoint(n: number) {
-    setPlaying(false);
-    setIndex(n);
+    stopMotion();
+    if (run) void archive.open(run, n);
   }
   async function newRun(recipe: Recipe, op: string) {
     const value = await acquire(recipe, op);
     setItems((previous) => [value, ...previous.filter((h) => h.id !== value.id)]);
-    setStage("input");
-    showRecord(value);
+    await archive.open(value, undefined, () => {
+      setFlow(undefined);
+      setFlowAuto(false);
+      setStage("input");
+      setModal(null);
+      setPlaying(false);
+      setFailure("");
+    });
   }
   async function openHistory() {
-    setPlaying(false);
+    stopMotion();
     try {
       setItems(await history());
       setModal("history");
@@ -189,6 +269,7 @@ function App() {
     }
   }
   function setup() {
+    stopMotion();
     chooseMethod(undefined);
     setPlaying(false);
     setModal("setup");
@@ -273,10 +354,21 @@ function App() {
           </div>
           <div className="workspace-actions">
             <button
+              className="quiet journey-launch"
+              disabled={!catalog || loading}
+              onClick={() => {
+                stopMotion();
+                setModal("journey");
+              }}
+            >
+              <Play size={15} />
+              单比特蓝图回放
+            </button>
+            <button
               className="quiet blueprint-button"
               disabled={!catalog || loading}
               onClick={() => {
-                setPlaying(false);
+                stopMotion();
                 setModal("blueprint");
               }}
             >
@@ -289,14 +381,16 @@ function App() {
             </button>
           </div>
         </div>
-        {failure && (
+        {(failure || archive.error) && (
           <div className="error" role="alert">
             <CircleAlert />
-            {failure}
+            {failure || archive.error}
             <button
               className="quiet"
               onClick={() => {
-                if (items.length) void openRecord(items[0].id);
+                if (archive.error) archive.retry();
+                else if (flow && position >= 0) moveFlow(Math.min(position + 1, 7));
+                else if (items.length) void openRecord(items[0].id);
                 else location.reload();
               }}
             >
@@ -305,16 +399,47 @@ function App() {
             </button>
           </div>
         )}
+        {flow && position >= 0 && visibleDetail && run && (
+          <JourneyPanel
+            doc={flow}
+            position={position}
+            run={run}
+            detail={visibleDetail}
+            stage={stage}
+            mode={mode}
+            auto={flowAuto}
+            speed={speed}
+            busy={flowBusy}
+            onSpeed={setSpeed}
+            onMove={moveFlow}
+            onStage={selectStage}
+            onExit={() => {
+              stopMotion();
+              setFlow(undefined);
+              setFailure("");
+            }}
+            onAuto={() => {
+              if (flowAuto) {
+                stopMotion();
+                return;
+              }
+              setPlaying(false);
+              if (position === 7 && stage === "record") moveFlow(0, false);
+              setFlowAuto(true);
+            }}
+          />
+        )}
         <div className="dashboard">
           {mode === "bench" && catalog && (
             <Bench
-              key={"bench-" + (run?.id || "ready")}
+              key={flow ? "journey-bench" : "bench-" + (run?.id || "ready")}
               catalog={catalog}
+              guidedStage={flow ? stage : undefined}
               run={run}
               events={
                 visibleDetail && !("incident" in visibleDetail.point) ? visibleDetail.point.events : undefined
               }
-              onStage={setStage}
+              onStage={selectStage}
             />
           )}
           {run?.kind === "program" && run.program ? (
@@ -344,17 +469,24 @@ function App() {
             run={run}
             index={index}
             mode={mode}
+            continuous={!!flow}
             detail={visibleDetail}
             stage={stage}
-            onStage={setStage}
+            onStage={selectStage}
             playing={playing}
             onPoint={choosePoint}
             onPlay={() => {
-              if (!playing && index === run.count - 1) setIndex(0);
+              setFlowAuto(false);
+              if (playing) {
+                archive.cancel();
+                setPlaying(false);
+                return;
+              }
+              if (!playing && index === run.count - 1) void archive.open(run, 0);
               setPlaying(!playing);
             }}
-            pointError={pointError}
-            onRetry={() => setRetry((n) => n + 1)}
+            pointError={archive.error}
+            onRetry={archive.retry}
           />
         )}
         <footer className="footer">
@@ -369,6 +501,15 @@ function App() {
           )}
         </footer>
       </main>
+      {modal === "journey" && catalog && (
+        <JourneyDialog
+          catalog={catalog}
+          run={run}
+          onStart={startFlow}
+          onResume={resumeFlow}
+          onClose={() => setModal(null)}
+        />
+      )}
       {modal === "blueprint" && catalog && (
         <BlueprintDialog
           catalog={catalog}

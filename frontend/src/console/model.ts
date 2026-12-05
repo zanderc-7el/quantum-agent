@@ -10,6 +10,7 @@ export type Recipe = {
   chip: string;
   qubit: string;
   controls: Controls;
+  classifier?: { centers: number[][]; sourceRun: string };
   partner?: string;
   scan?: Scan;
 };
@@ -103,6 +104,7 @@ export type PulsePoint = Sample & {
   events?: PulseEvent[];
   partnerReadout?: Receiver;
   counts?: Record<string, number>;
+  assignedCounts?: Record<string, number>;
   shotIQ?: Wave;
   protocol?: Record<string, unknown>;
   populations?: Record<string, number>;
@@ -196,6 +198,7 @@ export function dateLabel(iso: string) {
 }
 export const chipLabel = (id: string) => "芯片 " + id.toUpperCase();
 export const fieldNames: Record<string, string> = {
+  piAmplitude: "标定 π 幅度 (a.u.)",
   t1Us: "能量弛豫 T₁ (μs)",
   t2Us: "横向相干 T₂ (μs)",
   shots: "每条线路 shots",
@@ -296,3 +299,42 @@ export function downloadCsv(run: Run) {
     "text/csv;charset=utf-8",
   );
 }
+
+export type FlowPlan = { owner: string; label: string; procedure: string; method: string };
+export type FlowQuantity = { label: string; value: number | number[][]; unit: string };
+export type FlowStep = FlowPlan & {
+  runId: string;
+  point: number;
+  inputs: (FlowQuantity & { fromStep: number; setting: string })[];
+  readings: FlowQuantity[];
+  rule: string;
+  handoff: string;
+};
+export type FlowHeader = {
+  id: string;
+  chip: string;
+  qubit: string;
+  createdAt: string;
+  sourceRun: string | null;
+};
+export type Journey = FlowHeader & { plan: FlowPlan[]; steps: FlowStep[]; seed: number };
+export type JourneyRequest = {
+  chip: string;
+  qubit: string;
+  seed: number;
+  sourceRun?: string;
+  operationId: string;
+};
+export const journeys = () => json<(FlowHeader & { count: number })[]>(base + "/journeys");
+export const getJourney = (id: string) => json<Journey>(base + "/journeys/" + encodeURIComponent(id));
+async function postJourney(path: string, data: unknown) {
+  const session = await json<{ token: string }>("/api/session");
+  return json<Journey>(base + "/journeys" + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Qcal-Token": session.token },
+    body: JSON.stringify(data),
+  });
+}
+export const createJourney = (request: JourneyRequest) => postJourney("", request);
+export const advanceJourney = (id: string, index: number) =>
+  postJourney("/" + encodeURIComponent(id) + "/steps", { index });

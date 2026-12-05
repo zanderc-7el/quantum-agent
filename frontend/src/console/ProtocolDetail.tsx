@@ -112,6 +112,12 @@ export function ProtocolData({ p, run }: { p: PulsePoint; run: Run }) {
   const metric = run.slices?.[p.slice ?? 0].metric ?? run.metric;
   return (
     <div className="protocol-data">
+      {p.assignedCounts && (
+        <p className="scope-caption">
+          冻结 IQ 中心判读 · 0 态 {p.assignedCounts["0"]} shots，1 态 {p.assignedCounts["1"]}{" "}
+          shots。下表保存虚拟器件抽样的原始态计数。
+        </p>
+      )}
       <h3>本条线路的读数</h3>
       <p className="scope-caption">
         {run.slices?.[p.slice ?? 0]?.label} · {p.shots} shots · {metric?.label} {precision(p.value ?? 0, 5)}{" "}
