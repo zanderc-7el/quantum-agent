@@ -352,6 +352,21 @@ def summarize(method, family, records, slices):
     return {}
 
 
+def compile_point(recipe, devices, family, x, cond, index, observe=None):
+    seq = Sequence(recipe, devices, observe=observe)
+    # Reference/interleaved RB share Clifford words at equal depth.
+    circuit_rng = np.random.default_rng([
+        recipe["controls"]["seed"], cond.get("circuit", 0),
+        int(x) if family in ("rb", "xeb") else index,
+    ])
+    metric, meta = build(seq, recipe["experiment"], family, x, cond, circuit_rng)
+    return seq, metric, meta
+
+
+def model_identity(engine, recipe):
+    return digest(["blueprint-pulse/1", engine, recipe])
+
+
 def acquire(recipe, capture):
     method = recipe["experiment"]
     family, axis = bp.MODELS[method]
@@ -370,7 +385,7 @@ def acquire(recipe, capture):
         "axisUnit": axis.unit,
         "record": None,
         "score": None,
-        "runId": digest(["blueprint-pulse/1", engine, recipe]),
+        "runId": model_identity(engine, recipe),
         "index": 0,
         "modelNote": NOTES.get(family, "")
         + " LeeQ 编译包络并提供读出腔参数，本地三能级旋转波模型计算状态。记录包含模型期望的基带 I/Q 与独立的虚拟 shots。",
@@ -402,17 +417,8 @@ def acquire(recipe, capture):
             }
         )
         for i, x in enumerate(xvalues):
-            seq = Sequence(recipe, devices)
-            # Interleaved/reference RB share their random Cliffords. Shot noise is independent.
-            circuit_rng = np.random.default_rng(
-                [
-                    c["seed"],
-                    cond.get("circuit", 0),
-                    int(x) if family in ("rb", "xeb") else i,
-                ]
-            )
+            seq, metric, meta = compile_point(recipe, devices, family, x, cond, i)
             shot_rng = np.random.default_rng([c["seed"], k, i, 101])
-            metric, meta = build(seq, method, family, x, cond, circuit_rng)
             trace, p = measure(
                 seq, family, x, cond, meta, shot_rng, recipe.get("classifier")
             )

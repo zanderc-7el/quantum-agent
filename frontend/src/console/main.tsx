@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
@@ -6,6 +7,7 @@ import {
   ChartNoAxesCombined,
   ChevronDown,
   CircleAlert,
+  CircuitBoard,
   FlaskConical,
   History as HistoryIcon,
   Layers3,
@@ -17,6 +19,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import Bench from "./Bench";
+import SchematicBench from "./SchematicBench";
 import { JourneyDialog, JourneyPanel } from "./Journey";
 import useArchiveFrame from "./useArchiveFrame";
 import BlueprintDialog from "./BlueprintDialog";
@@ -31,6 +34,7 @@ import {
   history,
   createJourney,
   getJourney,
+  journeys,
   advanceJourney,
 } from "./model";
 import type { Catalog, Header, Mode, Recipe, Stage, Journey, JourneyRequest } from "./model";
@@ -38,15 +42,45 @@ import "./console.css";
 
 const themes = { instrument: "深色仪器", paper: "浅色科研", contrast: "高对比" };
 type Theme = keyof typeof themes;
-function savedTheme(): Theme {
-  const value = localStorage.getItem("experiment-console-theme");
-  return value === "paper" || value === "contrast" ? value : "instrument";
+function savedTheme(sheet: boolean): Theme {
+  const value = localStorage.getItem(sheet ? "experiment-schematic-theme" : "experiment-console-theme");
+  return value === "paper" || value === "contrast" || value === "instrument"
+    ? value
+    : sheet
+      ? "paper"
+      : "instrument";
 }
 const query = new URLSearchParams(location.search);
-const initialMode: Mode = query.get("view") === "data" ? "data" : "bench";
+const initialMode: Mode =
+  location.pathname.endsWith("/signal-schematic.html") || query.get("view") === "schematic"
+    ? "schematic"
+    : query.get("view") === "data"
+      ? "data"
+      : "bench";
 const initialStage = query.get("stage");
-const themeAtStart = savedTheme();
+const themeAtStart = savedTheme(initialMode === "schematic");
+document.documentElement.dataset.edition = initialMode === "schematic" ? "schematic" : "lab";
 document.documentElement.dataset.theme = themeAtStart;
+
+const modes = {
+  bench: { title: "解释性操作台", icon: Monitor },
+  data: { title: "纯数据视图", icon: ChartNoAxesCombined },
+  schematic: { title: "信号原理图", icon: CircuitBoard },
+};
+function ResultsSection({ sheet, children }: { sheet: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (sheet && ref.current && location.hash === "#readout") ref.current.open = true;
+  }, [sheet]);
+  return sheet ? (
+    <details className="schematic-details" ref={ref}>
+      <summary>扫描响应、完整波形与导出</summary>
+      {children}
+    </details>
+  ) : (
+    <>{children}</>
+  );
+}
 
 function App() {
   const [catalog, setCatalog] = useState<Catalog>(),
@@ -141,13 +175,22 @@ function App() {
     let active = true;
     async function init() {
       try {
-        const [cat, list] = await Promise.all([getCatalog(), history()]);
+        const openRecentJourney =
+          initialMode === "schematic" &&
+          !["run", "journey", "flow", "procedure", "blueprint"].some((name) => query.has(name));
+        const [cat, list, recent] = await Promise.all([
+          getCatalog(),
+          history(),
+          openRecentJourney ? journeys() : [],
+        ]);
         if (!active) return;
         setCatalog(cat);
         setItems(list);
-        const id = query.get("run") || list[0]?.id,
+        const initialRun =
+          initialMode === "schematic" ? (list.find((h) => h.experiment === "vna") ?? list[0]) : list[0];
+        const id = query.get("run") || initialRun?.id,
           requested = query.get("point");
-        const flowId = query.get("journey");
+        const flowId = query.get("journey") || recent[0]?.id;
         if (flowId) {
           const doc = await getJourney(flowId);
           if (!active) return;
@@ -238,9 +281,40 @@ function App() {
     url.searchParams.set("stage", stage);
     window.history.replaceState(null, "", url);
   }, [run?.id, mode, index, stage, flow?.id, position]);
+  function switchMode(next: Mode) {
+    if (next === mode) return;
+    const sheet = next === "schematic";
+    if (sheet !== (mode === "schematic")) {
+      const url = new URL(location.href);
+      url.pathname = sheet ? "/signal-schematic.html" : "/experiment-console.html";
+      url.searchParams.set("view", next);
+      if (!sheet) for (const name of ["zoom", "t", "target"]) url.searchParams.delete(name);
+      window.history.replaceState(null, "", url);
+      document.documentElement.dataset.edition = sheet ? "schematic" : "lab";
+      document.title = sheet ? "信号原理图 · 量子实验室" : "虚拟实验操作台 · 量子实验室";
+      const stored = savedTheme(sheet);
+      document.documentElement.dataset.theme = stored;
+      setTheme(stored);
+    }
+    setMode(next);
+  }
+  function toggleScan() {
+    if (!run) return;
+    setFlowAuto(false);
+    if (playing) {
+      archive.cancel();
+      setPlaying(false);
+    } else {
+      if (index === run.count - 1) void archive.open(run, 0);
+      setPlaying(true);
+    }
+  }
   function chooseTheme(value: Theme) {
     document.documentElement.dataset.theme = value;
-    localStorage.setItem("experiment-console-theme", value);
+    localStorage.setItem(
+      mode === "schematic" ? "experiment-schematic-theme" : "experiment-console-theme",
+      value,
+    );
     setTheme(value);
   }
   function choosePoint(n: number) {
@@ -288,12 +362,18 @@ function App() {
             </div>
           </div>
           <nav className="seg modes" aria-label="展示模式">
-            {(["bench", "data"] as const).map((key) => {
-              const Icon = key === "bench" ? Monitor : ChartNoAxesCombined;
+            {(["bench", "data", "schematic"] as const).map((key) => {
+              const { icon: Icon, title } = modes[key];
               return (
-                <button key={key} aria-pressed={mode === key} onClick={() => setMode(key)}>
+                <button
+                  key={key}
+                  className={key + "-mode"}
+                  aria-label={title}
+                  aria-pressed={mode === key}
+                  onClick={() => switchMode(key)}
+                >
                   <Icon />
-                  {key === "bench" ? "解释性操作台" : "纯数据视图"}
+                  {title}
                 </button>
               );
             })}
@@ -328,9 +408,11 @@ function App() {
               <i />
               {catalog ? "虚拟后端已连接" : "连接虚拟后端"}
               <b> / </b>
-              {mode === "bench" ? "F8 虚拟机台" : "归档采样数据"}
+              {mode === "schematic" ? "F8 信号图纸" : mode === "bench" ? "F8 虚拟机台" : "归档采样数据"}
             </div>
-            <h1>{mode === "bench" ? "虚拟实验操作台" : "实验数据视图"}</h1>
+            <h1>
+              {mode === "schematic" ? "信号原理图" : mode === "bench" ? "虚拟实验操作台" : "实验数据视图"}
+            </h1>
             <div className="run-context">
               {run && catalog ? (
                 <>
@@ -399,6 +481,21 @@ function App() {
             </button>
           </div>
         )}
+        {mode === "schematic" &&
+          catalog &&
+          (run ? visibleDetail || run.kind === "program" : !loading && !failure && !archive.error) && (
+            <SchematicBench
+              catalog={catalog}
+              run={run}
+              detail={visibleDetail}
+              index={index}
+              stage={stage}
+              scanning={playing}
+              onScan={toggleScan}
+              onPoint={choosePoint}
+              onManual={stopMotion}
+            />
+          )}
         {flow && position >= 0 && visibleDetail && run && (
           <JourneyPanel
             doc={flow}
@@ -429,66 +526,61 @@ function App() {
             }}
           />
         )}
-        <div className="dashboard">
-          {mode === "bench" && catalog && (
-            <Bench
-              key={flow ? "journey-bench" : "bench-" + (run?.id || "ready")}
-              catalog={catalog}
-              guidedStage={flow ? stage : undefined}
+        <ResultsSection sheet={mode === "schematic" && !!run}>
+          <div className="dashboard">
+            {mode === "bench" && catalog && (
+              <Bench
+                key={flow ? "journey-bench" : "bench-" + (run?.id || "ready")}
+                catalog={catalog}
+                guidedStage={flow ? stage : undefined}
+                run={run}
+                events={
+                  visibleDetail && !("incident" in visibleDetail.point)
+                    ? visibleDetail.point.events
+                    : undefined
+                }
+                onStage={selectStage}
+              />
+            )}
+            {run?.kind === "program" && run.program ? (
+              <CompileView run={run} program={run.program} />
+            ) : run ? (
+              <ResponsePlot key={"response-" + run.id} run={run} index={index} onPoint={choosePoint} />
+            ) : (
+              <section className="panel empty">
+                <FlaskConical />
+                <strong>{loading ? "连接实验室…" : "等待首次采集"}</strong>
+                {!loading && (
+                  <>
+                    <p>启动实验后，这里会显示后端返回的曲线。</p>
+                    <button className="quiet" disabled={!catalog} onClick={setup}>
+                      配置实验
+                    </button>
+                  </>
+                )}
+              </section>
+            )}
+            {mode === "data" && run && run.kind !== "program" && (
+              <Plane run={run} index={index} onPoint={choosePoint} />
+            )}
+          </div>
+          {run && run.kind !== "program" && (
+            <Replay
               run={run}
-              events={
-                visibleDetail && !("incident" in visibleDetail.point) ? visibleDetail.point.events : undefined
-              }
+              index={index}
+              mode={mode}
+              continuous={!!flow || mode === "schematic"}
+              detail={visibleDetail}
+              stage={stage}
               onStage={selectStage}
+              playing={playing}
+              onPoint={choosePoint}
+              onPlay={toggleScan}
+              pointError={archive.error}
+              onRetry={archive.retry}
             />
           )}
-          {run?.kind === "program" && run.program ? (
-            <CompileView run={run} program={run.program} />
-          ) : run ? (
-            <ResponsePlot key={"response-" + run.id} run={run} index={index} onPoint={choosePoint} />
-          ) : (
-            <section className="panel empty">
-              <FlaskConical />
-              <strong>{loading ? "连接实验室…" : "等待首次采集"}</strong>
-              {!loading && (
-                <>
-                  <p>启动实验后，这里会显示后端返回的曲线。</p>
-                  <button className="quiet" disabled={!catalog} onClick={setup}>
-                    配置实验
-                  </button>
-                </>
-              )}
-            </section>
-          )}
-          {mode === "data" && run && run.kind !== "program" && (
-            <Plane run={run} index={index} onPoint={choosePoint} />
-          )}
-        </div>
-        {run && run.kind !== "program" && (
-          <Replay
-            run={run}
-            index={index}
-            mode={mode}
-            continuous={!!flow}
-            detail={visibleDetail}
-            stage={stage}
-            onStage={selectStage}
-            playing={playing}
-            onPoint={choosePoint}
-            onPlay={() => {
-              setFlowAuto(false);
-              if (playing) {
-                archive.cancel();
-                setPlaying(false);
-                return;
-              }
-              if (!playing && index === run.count - 1) void archive.open(run, 0);
-              setPlaying(!playing);
-            }}
-            pointError={archive.error}
-            onRetry={archive.retry}
-          />
-        )}
+        </ResultsSection>
         <footer className="footer">
           <span>
             <RadioTower />

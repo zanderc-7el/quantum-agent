@@ -1298,6 +1298,13 @@ h1 {
   }
 }
 @media (max-width: 480px) {
+  .modes button {
+    min-width: 0;
+    padding-inline: 4px;
+    gap: 4px;
+    font-size: 12px;
+  }
+
   .shell {
     padding-left: 12px;
     padding-right: 12px;

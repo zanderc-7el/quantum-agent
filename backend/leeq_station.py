@@ -381,19 +381,8 @@ def point(recipe, device, calibration, coord, with_trace):
     return value
 
 
-def calculate(body, *, detail=False, capture=None, scan=None):
-    recipe = validate(body)
-    engine = runtime()[2]
-    device, source, calibration, unit = qubit_model(recipe)
-    x, observed, evidence = sweep_axis(recipe, device, source)
-    if scan is not None:
-        import numpy as np
-        recipe = {**recipe, "scan": scan}
-        origin = device.readout_frequency if recipe["experiment"] == "resonator" else 0
-        x = origin + np.linspace(scan["start"], scan["stop"], scan["points"])
-        # Published observations belong to the source coordinates only.
-        observed, evidence = None, None
-    identity = digest(
+def model_identity(recipe, device, calibration, engine, evidence):
+    return digest(
         [
             SCHEMA,
             engine,
@@ -408,6 +397,21 @@ def calculate(body, *, detail=False, capture=None, scan=None):
             evidence and evidence["hash"],
         ]
     )
+
+
+def calculate(body, *, detail=False, capture=None, scan=None):
+    recipe = validate(body)
+    engine = runtime()[2]
+    device, source, calibration, unit = qubit_model(recipe)
+    x, observed, evidence = sweep_axis(recipe, device, source)
+    if scan is not None:
+        import numpy as np
+        recipe = {**recipe, "scan": scan}
+        origin = device.readout_frequency if recipe["experiment"] == "resonator" else 0
+        x = origin + np.linspace(scan["start"], scan["stop"], scan["points"])
+        # Published observations belong to the source coordinates only.
+        observed, evidence = None, None
+    identity = model_identity(recipe, device, calibration, engine, evidence)
     if detail:
         idx = body.get("index")
         if body.get("runId") != identity:

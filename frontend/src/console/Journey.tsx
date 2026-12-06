@@ -23,7 +23,7 @@ import type {
   Run,
   Stage,
 } from "./model";
-import { chipLabel, cyan, dateLabel, gold, journeys, precision } from "./model";
+import { chipLabel, compareReadout, cyan, dateLabel, gold, journeys, precision } from "./model";
 import { Modal } from "./RunDialogs";
 import Plot from "./Plot";
 import { continuousWaveSeries } from "./ReadoutScope";
@@ -221,17 +221,8 @@ function transfer(detail: Detail, run: Run) {
         "°",
       reading: "S₂₁ = " + number(p.i) + (p.q < 0 ? " − " : " + ") + number(Math.abs(p.q)) + "i",
     };
-  const start = Math.round((p.gateNs[0] - p.readStartNs) / p.dtNs),
-    end = Math.round((p.gateNs[1] - p.readStartNs) / p.dtNs);
-  const mean = (v: number[]) => v.slice(start, end).reduce((s, v) => s + v, 0) / (end - start);
-  const a = mean(p.readIn.i),
-    b = mean(p.readIn.q),
-    out = Math.hypot(p.i, p.q),
-    inc = Math.hypot(a, b);
-  const delta =
-    out && inc
-      ? precision(((((Math.atan2(p.q, p.i) - Math.atan2(b, a)) * 180) / Math.PI + 540) % 360) - 180, 2) + "°"
-      : "—";
+  const { inc, out, phase } = compareReadout(p);
+  const delta = phase === undefined ? "—" : precision(phase, 2) + "°";
   const active = p.events?.filter(
     (e) => e.channel.startsWith("XY") && e.wave?.i.some((v, i) => v !== 0 || e.wave!.q[i] !== 0),
   );
@@ -438,8 +429,8 @@ export function JourneyPanel({
       <div className="journey-evidence">
         {(
           [
-            { id: "input", title: mode === "bench" ? t.tx : "入射", value: t.send, icon: ArrowUpRight },
-            { id: "output", title: mode === "bench" ? t.rx : "返回", value: t.change, icon: ArrowDownLeft },
+            { id: "input", title: mode !== "data" ? t.tx : "入射", value: t.send, icon: ArrowUpRight },
+            { id: "output", title: mode !== "data" ? t.rx : "返回", value: t.change, icon: ArrowDownLeft },
             { id: "record", title: "当前点 Reading", value: t.reading, icon: Database },
           ] as const
         ).map((c, i) => (
@@ -492,7 +483,10 @@ export function JourneyPanel({
           href="#readout"
           onClick={(e) => {
             e.preventDefault();
-            document.getElementById("readout")?.scrollIntoView({ block: "start" });
+            const readout = document.getElementById("readout");
+            const parent = readout?.closest("details.schematic-details");
+            if (parent instanceof HTMLDetailsElement) parent.open = true;
+            readout?.scrollIntoView({ block: "start" });
           }}
         >
           查看完整波形 ↓

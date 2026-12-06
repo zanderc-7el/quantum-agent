@@ -548,6 +548,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._error(exc)
             path = unquote(urlsplit(self.path).path)
             body = self._body()
+            schematic = re.fullmatch(r'/api/science/console/runs/(lab-[0-9a-f]{32})/points/([0-9]{1,6})/bloch', path)
+            if method == 'POST' and schematic:
+                from .console_schematic import model_track
+                return self._send(model_track(self._console_runs(), schematic[1], int(schematic[2])))
             if method == 'POST' and path == '/api/science/console/journeys':
                 return self._send(self._console_journeys().create(body), 201)
             advance = re.fullmatch(r'/api/science/console/journeys/(seq-[0-9a-f]{32})/steps', path)

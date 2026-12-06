@@ -41,6 +41,25 @@ class BlueprintConsole(unittest.TestCase):
     def tearDownClass(cls):
         cls.folder.cleanup()
 
+    def test_schematic_reconstructs_the_archived_branch_for_each_blueprint_method(self):
+        from backend.console_schematic import model_track
+
+        for method, run in self.runs.items():
+            with self.subTest(method=method):
+                index = run["count"] - 1
+                track = model_track(self.archive, run["id"], index)
+                if run.get("kind") == "program":
+                    self.assertEqual(track["kind"], "program")
+                    self.assertEqual(track["frames"], [])
+                    continue
+                trace = self.trace(method, index)
+                self.assertEqual(track["kind"], "boundaries")
+                self.assertEqual(track["frames"][-1][0], trace["readStartNs"])
+                populations = trace["populations"]
+                for target, (_, _, z, weight) in enumerate(track["frames"][-1][1]):
+                    expected = sum(p for label, p in populations.items() if label[target] == "1")
+                    self.assertAlmostEqual((weight - z) / 2, expected, places=7)
+
     def trace(self, m, i):
         return self.archive.point(self.runs[m]["id"], i)["point"]
 

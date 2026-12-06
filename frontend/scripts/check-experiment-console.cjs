@@ -91,6 +91,12 @@ async function main() {
     async function saveScreenshot(name) {
       await page.screenshot({ path: path.join(output, name), fullPage: true });
     }
+    await page.goto(origin + "/signal-schematic.html");
+    await page.waitForSelector('.drawing-panel[data-zoom="1"]');
+    assert.equal(await page.locator('[data-device][data-idle="true"]').count(), 4);
+    assert.equal(await page.locator('.sd-readings, [data-net][data-active="true"]').count(), 0);
+    await button("查看低温芯片").click();
+    await page.waitForSelector('[data-model-kind="standby"]');
     await page.goto(origin + "/");
     await page.getByText("等待首次采集").waitFor();
     assert.equal((await page.request.get(origin + "/api/workflows")).status(), 404);
@@ -314,14 +320,15 @@ async function main() {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await saveScreenshot("blueprint-library.png");
     assert.deepEqual(errors, []);
-    await require("./check-console-journey.cjs").checkJourney(page, origin, vna, output);
+    const journey = await require("./check-console-journey.cjs").checkJourney(page, origin, vna, output);
+    await require("./check-console-schematic.cjs").checkSchematic(page, origin, journey.id, output);
     assert.deepEqual(errors, []);
     const result = {
       status: "pass",
       engine: vna.engine,
       counts: { vna: vna.count, rabi: rabi.count, resonator: cavity.count },
       styles: 3,
-      modes: 2,
+      modes: 3,
       verified: [
         "reference-plane ratio",
         "gate mean",
@@ -341,6 +348,7 @@ async function main() {
         "method deep link and reload",
         "single-qubit handoffs and automatic stage replay",
         "zero blank or mixed replay frames",
+        "three schematic scales, touch zoom, matched state and frozen Reading",
       ],
       browserErrors: errors,
     };

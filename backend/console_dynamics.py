@@ -72,7 +72,7 @@ def damping(rho, ns, which, pair, t1_ns, t2_ns):
 
 
 class Sequence:
-    def __init__(self, recipe, devices):
+    def __init__(self, recipe, devices, observe=None):
         self.c = recipe["controls"]
         self.devices = devices
         self.targets = [recipe["qubit"]] + (
@@ -83,6 +83,7 @@ class Sequence:
         self.rho = np.zeros((dim, dim), complex)
         self.rho[0, 0] = 1.0
         self.t = 0
+        self.observe = observe
         self.events = []
         self.first_xy = None
 
@@ -109,6 +110,8 @@ class Sequence:
                 1000 * self.c.get("t2Us", 40.0),
             )
         self.t += duration
+        if self.observe is not None:
+            self.observe(self.t, self.rho)
 
     def drive(
         self,

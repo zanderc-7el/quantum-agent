@@ -1,5 +1,5 @@
 export type Method = string;
-export type Mode = "bench" | "data";
+export type Mode = "bench" | "data" | "schematic";
 export type Stage = "input" | "output" | "record";
 export type IQ = { i: number; q: number };
 export type Wave = { i: number[]; q: number[] };
@@ -120,6 +120,14 @@ export type PulsePoint = Sample & {
   rho: { real: number[][]; imag: number[][] };
 };
 export type Detail = { id: string; index: number; point: VnaPoint | PulsePoint };
+export type LocalState = [number, number, number, number]; // <X>, <Y>, <Z>, weight in |0>,|1>
+export type BlochTrack = {
+  id: string;
+  index: number;
+  targets: string[];
+  kind: "samples" | "boundaries" | "snapshot" | "ground" | "program";
+  frames: [number, LocalState[]][];
+};
 export type Run = Header & {
   schema: number;
   modelId: string;
@@ -173,6 +181,15 @@ export const loadRun = (id: string, signal?: AbortSignal) =>
   json<Run>(base + "/runs/" + encodeURIComponent(id), { signal });
 export const loadPoint = (id: string, index: number, signal: AbortSignal) =>
   json<Detail>(base + "/runs/" + encodeURIComponent(id) + "/points/" + index, { signal });
+export async function loadBloch(id: string, index: number, signal: AbortSignal) {
+  const session = await json<{ token: string }>("/api/session", { signal });
+  return json<BlochTrack>(base + "/runs/" + encodeURIComponent(id) + "/points/" + index + "/bloch", {
+    method: "POST",
+    signal,
+    headers: { "Content-Type": "application/json", "X-Qcal-Token": session.token },
+    body: "{}",
+  });
+}
 export async function acquire(recipe: Recipe, operationId: string) {
   const session = await json<{ token: string }>("/api/session");
   return json<Run>(base + "/runs", {
@@ -186,6 +203,20 @@ export const precision = (value: number, digits = 3) =>
   Math.abs(value) > 0 && Math.abs(value) < 10 ** -digits ? value.toExponential(2) : value.toFixed(digits);
 export const pointLabel = (index: number, count: number) =>
   `${String(index + 1).padStart(3, "0")} / ${String(count).padStart(3, "0")}`;
+export function compareReadout(p: PulsePoint, receiver: Pick<Receiver, "readIn" | "i" | "q"> = p) {
+  const lo = Math.round((p.gateNs[0] - p.readStartNs) / p.dtNs);
+  const hi = Math.round((p.gateNs[1] - p.readStartNs) / p.dtNs);
+  const mean = (samples: number[]) => samples.slice(lo, hi).reduce((sum, n) => sum + n, 0) / (hi - lo);
+  const a = mean(receiver.readIn.i),
+    b = mean(receiver.readIn.q);
+  const inc = Math.hypot(a, b),
+    out = Math.hypot(receiver.i, receiver.q);
+  const phase =
+    inc && out
+      ? ((((Math.atan2(receiver.q, receiver.i) - Math.atan2(b, a)) * 180) / Math.PI + 540) % 360) - 180
+      : undefined;
+  return { inc, out, phase };
+}
 export function dateLabel(iso: string) {
   return new Intl.DateTimeFormat("zh-CN", {
     month: "2-digit",

@@ -1,0 +1,486 @@
+:root[data-edition="schematic"] .main-shell {
+  max-width: 1250px;
+}
+:root[data-edition="schematic"] .workspace-head {
+  padding: 20px 0 14px;
+}
+:root[data-edition="schematic"] .workspace-head h1 {
+  font-size: clamp(23px, 3.4vw, 35px);
+}
+.drawing-panel {
+  --sd-paper: #142730;
+  --sd-face: #1d353d;
+  --sd-zone: #203940;
+  --sd-grid: #304953;
+  --sd-edge: #83a3a9;
+  --sd-ink: #e3f0ed;
+  --sd-sub: #a8c1c1;
+  --sd-in: #6fd7c6;
+  --sd-out: #ffae70;
+  --sd-xy: #c6aaff;
+  --sd-bias: #8bbcff;
+  --sd-head: #25484c;
+  --sd-head-text: #eef9f4;
+  color: var(--sd-ink);
+  border: 1px solid var(--sd-edge);
+  border-radius: 7px;
+  background: var(--sd-paper);
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+:root[data-theme="paper"] .drawing-panel {
+  --sd-paper: #f6f7f1;
+  --sd-face: #fffef6;
+  --sd-zone: #eaf0eb;
+  --sd-grid: #d7e0da;
+  --sd-edge: #5d777e;
+  --sd-ink: #1a363d;
+  --sd-sub: #466269;
+  --sd-in: #007574;
+  --sd-out: #a84d1e;
+  --sd-xy: #704d9e;
+  --sd-bias: #315b98;
+  --sd-head: #204349;
+}
+:root[data-theme="contrast"] .drawing-panel {
+  --sd-paper: #080c0d;
+  --sd-face: #0b1415;
+  --sd-zone: #141d1e;
+  --sd-grid: #33413e;
+  --sd-edge: #d1e3da;
+  --sd-ink: #fff;
+  --sd-sub: #d8eee4;
+  --sd-in: #7dffdd;
+  --sd-out: #ffd776;
+  --sd-xy: #e1baff;
+  --sd-bias: #9dd3ff;
+  --sd-head: #1b3532;
+}
+.sd-head,
+.sd-head > div,
+.sd-zoom,
+.sd-player,
+.sd-player label,
+.sd-transport,
+.sd-point,
+.sd-titleblock,
+.sd-readings,
+.sd-state {
+  display: flex;
+  align-items: center;
+}
+.sd-head {
+  background: var(--sd-head);
+  color: var(--sd-head-text);
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 15px;
+}
+.sd-head > div {
+  gap: 10px;
+}
+.sd-head h2 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+.sd-head-ref {
+  font: 12px var(--mono);
+  color: #d5e5dc;
+}
+.sd-zoom {
+  gap: 3px !important;
+}
+.sd-zoom button,
+.sd-point button {
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  min-height: 29px;
+  min-width: 30px;
+  padding: 0;
+}
+.sd-zoom button:hover:not(:disabled),
+.sd-point button:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.sd-zoom output {
+  min-width: 34px;
+  text-align: center;
+  font: 13px var(--mono);
+}
+.sd-paper {
+  position: relative;
+  touch-action: pan-y;
+  min-width: 0;
+  isolation: isolate;
+}
+.sd-paper.z1 {
+  background: radial-gradient(circle at 1px 1px, var(--sd-grid) 0.85px, transparent 1.05px);
+  background-size: 18px 18px;
+}
+.sd-paper.z2,
+.sd-paper.z4 {
+  background-image:
+    linear-gradient(var(--sd-grid) 0.65px, transparent 0.65px),
+    linear-gradient(90deg, var(--sd-grid) 0.65px, transparent 0.65px);
+  background-size: 20px 20px;
+}
+.sd-paper.z2::before,
+.sd-paper.z4::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  z-index: -1;
+  pointer-events: none;
+  border: 1px solid var(--sd-edge);
+  opacity: 0.47;
+}
+.sd-coordinates {
+  height: 19px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 0 8px;
+  font: 10px var(--mono);
+  color: var(--sd-sub);
+  text-align: center;
+  pointer-events: none;
+}
+.sd-coordinates span {
+  padding-top: 4px;
+  border-inline-end: 1px solid var(--sd-grid);
+}
+.sd-canvas {
+  width: 100%;
+  display: block;
+  overflow: visible;
+  user-select: none;
+}
+.sd-canvas text {
+  fill: var(--sd-ink);
+  font-family: inherit;
+}
+.sd-canvas .device-face {
+  fill: var(--sd-face);
+  stroke: var(--sd-edge);
+  stroke-width: 1.4;
+}
+.sd-canvas .sd-device {
+  cursor: pointer;
+}
+.sd-canvas .sd-device:is(:hover, :focus-visible) .device-face {
+  stroke: var(--sd-in);
+  stroke-width: 2.3;
+}
+.sd-canvas .sd-device.idle {
+  opacity: 0.6;
+}
+.sd-glyph,
+.sphere-grid {
+  fill: none;
+  stroke: var(--sd-edge);
+  stroke-width: 1.35;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.sd-canvas .sd-code {
+  fill: var(--sd-sub);
+  font: 11px var(--mono);
+}
+.sd-canvas .device-label {
+  font-size: 14px;
+  font-weight: 650;
+}
+.sd-canvas .part-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.sd-pin {
+  fill: var(--sd-face);
+  stroke: var(--sd-edge);
+  stroke-width: 1.5;
+}
+.sd-zone {
+  fill: var(--sd-zone);
+  stroke: var(--sd-edge);
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+}
+.sd-canvas .sd-net-name {
+  font: 12px var(--mono);
+  paint-order: stroke;
+  stroke: var(--sd-paper);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.sd-wire {
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.wire-base,
+.wire-arrow {
+  stroke-width: 2.25;
+}
+.sd-wire.idle {
+  opacity: 0.41;
+}
+.sd-wire.idle .wire-base {
+  stroke-dasharray: 4 5;
+}
+.wire-motion {
+  stroke: var(--sd-face);
+  stroke-width: 1.8;
+  stroke-dasharray: 3 38;
+  animation: sd-flow 1s linear infinite;
+}
+@keyframes sd-flow {
+  to {
+    stroke-dashoffset: -41;
+  }
+}
+.sphere-grid {
+  stroke-width: 0.85;
+  opacity: 0.85;
+}
+.sphere-vector,
+.sphere-trail {
+  fill: none;
+  stroke: var(--sd-xy);
+  stroke-width: 2.6;
+}
+.sphere-trail {
+  stroke-dasharray: 4 4;
+  stroke-width: 1.4;
+}
+.sd-inset-hint,
+.sd-focus {
+  color: var(--sd-sub);
+  font: 11px/1.45 var(--mono);
+  margin: 0;
+  padding: 0 18px 11px;
+}
+.sd-focus {
+  padding-bottom: 12px;
+}
+.sd-state {
+  justify-content: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  padding: 0 17px 17px;
+  color: var(--sd-sub);
+  font-size: 12px;
+}
+.sd-state {
+  min-height: 36px;
+}
+.sd-state b {
+  color: var(--sd-ink);
+}
+.sd-state code {
+  font: 12px var(--mono);
+}
+.sd-titleblock {
+  border-top: 1px solid var(--sd-edge);
+  border-bottom: 1px solid var(--sd-edge);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  background: var(--sd-zone);
+}
+.sd-titleblock span {
+  border-inline-start: 1px solid var(--sd-edge);
+  padding: 4px 12px;
+  color: var(--sd-sub);
+  font: 11px/1.35 var(--mono);
+}
+.sd-titleblock b {
+  color: var(--sd-ink);
+  font-weight: 550;
+}
+.sd-drive {
+  padding: 10px 14px 4px;
+  background: var(--sd-face);
+  border-top: 1px solid var(--sd-edge);
+}
+.sd-drive .sd-trace-label {
+  flex-wrap: wrap;
+}
+.sd-drive select {
+  max-width: 100%;
+  font-size: 12px;
+  color: var(--sd-ink);
+  background: var(--sd-paper);
+  border: 1px solid var(--sd-edge);
+}
+.sd-traces {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
+  padding: 10px 14px 8px;
+  border-top: 1px solid var(--sd-edge);
+  background: var(--sd-face);
+}
+.sd-traces .plot {
+  margin: 3px 0 0;
+}
+.sd-traces .plot text,
+.sd-traces .plot-units {
+  fill: var(--sd-sub);
+  color: var(--sd-sub);
+}
+.sd-trace-label {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+.sd-trace-label b {
+  font: 600 13px var(--mono);
+}
+.sd-trace-label span,
+.sd-traces small {
+  color: var(--sd-sub);
+  font-size: 11px;
+}
+.sd-transport {
+  gap: 8px 18px;
+  flex-wrap: wrap;
+  padding: 11px 15px 5px;
+  background: var(--sd-face);
+  border-top: 1px solid var(--sd-grid);
+}
+.sd-player {
+  flex: 1;
+  min-width: min(100%, 260px);
+  gap: 12px;
+}
+.sd-player .sd-play {
+  background: var(--sd-head);
+  color: var(--sd-head-text);
+  min-width: 92px;
+  min-height: 32px;
+  border-radius: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.sd-player label {
+  gap: 9px;
+  flex: 1;
+  min-width: 48px;
+  font-size: 12px;
+  color: var(--sd-sub);
+}
+.sd-player label span,
+.sd-player output,
+.sd-point span {
+  white-space: nowrap;
+}
+.sd-player input {
+  min-width: 40px;
+  width: 100%;
+  accent-color: var(--sd-in);
+}
+.sd-player output,
+.sd-point span {
+  font: 12px var(--mono);
+}
+.sd-point {
+  gap: 7px;
+}
+.sd-point button {
+  color: var(--sd-sub);
+  border-color: var(--sd-grid);
+  min-width: 25px;
+  min-height: 25px;
+}
+.sd-channel {
+  font-size: 12px;
+}
+.sd-channel select {
+  color: var(--sd-ink);
+  background: var(--sd-paper);
+  border: 1px solid var(--sd-edge);
+  border-radius: 3px;
+}
+.sd-readings {
+  justify-content: space-between;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  padding: 5px 15px 12px;
+  background: var(--sd-face);
+  font-size: 12px;
+}
+.sd-readings span {
+  font: 12px/1.4 var(--mono);
+  color: var(--sd-sub);
+}
+.schematic-details {
+  margin: 12px 0 16px;
+  border-block: 1px solid var(--line);
+}
+.schematic-details > summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 13px 3px;
+}
+.schematic-details .dashboard {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 6px;
+}
+@media (max-width: 620px) {
+  .sd-head {
+    padding: 6px 9px;
+  }
+  .sd-head-ref {
+    display: none;
+  }
+  .sd-transport {
+    padding: 8px 9px 3px;
+    gap: 5px;
+  }
+  .sd-readings {
+    padding: 5px 10px 9px;
+  }
+  .sd-player {
+    width: 100%;
+    gap: 6px;
+  }
+  .sd-player label span {
+    display: none;
+  }
+  .sd-player .sd-play {
+    min-width: 83px;
+  }
+  .sd-player output {
+    min-width: 54px;
+    text-align: right;
+  }
+  .sd-traces {
+    grid-template-columns: 1fr;
+    padding: 8px;
+  }
+  .sd-titleblock span {
+    padding: 4px 6px;
+  }
+  .sd-state {
+    justify-content: flex-start;
+  }
+  .sd-canvas .device-label {
+    font-size: 12px;
+  }
+}
+@media (pointer: coarse) {
+  .sd-zoom button,
+  .sd-point button,
+  .sd-player .sd-play {
+    min-height: 40px;
+    min-width: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wire-motion {
+    animation: none;
+    display: none;
+  }
+}
