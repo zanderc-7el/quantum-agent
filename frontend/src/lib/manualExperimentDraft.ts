@@ -52,14 +52,4 @@ export function manualCreationParameters(procedureId:string, raw:Record<string,s
  return parameters;
 }
 
-// The controller's blueprint identifies the original experiment by its source
-// function. A reference template can open only its available primary method.
-export function referencePlatformMethod(catalog: Catalog | undefined, templateName: string) {
-  const owner = catalog?.blueprint?.nodes.find(node =>
-    'source_function' in node && node.source_function === templateName);
-  if (!owner || !('main_procedure_id' in owner)) return;
-  return catalogManualMethods(catalog).find(method =>
-    method.procedureId === owner.main_procedure_id && method.capability === 'available');
-}
-
 export const readoutSurveyKeys = ['readout_hz', 'span_hz', 'points', 'shots'];

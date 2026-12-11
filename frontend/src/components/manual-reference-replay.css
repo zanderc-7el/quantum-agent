@@ -6,7 +6,7 @@
   margin: 0 auto;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 18px;
   padding: clamp(12px, 2vw, 22px);
   color: var(--text);
 }
@@ -17,14 +17,14 @@
 .manual-reference-replay h3 { font-size: 16px; margin: 0 0 3px; }
 .manual-reference-replay small, .mrp-record, .manual-reference-replay dt, .mrp-analysis span { color: var(--muted); font-size: 12px; }
 .manual-reference-replay label { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
-.manual-reference-replay select { max-width: 100%; padding: 5px 8px; color: var(--text); background: var(--inner, var(--bg)); border: 1px solid var(--line); border-radius: 4px; }
+.manual-reference-replay select { max-width: 100%; padding: 5px 8px; color: var(--text); background: var(--inner, var(--bg)); border: 1px solid var(--line); border-radius: 9px; }
 .mrp-record strong { color: var(--text); overflow-wrap: anywhere; }
-.mrp-analysis { background: var(--inner, var(--bg)); padding: 12px 14px; border-radius: 5px; }
+.mrp-analysis { background: var(--inner, var(--bg)); padding: 12px 14px; border-radius: 11px; }
 .mrp-analysis span, .mrp-analysis strong { display: block; }
 .mrp-analysis strong { font-size: 21px; font-variant-numeric: tabular-nums; }
 .mrp-analysis code, .mrp-inspect output { overflow-wrap: anywhere; color: var(--muted); font: 12px var(--mono, monospace); }
 .mrp-measures { gap: 4px; }
-.mrp-measures button { padding: 5px 11px; border-radius: 4px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+.mrp-measures button { padding: 6px 13px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
 .mrp-measures button[aria-pressed="true"] { color: var(--mint, var(--cyan)); border-color: currentColor; }
 .mrp-scan { margin: 0; min-width: 0; }
 .mrp-scan figcaption { margin-bottom: 9px; font-size: 13px; font-weight: 600; }
