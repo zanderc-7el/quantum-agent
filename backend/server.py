@@ -60,8 +60,11 @@ class Server(ThreadingHTTPServer):
             self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         super().server_bind()
 
-    def __init__(self, address, controller):
+    def __init__(self, address, controller, *, console_root=None):
         self.controller = controller
+        self.console_root = console_root
+        self.console_runs = None
+        self.console_lock = threading.Lock()
         self.session_token = secrets.token_urlsafe(32)
         self.live_series = None
         self.live_series_lock = threading.Lock()
@@ -121,6 +124,26 @@ class Handler(BaseHTTPRequestHandler):
                 from .native_preview import NativePreviewService
                 self.server.native_preview_service = NativePreviewService(self.controller)
             return self.server.native_preview_service
+
+    def _console_runs(self):
+        with self.server.console_lock:
+            if self.server.console_runs is None:
+                from .console_runs import ConsoleRuns
+                self.server.console_runs = ConsoleRuns(self.server.console_root or self.controller.root)
+            return self.server.console_runs
+
+    def _console_journeys(self):
+        from .console_journey import SingleQubitReplays
+        return SingleQubitReplays(self._console_runs())
+    def _static(self, root, path, entry):
+        static_root = root / 'frontend' / 'dist'
+        static = checked_path(static_root / (path.lstrip('/') or entry), parent=static_root)
+        if not static.is_file() and '.' not in Path(path).name:
+            static = static_root / entry
+        if not static.is_file():
+            raise APIError('NOT_FOUND', '前端尚未构建或文件不存在', 404)
+        mime = {'.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html'}.get(static.suffix, mimetypes.guess_type(static.name)[0] or 'application/octet-stream')
+        return self._send(static.read_bytes(), content_type=mime + ('; charset=utf-8' if mime.startswith('text/') else ''))
 
     def log_message(self, fmt, *args):
         # Never print bodies, model prompts, credentials or the local session token.
@@ -258,8 +281,31 @@ class Handler(BaseHTTPRequestHandler):
             query = parse_qs(parsed.query)
             if path == '/api/session':
                 return self._send({'token': self.server.session_token, 'actor': {'id': 'local-operator', 'displayName': '现场操作员', 'role': 'leader'}})
+            if path == '/api/science/console/catalog':
+                from .console_runs import catalog
+                return self._send(catalog())
+            if path == '/api/science/console/journeys':
+                return self._send(self._console_journeys().list())
+            journey = re.fullmatch(r'/api/science/console/journeys/(seq-[0-9a-f]{32})', path)
+            if journey:
+                return self._send(self._console_journeys().get(journey[1]))
+            if path == '/api/science/console/runs':
+                return self._send(self._console_runs().list())
+            console_run = re.fullmatch(r'/api/science/console/runs/(lab-[0-9a-f]{32})(?:/points/([0-9]{1,6}))?', path)
+            if console_run:
+                runs = self._console_runs()
+                if console_run[2] is None:
+                    return self._send(runs.get(console_run[1]))
+                return self._send(runs.point(console_run[1], int(console_run[2])))
+            if self.server.console_root is not None:
+                if path.startswith('/api/'):
+                    raise APIError('NOT_FOUND', '独立操作台仅提供虚拟实验接口。', 404)
+                return self._static(self.server.console_root, path, 'experiment-console.html')
             if path == '/api/health':
                 return self._send(self.controller.health())
+            if path == '/api/science/leeq/catalog':
+                from .leeq_station import catalog
+                return self._send(catalog())
             if path == '/api/surface-code/baseline':
                 from .surface_code import baseline
                 return self._send(baseline(self.controller.root))
@@ -447,14 +493,7 @@ class Handler(BaseHTTPRequestHandler):
                                   headers={} if kind == 'image' else {'Content-Disposition': 'attachment; filename="artifact' + artifact.suffix + '"'})
             if path.startswith('/api/'):
                 raise APIError('NOT_FOUND', '接口不存在', 404)
-            static_root = self.controller.root / 'frontend' / 'dist'
-            static = checked_path(static_root / (path.lstrip('/') or 'index.html'), parent=static_root)
-            if not static.is_file() and '.' not in Path(path).name:
-                static = static_root / 'index.html'
-            if not static.is_file():
-                raise APIError('NOT_FOUND', '前端尚未构建或文件不存在', 404)
-            mime = {'.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html'}.get(static.suffix, mimetypes.guess_type(static.name)[0] or 'application/octet-stream')
-            return self._send(static.read_bytes(), content_type=mime + ('; charset=utf-8' if mime.startswith('text/') else ''))
+            return self._static(self.controller.root, path, 'index.html')
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             pass
         except Exception as exc:
@@ -512,6 +551,19 @@ class Handler(BaseHTTPRequestHandler):
                 return self._error(exc)
             path = unquote(urlsplit(self.path).path)
             body = self._body()
+            schematic = re.fullmatch(r'/api/science/console/runs/(lab-[0-9a-f]{32})/points/([0-9]{1,6})/bloch', path)
+            if method == 'POST' and schematic:
+                from .console_schematic import model_track
+                return self._send(model_track(self._console_runs(), schematic[1], int(schematic[2])))
+            if method == 'POST' and path == '/api/science/console/journeys':
+                return self._send(self._console_journeys().create(body), 201)
+            advance = re.fullmatch(r'/api/science/console/journeys/(seq-[0-9a-f]{32})/steps', path)
+            if method == 'POST' and advance:
+                return self._send(self._console_journeys().advance(advance[1],body.get('index')))
+            if method == 'POST' and path == '/api/science/console/runs':
+                return self._send(self._console_runs().create(body), 201)
+            if self.server.console_root is not None:
+                raise APIError('NOT_FOUND', '独立操作台仅提供虚拟实验接口。', 404)
             if method == 'POST' and path.startswith('/api/surface-code/'):
                 from .surface_code import calculate
                 return self._send(calculate(self.controller.root, path.removeprefix('/api/surface-code/'), body))
@@ -546,6 +598,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(self.controller.present_workflows([launch(self.controller, body)])[0], 201)
             if path == '/api/workflows' and method == 'POST':
                 return self._send(self.controller.present_workflows([self.controller.create(body)])[0], 201)
+            if method == 'POST' and path in ('/api/science/leeq/simulate', '/api/science/leeq/point'):
+                from .leeq_station import calculate
+                return self._send(calculate(body, detail=path.endswith('/point')))
             if path == '/api/science/qutip/jobs' and method == 'POST':
                 return self._send(self._qutip().create(body), 202)
             calculation = re.fullmatch(r'/api/science/qutip/publications/curves/([A-Za-z0-9_.-]+)/calculations', path)
@@ -622,20 +677,25 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--port', type=int, default=8765)
     parser.add_argument('--root', type=Path, default=ROOT)
+    parser.add_argument('--console-only', action='store_true', help='Start the virtual experiment console without the platform controller')
     parser.add_argument('--agent-port', type=int, choices=(8766, 8767))
     args = parser.parse_args()
     try:
-        agent_port = configured_agent_port(args.root, args.agent_port)
+        agent_port = None if args.console_only else configured_agent_port(args.root, args.agent_port)
     except (ValueError, APIError) as exc:
         parser.error(str(exc))
     # Claim the endpoint before opening/recovering the shared database or
     # starting an experiment worker. A duplicate launcher must have no effects.
-    server = Server(('127.0.0.1', args.port), None)
+    address = ('127.0.0.1', args.port)
+    server = Server(address, None, console_root=args.root) if args.console_only else Server(address, None)
     controller = None
     try:
-        controller = Controller(args.root, brain_url=f'http://127.0.0.1:{agent_port}')
-        server.controller = controller
-        print(f'Quantum control platform: http://127.0.0.1:{args.port}', flush=True)
+        if args.console_only:
+            print(f'Virtual experiment console: http://127.0.0.1:{server.server_port}', flush=True)
+        else:
+            controller = Controller(args.root, brain_url=f'http://127.0.0.1:{agent_port}')
+            server.controller = controller
+            print(f'Quantum control platform: http://127.0.0.1:{args.port}', flush=True)
         server.serve_forever(poll_interval=.5)
     except KeyboardInterrupt:
         pass

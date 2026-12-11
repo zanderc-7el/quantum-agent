@@ -26,7 +26,9 @@ const api={get:async(path:string)=>path==='/chips'?chips:path==='/deployments'?d
 test('manual creation synchronizes topology and select, rejects draft aliases, and clears same-named resources on version change',async()=>{
  const requests:any[]=[];const view=harness('ManualExperimentWorkspace');const props={gateway:{},workspaceApi:api,catalog:{manualMethods:[{procedureId:'ro_resonator_survey',label:'找腔',capability:'available'}]},workflows:[],busy:false,onBusy(){},async onCreate(input:any){requests.push(input);return {id:'draft-only',nodes:[]};},onSelectWorkflow(){},onSelectNode(){},onBlueprint(){},onParameterDirty(){}};
  let tree=view.render(props);await tick();tree=view.render(props);
- field(tree,'新建实验类型').onChange({target:{value:'ro_resonator_survey'}});tree=view.render(props);field(tree,'手动实验芯片版本').onChange({target:{value:'c1'}});tree=view.render(props);
+ all(tree).find(n=>n.type==='button'&&text(n)==='新建实验').props.onClick();
+ all(view.render(props)).find(n=>n.props.onChoose && 'includeProfiles' in n.props).props.onChoose({kind:'method',id:'ro_resonator_survey',label:'找腔'});
+ tree=view.render(props);field(tree,'手动实验芯片版本').onChange({target:{value:'c1'}});tree=view.render(props);
  field(tree,'实验对象').onChange({target:{value:'Q1'}});tree=view.render(props);assert.equal(diagram(tree).selectedResourceId,'Q1');
  diagram(tree).onSelect('Q2');tree=view.render(props);assert.equal(field(tree,'实验对象').value,'Q2');assert.equal(diagram(tree).selectedResourceId,'Q2');
  for(const id of ['draft','ghost','alias']){diagram(tree).onSelect(id);tree=view.render(props);assert.equal(field(tree,'实验对象').value,'Q2');assert.match(text(tree),/仅供浏览/);}

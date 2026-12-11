@@ -1128,7 +1128,7 @@ export default function QutipComparison({ gateway, source, reportId, records, Pl
   const header = (
     <>
       <header className="science-card-title">
-        <h3>QuTiP 仿真实测对照</h3>
+        <h3>QuTiP 实测对照分析</h3>
         <span className="science-pill">
           {version ? `QuTiP ${version}` : version === null ? "本机未安装 QuTiP" : "读取引擎…"}
         </span>

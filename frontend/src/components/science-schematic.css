@@ -1,0 +1,135 @@
+.science-schematic {
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --trace-i: #23a89d;
+  --trace-q: #d59436;
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.science-schematic .drawing-panel {
+  margin: 0;
+  border-color: var(--science-line);
+  border-radius: 12px;
+  background: var(--science-card);
+}
+
+:root[data-theme="light"] .science-schematic {
+  --trace-i: #077b78;
+  --trace-q: #ae6122;
+}
+:root[data-theme="light"] .science-schematic .drawing-panel {
+  --sd-paper: #f6f9fc;
+  --sd-face: #fff;
+  --sd-zone: #eaf1f5;
+  --sd-grid: #d5e2e9;
+  --sd-edge: #607c8d;
+  --sd-ink: #253e52;
+  --sd-sub: #4b6375;
+  --sd-in: #007a78;
+  --sd-out: #a84d1e;
+  --sd-xy: #7954a5;
+  --sd-bias: #315b98;
+}
+.science-schematic .sd-paper { background-color: var(--sd-paper); }
+.science-schematic .sd-head,
+.science-schematic .sd-transport,
+.science-schematic .sd-readings {
+  background: var(--science-card);
+  color: var(--science-ink);
+}
+.science-schematic .sd-head { min-height: 56px; border-bottom: 1px solid var(--science-line); }
+.science-schematic .sd-head h2 { font-size: 18px; line-height: 1.4; }
+.science-schematic .sd-head-ref,
+.science-schematic .sd-player label,
+.science-schematic .sd-readings span { color: var(--science-muted); }
+.science-schematic .sd-transport { border-color: var(--science-line); }
+.science-schematic button { display: inline-flex; justify-content: center; align-items: center; gap: 6px; }
+.science-schematic .sd-zoom button,
+.science-schematic .sd-point button { padding: 5px; }
+.science-schematic .sd-play,
+.science-schematic .journey-controls .primary { border-color: #087e92; background: #087e92; color: white; }
+.science-schematic .sd-play:hover:not(:disabled),
+.science-schematic .journey-controls .primary:hover:not(:disabled) { background: #076d7e; }
+.science-schematic .plot { min-width: 0; }
+.science-schematic .plot svg { display: block; width: 100%; }
+.science-schematic .plot .pickable { cursor: crosshair; }
+.science-schematic .plot-units {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--science-muted);
+  font-size: 11px;
+}
+.science-schematic .plot text { font-size: 10px; }
+.science-schematic .plot .gridline { stroke: var(--science-line); stroke-width: .8; stroke-dasharray: 3 4; }
+.science-schematic .plot .gate rect { fill: var(--trace-q); opacity: .14; }
+.science-schematic .plot .gate path { stroke: var(--trace-q); stroke-dasharray: 3 2; }
+
+.science-schematic .journey-panel { display: grid; gap: 16px; min-width: 0; }
+.science-schematic .journey-panel .panel-head,
+.science-schematic .journey-core,
+.science-schematic .journey-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.science-schematic .journey-panel .panel-head h2,
+.science-schematic .journey-tools,
+.science-schematic .journey-step-line,
+.science-schematic .journey-controls,
+.science-schematic .journey-readings {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.science-schematic .journey-panel .panel-head h2 { margin: 0; font-size: 19px; }
+.science-schematic .journey-panel .panel-head h2 svg { color: #0b9db0; width: 19px; }
+.science-schematic .journey-panel :is(code, small) { font: inherit; font-size: 12px; color: var(--science-muted); }
+.science-schematic .journey-track {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr));
+  gap: 6px;
+}
+.science-schematic .journey-track button { padding: 8px 4px; font-size: 13px; }
+.science-schematic .journey-track button span { display: grid; place-items: center; color: var(--science-muted); }
+.science-schematic .journey-track [aria-current="step"] { background: var(--science-soft); border-color: #0b9db0; font-weight: 600; }
+.science-schematic .journey-experiment p,
+.science-schematic .journey-handoff p { margin: 4px 0 0; }
+.science-schematic .journey-step-line h3 { margin: 0; font-size: 16px; }
+.science-schematic .journey-controls select {
+  background: var(--science-field);
+  color: var(--science-ink);
+  font: inherit;
+  border: 1px solid var(--science-line);
+  border-radius: 6px;
+  padding: 7px;
+}
+.science-schematic .journey-evidence,
+.science-schematic .journey-handoff { display: grid; gap: 12px; }
+.science-schematic .journey-evidence { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.science-schematic .journey-signal {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--science-field);
+  border: 1px solid var(--science-line);
+  border-radius: 8px;
+  padding: 4px;
+}
+.science-schematic .journey-signal[data-active="true"] { border-color: #0b9db0; }
+.science-schematic .journey-signal button { flex-direction: column; align-items: flex-start; text-align: left; border-color: transparent; }
+.science-schematic .journey-signal button span { display: flex; align-items: center; gap: 6px; color: var(--science-muted); }
+.science-schematic .journey-signal strong { font-size: 13px; font-weight: 550; }
+.science-schematic .journey-signal .plot { padding: 0 8px; margin-top: auto; }
+.science-schematic .journey-handoff {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  padding-top: 16px;
+  border-top: 1px solid var(--science-line);
+}
+.science-schematic .journey-inputs > div { padding-block: 6px; border-bottom: 1px solid var(--science-line); }
+.science-schematic .journey-inputs summary { cursor: pointer; }
+.science-schematic .journey-status { margin: 0; font-size: 12px; }

@@ -29,7 +29,7 @@ test('node comparison deep link opens compare and selects its full historical re
  const {source,detail,record}=fixture();const calls:string[]=[];
  const gateway={get:async(path:string)=>{calls.push(path);if(path.includes('/nodes/'))return detail;if(path.includes('/records/record-old'))return record;if(path.includes('/overview'))return {};return {records:[{...record,summary:true}],hasMore:false};},write:async()=>assert.fail('stored record does not need binding')};
  const props={gateway,workflow,comparisonSource:source};const view=harness();let tree=view.render(props);await tick();tree=view.render(props);
- assert.equal(all(tree).find(n=>n.type==='button'&&n.props.children==='仿真实测对照').props['aria-pressed'],true);
+ assert.equal(all(tree).find(n=>n.type==='button'&&n.props.children==='实测对照分析').props['aria-pressed'],true);
  const panel=all(tree).find(n=>n.type?.name==='ComparePanel');assert.ok(panel,'a resolved deep link exposes the actual compare panel');
  const content=view.renderNode(panel,'compare');const selected=all(content).find(n=>n.props.label==='原始采集记录');assert.equal(selected.props.value,record.id);
  assert.ok(all(content).some(n=>n.type==='option'&&n.props.value==='raw-trace'));
@@ -73,4 +73,42 @@ test('signal deep link renders evidence for the exact archive and omits editable
  const selected=all(tree).find(n=>n.type?.name==='SignalRecordEvidence');assert.equal(selected.props.record.id,record.id);
  assert.ok(!all(tree).some(n=>['SignalPanel','ComparePanel'].includes(n.type?.name)));
  const content=view.renderNode(selected,'signal-archive');assert.ok(JSON.stringify(content).includes('归档主结果'));
+});
+
+test('science tabs place the schematic fourth, keep historical reports addressable and clear panel URLs on exit', () => {
+ const location = new URL('http://station/?scienceTab=schematic&qutipJob=archived-job&keep=yes#science');
+ const browser = { location, history: { state: null, replaceState(_state: unknown, _label: string, url: URL) { location.href = url.href; } } };
+ const props = {gateway:{get:async(path:string)=>path.includes('/overview')?{}:{records:[],hasMore:false}}};
+ const previous = ['window','location'].map(key => Object.getOwnPropertyDescriptor(globalThis,key));
+ try {
+  Object.defineProperty(globalThis,'window',{configurable:true,value:browser});
+  Object.defineProperty(globalThis,'location',{configurable:true,value:location});
+  const view = harness();
+  const render = () => view.render(props);
+  const tab = (tree:any,label:string) => all(tree).find(n=>n.type==='button'&&n.props.children===label);
+  let tree = render();
+  const labels = all(tree).filter(n=>n.type==='button'&&'aria-pressed' in n.props).map(n=>n.props.children);
+  assert.equal(labels[3],'信号原理图');
+  assert.equal(labels[4],'表面码');
+  assert.deepEqual(labels.slice(-2),['制冷机温度','实测对照分析']);
+  assert.equal(tab(tree,'实测对照分析').props['aria-pressed'],true);
+  assert.equal(all(tree).find(n=>n.type?.name==='QutipComparison').props.reportId,'archived-job');
+  tab(tree,'信号原理图').props.onClick();
+  assert.equal(location.search,'?scienceTab=schematic&keep=yes');
+  tree = render();
+  assert.equal(tab(tree,'信号原理图').props['aria-pressed'],true);
+  const reload = harness().render(props);
+  assert.equal(tab(reload,'信号原理图').props['aria-pressed'],true);
+  tab(tree,'表面码').props.onClick();
+  assert.equal(location.searchParams.has('scienceTab'),false);
+  assert.equal(location.searchParams.get('sciencePanel'),'surface-code');
+  tab(render(),'脉冲时序').props.onClick();
+  assert.equal(location.search,'?keep=yes');
+  for(const query of ['qutipSetup=1','qutipPublications=guo2026-reservoirs']){
+   location.search='?scienceTab=schematic&'+query;
+   assert.equal(tab(harness().render(props),'实测对照分析').props['aria-pressed'],true);
+  }
+ } finally {
+  ['window','location'].forEach((key,i)=>{ if(previous[i]) Object.defineProperty(globalThis,key,previous[i]!); else Reflect.deleteProperty(globalThis,key); });
+ }
 });

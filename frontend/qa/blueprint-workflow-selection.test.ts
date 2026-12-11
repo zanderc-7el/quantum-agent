@@ -54,3 +54,9 @@ test('blueprint links round-trip exact authorized ID, clear when leaving, and pr
  assert.equal(blueprintRouteUrl(u.href,'blueprint','#blueprint',empty.id),'/?theme=dark&workflow='+empty.id+'#blueprint');
  assert.equal(blueprintLinkedId('blueprint','?workflow='),'');
 });
+test('leaving the schematic or opening a node drops panel parameters and keeps unrelated query values',()=>{
+ const url='http://station/?scienceTab=schematic&theme=dark#science';
+ assert.equal(blueprintRouteUrl(url,'manual','#manual'),'/?theme=dark#manual');
+ const source='#science?workflow=w&node=n&attempt=a';
+ assert.equal(blueprintRouteUrl(url,'science',source),'/?theme=dark'+source);
+});

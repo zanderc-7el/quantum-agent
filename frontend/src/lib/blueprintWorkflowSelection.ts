@@ -12,6 +12,9 @@ export function blueprintRouteUrl(current:string,view:WorkspaceView,hash:string,
   if (view !== 'science' || hash.startsWith('#science?')) {
     url.searchParams.delete('qutipJob');
     url.searchParams.delete('qutipPublications');
+    url.searchParams.delete('qutipSetup');
+    url.searchParams.delete('scienceTab');
+    url.searchParams.delete('sciencePanel');
   }
   if(view==='blueprint' && explicitId) url.searchParams.set('workflow',explicitId);
   url.hash=hash;

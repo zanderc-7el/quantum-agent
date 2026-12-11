@@ -28,13 +28,16 @@ test('actual science setup loads no catalog until published chip wiring and qubi
  assert.equal(calls.filter(p=>p.startsWith('/catalog?')).length,1);assert.match(calls[0],/executionProfile=science-v3/);
  assert.ok(calls.includes('/science/records?summary=true'),'source picker must request bounded summaries');
 });
-test('workspace keeps classic creation default and retries the frozen V3 draft after uncertain response',async()=>{
+test('workspace opens V3 from the type picker and retries the frozen draft after uncertain response',async()=>{
  const view=harness('ManualExperimentWorkspace'),sent:any[]=[];
  const created={id:'created',manualExperiment:{nodeId:'node'},nodes:[{id:'node',procedureId:'sq_drag_scan'}]};
  const props={gateway:{},workspaceApi:{get:async()=>[]},workflows:[],busy:false,onBusy(){},onSelectWorkflow(){},onSelectNode(){},onAction(){},onBlueprint(){},onParameterDirty(){},onCreate:async(input:any)=>{sent.push(structuredClone(input));if(sent.length===1)throw new TypeError('network uncertain');return created;}};
- let tree=view.render(props);assert.ok(field(tree,'新建实验类型'));
+ let tree=view.render(props);assert.ok(!all(tree).some(x=>typeof x.props.onDraftChange==='function'));
  const button=(tree:any,label:string)=>{const found=all(tree).find(x=>x.type==='button'&&text(x).includes(label));assert.ok(found,'missing button '+label);return found.props;};
- button(tree,'形状 / DRAG / SHELVE 实测').onClick();tree=view.render(props);
+ button(tree,'新建实验').onClick();
+ const picker=all(view.render(props)).find(n=>n.props.onChoose && 'includeProfiles' in n.props);
+ assert.equal(picker.props.includeProfiles,true);
+ picker.props.onChoose({kind:'profile',id:'science-v3',label:'形状 / DRAG / SHELVE 实测'});tree=view.render(props);
  const setup=all(tree).find(x=>typeof x.props.onDraftChange==='function');assert.ok(setup);
  const draft={name:'形状实验',machine:'八号机',target:'Q18',qubits:1,type:'adaptive',policy:'strict',scenario:'normal',mode:'real',executionProfile:'science-v3',chipVersionId:'chip',deploymentVersionId:'wiring',resourceIds:['Q18'],manualProcedureId:'sq_drag_scan',manualParameters:{pulse_shape:'CosPulse'},manualScienceReferences:[{role:'pi01',recordId:'source'}]};
  setup.props.onDraftChange(draft);tree=view.render(props);button(tree,'下一步').onClick();await tick();tree=view.render(props);

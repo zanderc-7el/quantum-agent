@@ -1,0 +1,41 @@
+.manual-reference-replay {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  max-width: 1000px;
+  margin: 0 auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: clamp(12px, 2vw, 22px);
+  color: var(--text);
+}
+.manual-reference-replay > header, .mrp-record, .mrp-analysis, .mrp-inspect, .mrp-measures, .mrp-legend {
+  display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap;
+}
+.manual-reference-replay > header, .mrp-analysis { justify-content: space-between; }
+.manual-reference-replay h3 { font-size: 16px; margin: 0 0 3px; }
+.manual-reference-replay small, .mrp-record, .manual-reference-replay dt, .mrp-analysis span { color: var(--muted); font-size: 12px; }
+.manual-reference-replay label { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+.manual-reference-replay select { max-width: 100%; padding: 5px 8px; color: var(--text); background: var(--inner, var(--bg)); border: 1px solid var(--line); border-radius: 9px; }
+.mrp-record strong { color: var(--text); overflow-wrap: anywhere; }
+.mrp-analysis { background: var(--inner, var(--bg)); padding: 12px 14px; border-radius: 11px; }
+.mrp-analysis span, .mrp-analysis strong { display: block; }
+.mrp-analysis strong { font-size: 21px; font-variant-numeric: tabular-nums; }
+.mrp-analysis code, .mrp-inspect output { overflow-wrap: anywhere; color: var(--muted); font: 12px var(--mono, monospace); }
+.mrp-measures { gap: 4px; }
+.mrp-measures button { padding: 6px 13px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+.mrp-measures button[aria-pressed="true"] { color: var(--mint, var(--cyan)); border-color: currentColor; }
+.mrp-scan { margin: 0; min-width: 0; }
+.mrp-scan figcaption { margin-bottom: 9px; font-size: 13px; font-weight: 600; }
+.mrp-scan .plot-units, .mrp-legend { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; }
+.mrp-scan .plot svg { display: block; width: 100%; cursor: crosshair; }
+.mrp-scan .plot text { fill: var(--muted); font: 10px var(--mono, monospace); }
+.mrp-scan .gridline { stroke: var(--line); stroke-dasharray: 3 4; }
+.mrp-legend { justify-content: center; }
+.mrp-legend i { display: inline-block; width: 9px; height: 3px; margin: 0 4px 2px 0; }
+.mrp-empty { margin: 0; padding: 12px; color: var(--muted); background: var(--inner, var(--bg)); font-size: 13px; }
+.manual-reference-replay details { border-top: 1px solid var(--line); padding-top: 12px; font-size: 12px; }
+.manual-reference-replay summary { cursor: pointer; }
+.manual-reference-replay dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr)); gap: 10px; }
+.manual-reference-replay dd { margin: 3px 0 0; overflow-wrap: anywhere; }

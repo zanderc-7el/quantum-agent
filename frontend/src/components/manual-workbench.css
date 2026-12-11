@@ -1,4 +1,4 @@
-.mw-workspace { padding: 26px 30px 40px; min-width: 0; max-width: 1800px; margin: 0 auto; }
+.mw-workspace { width: 100%; box-sizing: border-box; padding: 26px 30px 40px; min-width: 0; max-width: 1800px; margin: 0 auto; }
 .mw-heading, .mw-heading > div, .mw-heading-actions, .mw-task-bar, .mw-object > header, .mw-object > footer, .mw-detail-heading, .mw-submit-row, .mw-submit-row > div, .mw-backtrack { display: flex; align-items: center; gap: 12px; }
 .mw-heading { justify-content: space-between; flex-wrap: wrap; margin-bottom: 24px; }
 .mw-heading h1 { font-size: 23px; font-weight: 600; margin: 0; }
@@ -11,7 +11,7 @@
 .mw-task-bar > label { display: flex; align-items: center; gap: 13px; min-width: 0; flex: 1; }
 .mw-task-bar label > span, .mw-backtrack label > span { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .mw-task-bar select { width: min(100%, 540px); min-width: 0; }
-.mw-workspace input, .mw-workspace select { color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 10px 12px; font: inherit; font-size: 12px; min-width: 0; }
+.mw-workspace input, .mw-workspace select { color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 12px; min-width: 0; }
 .mw-workspace input[readonly] { color: var(--muted); background: var(--panel); }
 .mw-workspace :is(button, input, select):focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 .mw-task-state { color: var(--cyan); font-size: 11px; border: 1px solid #4acac133; background: #4acac10a; padding: 5px 9px; border-radius: 4px; white-space: nowrap; }
@@ -20,7 +20,7 @@
 .mw-steps li:first-child::after { content: ''; display: block; width: 120px; height: 1px; background: var(--line); margin: 0 24px; }
 .mw-steps li > span { display: grid; place-items: center; height: 28px; width: 28px; border: 1px solid var(--line); border-radius: 50%; font-size: 12px; }
 .mw-steps li.current { color: var(--text); }.mw-steps li.current > span { background: var(--cyan); border-color: var(--cyan); color: var(--bg); }.mw-steps li.complete > span { border-color: #4acac166; color: var(--cyan); }
-.mw-object { max-width: 890px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.mw-object { max-width: 890px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: 20px; }
 .mw-object > header { padding: 21px 25px; border-bottom: 1px solid var(--line); justify-content: space-between; }
 .mw-object h2, .mw-methods h2, .mw-detail h2 { font-size: 15px; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
 .mw-object-fields { padding: 27px 25px 32px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 25px; }
@@ -31,7 +31,7 @@
 .mw-detail { display: flex; flex-direction: column; max-height: calc(100dvh - 280px); min-height: 420px; }
 .mw-detail .mw-detail-content { overflow-y: auto; min-height: 120px; flex: 1; }
 .mw-detail .mw-controls { flex-shrink: 0; background: var(--panel); }
-.mw-methods, .mw-detail { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.mw-methods, .mw-detail { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
 .mw-methods > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 19px 17px; }.mw-methods > header > span { font-size: 11px; color: var(--muted); }
 .mw-method-columns { display: flex; justify-content: space-between; padding: 11px 17px; font-size: 10px; color: var(--muted); background: var(--bg); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .mw-methods ol { padding: 0; margin: 0; list-style: none; max-height: 750px; overflow-y: auto; }.mw-methods li + li { border-top: 1px solid var(--line); }
@@ -53,3 +53,51 @@
 @media (min-width: 1450px) { .mw-config { grid-template-columns: 315px minmax(0, 1fr); }.mw-detail-content { padding: 27px; } }
 @media (max-width: 1050px) { .mw-workspace { padding: 20px; }.mw-config { grid-template-columns: 245px minmax(0, 1fr); gap: 12px; }.mw-detail-heading, .mw-detail-content, .mw-controls { padding: 18px; }.mw-methods li > button { gap: 7px; padding: 12px 10px; } }
 @media (max-width: 780px) { .mw-config { grid-template-columns: minmax(0, 1fr); }.mw-methods ol { max-height: 250px; }.mw-heading-actions { width: 100%; }.mw-heading-actions button { flex: 1; }.mw-object-fields { grid-template-columns: minmax(0, 1fr); padding: 20px; }.mw-steps li:first-child::after { width: 35px; margin: 0 15px; }.mw-task-bar { flex-wrap: wrap; }.mw-task-bar > label { flex-basis: 100%; }.mw-task-bar select { width: 100%; }.mw-workspace { padding: 18px 14px; }.mw-backtrack { justify-content: flex-start; } }
+
+.mw-section-nav {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin: -4px 0 24px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+}
+.mw-section-nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+}
+.mw-section-nav button[aria-pressed=true] {
+  color: var(--cyan);
+  background: color-mix(in srgb, var(--cyan) 11%, var(--panel));
+  border-color: color-mix(in srgb, var(--cyan) 32%, var(--line));
+}
+.mw-section-nav button:not(:disabled):hover { color: var(--text); }
+.mw-workspace > [hidden] { display: none !important; }
+.mw-type-context { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; }
+.mw-sample-link { margin: 0 25px 12px; }
+.mw-task-bar + .mw-object { margin-top: 24px; }
+.mw-workspace :is(.primary, .secondary) { border-radius: 10px; }
+.mw-heading-actions .primary { border-radius: 999px; padding-inline: 17px; }
+.mw-object > header {
+  border-radius: 20px 20px 0 0;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--cyan) 8%, var(--panel)), var(--panel) 72%);
+}
+.mw-object > header > div { min-width: 0; }
+.mw-object > header > button { flex-shrink: 0; }
+.mw-workspace > div > .rp-empty {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: radial-gradient(ellipse at top, color-mix(in srgb, var(--cyan) 6%, var(--panel)), var(--panel) 75%);
+}

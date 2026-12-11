@@ -72,7 +72,7 @@ test('normal signal entry reads actual compiled samples on demand and keeps ADC 
  let evidence=view.renderNode(acquisition,'signal-pulse');assert.equal(calls.filter(p=>p.includes('/pulse-samples')).length,0);
  await all(evidence).find(n=>n.type==='button'&&n.props.children==='查看脉冲样点').props.onClick();evidence=view.renderNode(acquisition,'signal-pulse');
  assert.deepEqual(calls.filter(p=>p.includes('/pulse-samples')),[`/science/records/${record.id}/pulse-samples`]);
- const plots=all(evidence).filter(n=>n.type?.name==='Plot');assert.equal(plots.length,2);
+ const plots=all(evidence).filter(n=>n.type===acquisition.props.Plot);assert.equal(plots.length,2);
  assert.equal(plots[1].props.label,'单路 RF 编译样点与 I/Q 包络');assert.deepEqual(plots[0].props.series[0].y,response.samples.i);
  assert.ok(all(boundView).some(n=>n.props.result===record.result),'ADC main result must remain visible without reinterpretation');
  assert.equal(JSON.stringify(record),original);
@@ -104,7 +104,7 @@ test('actual record-library entry opens archived baseband and RF graphs plus reg
  let content=view.renderNode(panel,'pulse-evidence');
  await all(content).find(n=>n.type==='button'&&n.props.children==='查看脉冲样点').props.onClick();content=view.renderNode(panel,'pulse-evidence');
  assert.ok(calls.includes('/science/records/r11-irb/pulse-samples'));
- const plots=all(content).filter(n=>n.type?.name==='Plot');assert.equal(plots.length,2);
+ const plots=all(content).filter(n=>n.type===panel.props.Plot);assert.equal(plots.length,2);
  const baseband=view.renderNode(plots[0],'baseband-plot');const rf=view.renderNode(plots[1],'rf-plot');
  assert.equal(all(baseband).filter(n=>n.type==='path').length,2);assert.equal(all(rf).filter(n=>n.type==='path').length,3);
  assert.deepEqual(plots[1].props.series[0].y,response.samples.rf);
@@ -226,7 +226,7 @@ test('comparison panel waits for full source detail and preserves its curve sele
  const calls:string[]=[];let finish!:(record:any)=>void;
  const props={gateway:{get:async(path:string)=>{calls.push(path);if(path.includes('/records/source'))return new Promise(resolve=>finish=resolve);if(path.includes('/overview'))return {};return {records:[summary],summary:true,hasMore:false};}}};
  const view=harness();view.render(props);await tick();let tree=view.render(props);
- all(tree).find(node=>node.type==='button'&&node.props.children==='仿真实测对照').props.onClick();tree=view.render(props);
+ all(tree).find(node=>node.type==='button'&&node.props.children==='实测对照分析').props.onClick();tree=view.render(props);
  const panel=()=>all(tree).find(node=>node.type?.name==='ComparePanel');let content=view.renderNode(panel(),'compare');
  const source=()=>all(content).find(node=>node.props.label==='原始采集记录');
  let selector=view.renderNode(source(),'compare-source');all(selector).find(node=>node.type==='select').props.onChange({target:{value:'source'}});
@@ -243,7 +243,7 @@ test('R09 calibration import preserves file bytes and comparison mask can restor
  const model={id:'mapped-model',kind:'simulation',scope:source.scope,input:{sourceRecordId:source.id},result:{axes:source.result.axes,series:[{id:'observation',label:'external-calibrated model',quantity:'iq_amplitude',unit:'IQ a.u.',values:[.1,.4]}]}};
  const calls:any[]=[];const gateway={get:async(path:string)=>path.includes('/overview')?{}:{records:[source,model],hasMore:false},write:async(path:string,body:any)=>{calls.push({path,body});if(path==='/science/records')return {id:'imported',kind:'readout_calibration',input:body.input};const masked=body.excludedLeftPoints??[];return {axes:source.result.axes,series:[{...source.result.series[0],values:[0,1].map((x,i)=>masked.includes(x)?null:source.result.series[0].values[i])},model.result.series[0],{id:'difference',values:[0,1].map((x,i)=>masked.includes(x)?null:i===0?0:.1)}],metrics:{comparedPoints:2-masked.length},view:{excludedLeftPoints:masked}};}};
  const props={gateway};const view=harness();view.render(props);await tick();let tree=view.render(props);
- all(tree).find(n=>n.type==='button'&&n.props.children==='仿真实测对照').props.onClick();tree=view.render(props);
+ all(tree).find(n=>n.type==='button'&&n.props.children==='实测对照分析').props.onClick();tree=view.render(props);
  const panel=()=>all(tree).find(n=>n.type?.name==='ComparePanel');let content=view.renderNode(panel(),'r09');
  all(content).find(n=>n.props.label==='原始采集记录').props.onChange(source.id);content=view.renderNode(panel(),'r09');
  const importNode=all(content).find(n=>n.type?.name==='ReadoutCalibrationImport');let importer=view.renderNode(importNode,'r09-import');
@@ -264,7 +264,7 @@ test('production six historical summaries distinguish actual method before loadi
  const expected=['CPMG · T₂(N)','Spin Echo · T₂','幅度 Rabi','Ramsey · T₂*','T₁ 能量弛豫','时间 Rabi'];
  const calls:string[]=[];const props={gateway:{get:async(path:string)=>{calls.push(path);return path.includes('/overview')?{}:{records,hasMore:false};}}};
  const view=harness();view.render(props);await tick();let tree=view.render(props);
- all(tree).find(n=>n.type==='button'&&n.props.children==='仿真实测对照').props.onClick();tree=view.render(props);
+ all(tree).find(n=>n.type==='button'&&n.props.children==='实测对照分析').props.onClick();tree=view.render(props);
  const panel=view.renderNode(all(tree).find(n=>n.type?.name==='ComparePanel'),'formal-compare');
  const selector=view.renderNode(all(panel).find(n=>n.props.label==='原始采集记录'),'formal-select');
  const options=all(selector).filter(n=>n.type==='option'&&n.props.value);

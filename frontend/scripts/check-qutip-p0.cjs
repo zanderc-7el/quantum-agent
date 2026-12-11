@@ -28,7 +28,7 @@ async function main() {
     if (Array.isArray(workflows) && workflows.length > 0) {
       await page.waitForFunction(() => document.querySelector('select[aria-label="分析关联实验"]')?.value);
     }
-    await page.getByRole("button", { name: "仿真实测对照", exact: true }).click();
+    await page.getByRole("button", { name: "实测对照分析", exact: true }).click();
     const card = page.locator(".qutip-comparison");
     await card.getByLabel("QuTiP 实验").selectOption("sq_rabi_amplitude");
     await card.getByLabel("数据集", { exact: true }).selectOption("setup");
