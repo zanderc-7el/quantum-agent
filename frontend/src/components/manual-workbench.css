@@ -1,4 +1,4 @@
-.mw-workspace { padding: 26px 30px 40px; min-width: 0; max-width: 1800px; margin: 0 auto; }
+.mw-workspace { width: 100%; box-sizing: border-box; padding: 26px 30px 40px; min-width: 0; max-width: 1800px; margin: 0 auto; }
 .mw-heading, .mw-heading > div, .mw-heading-actions, .mw-task-bar, .mw-object > header, .mw-object > footer, .mw-detail-heading, .mw-submit-row, .mw-submit-row > div, .mw-backtrack { display: flex; align-items: center; gap: 12px; }
 .mw-heading { justify-content: space-between; flex-wrap: wrap; margin-bottom: 24px; }
 .mw-heading h1 { font-size: 23px; font-weight: 600; margin: 0; }
@@ -53,3 +53,30 @@
 @media (min-width: 1450px) { .mw-config { grid-template-columns: 315px minmax(0, 1fr); }.mw-detail-content { padding: 27px; } }
 @media (max-width: 1050px) { .mw-workspace { padding: 20px; }.mw-config { grid-template-columns: 245px minmax(0, 1fr); gap: 12px; }.mw-detail-heading, .mw-detail-content, .mw-controls { padding: 18px; }.mw-methods li > button { gap: 7px; padding: 12px 10px; } }
 @media (max-width: 780px) { .mw-config { grid-template-columns: minmax(0, 1fr); }.mw-methods ol { max-height: 250px; }.mw-heading-actions { width: 100%; }.mw-heading-actions button { flex: 1; }.mw-object-fields { grid-template-columns: minmax(0, 1fr); padding: 20px; }.mw-steps li:first-child::after { width: 35px; margin: 0 15px; }.mw-task-bar { flex-wrap: wrap; }.mw-task-bar > label { flex-basis: 100%; }.mw-task-bar select { width: 100%; }.mw-workspace { padding: 18px 14px; }.mw-backtrack { justify-content: flex-start; } }
+
+.mw-section-nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: -7px 0 22px;
+  border-bottom: 1px solid var(--line);
+}
+.mw-section-nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 13px;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+}
+.mw-section-nav button[aria-pressed=true] {
+  color: var(--cyan);
+  border-bottom-color: currentColor;
+}
+.mw-section-nav button:not(:disabled):hover { color: var(--text); }
+.mw-workspace > [hidden] { display: none !important; }

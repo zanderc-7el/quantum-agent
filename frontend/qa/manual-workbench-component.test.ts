@@ -4,13 +4,15 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 import * as React from 'react';
-import type { Workflow } from '../src/types.ts';
+import { findReferenceExperiment } from '../src/lib/manualReferenceCatalog.ts';
+import type { CreateWorkflowInput, Workflow } from '../src/types.ts';
 
 // Render the real workspace's pure tree and handlers with in-memory hook state.
 // No DOM, network, browser, effects, or hardware is involved.
-const bundle = buildSync({ entryPoints: [fileURLToPath(new URL('../src/components/ManualExperimentWorkspace.tsx', import.meta.url))], bundle: true, platform: 'node', format: 'cjs', write: false, external: ['react', 'react/jsx-runtime'], loader: { '.css': 'empty' } }).outputFiles[0].text;
+const componentBundle = (name: string) => buildSync({ entryPoints: [fileURLToPath(new URL(`../src/components/${name}.tsx`, import.meta.url))], bundle: true, platform: 'node', format: 'cjs', write: false, external: ['react', 'react/jsx-runtime'], loader: { '.css': 'empty' } }).outputFiles[0].text;
 const realRequire = createRequire(import.meta.url);
-function harness(runEffects=false) {
+const bundle = componentBundle('ManualExperimentWorkspace');
+function harness(runEffects=false, source=bundle) {
   const slots: any[] = []; let cursor = 0;
   const effects:(()=>void)[]=[];
   const hooks = { ...React,
@@ -21,7 +23,7 @@ function harness(runEffects=false) {
     useEffect(fn:any,deps:any[]) {if(!runEffects)return;const index=cursor++;if(!slots[index]||deps.some((value:any,n:number)=>value!==slots[index].deps[n])){slots[index]?.cleanup?.();slots[index]={deps};effects.push(()=>slots[index].cleanup=fn());}},
   };
   const module = { exports: {} as Record<string, any> };
-  new Function('require', 'module', 'exports', bundle)((id: string) => id === 'react' ? hooks : realRequire(id), module, module.exports);
+  new Function('require', 'module', 'exports', source)((id: string) => id === 'react' ? hooks : realRequire(id), module, module.exports);
   return (props: any) => { cursor = 0;const tree=module.exports.default(props);while(effects.length)effects.shift()!();return tree; };
 }
 function elements(tree: any): any[] {
@@ -78,4 +80,86 @@ test('point introduction shows useful units and keeps source identifiers in tech
  const panel=elements(tree).find(n=>n.props['aria-label']==='带入的闲置点或工作点');
  assert.ok(!elements(panel).filter(n=>n.type==='h3'||n.type==='p').some(n=>text(n).includes('science-')));
  assert.ok(text(panel).includes('7.0101 GHz'));assert.ok(text(panel).includes('点位来源技术详情'));
+});
+
+test('only a matching available blueprint method opens a native draft with native readout controls', () => {
+  const renderWorkspace = harness(true);
+  const renderEditor = harness(false, componentBundle('ManualReferenceEditor'));
+  const created: CreateWorkflowInput[] = [];
+  const actions: string[] = [];
+  const requests: string[] = [];
+  const bounds = {
+    readout_hz: { min: 6.5e9, max: 7.6e9 }, span_hz: { min: 1e5, max: 1e8 },
+    points: { min: 9, max: 161, integer: true }, shots: { min: 100, max: 2047, integer: true },
+  };
+  const props = {
+    gateway: new Proxy({}, { get: (_, key) => () => { requests.push(String(key)); } }),
+    workflows: [], busy: false,
+    catalog: {
+      resources: [{ id: 'Q11', label: 'Q11' }], capabilities: { resources: ['Q11'] },
+      blueprint: { nodes: [
+        { source_function: 'ReadoutFreqDip', main_procedure_id: 'ro_resonator_survey' },
+        { source_function: 'ReadoutFreqMulti', main_procedure_id: 'ro_multi' },
+      ] },
+      manualMethods: [
+        { procedureId: 'ro_resonator_survey', label: '找腔', capability: 'available', parameterBounds: bounds },
+        { procedureId: 'ro_multi', label: '读出多腔', capability: 'unsupported' },
+        { procedureId: 'not_a_match', label: 'ReadoutFreqMulti', capability: 'available' },
+      ],
+    },
+    onCreate: async (input: CreateWorkflowInput) => { created.push(input); return workflow('created'); },
+    onAction: async (action: string) => { actions.push(action); },
+    onSelectWorkflow() {}, onSelectNode() {}, onBlueprint() {}, onBusy() {}, onParameterDirty() {},
+  };
+  const workspace = () => renderWorkspace(props);
+  button(workspace(), '实验模板').onClick();
+  const editor = () => renderEditor(elements(workspace()).find(node => node.props.platformMethodFor).props);
+  function chooseTemplate(name: string, label: string) {
+    button(editor(), label).onClick();
+    const picker = elements(editor()).find(node => node.props.onChoose);
+    assert.equal(picker.props.onChoose(findReferenceExperiment(name)), true);
+    picker.props.onClose();
+  }
+
+  chooseTemplate('ReadoutFreqMulti', '选择实验类型');
+  assert.ok(text(editor()).includes('ReadoutFreqMulti'));
+  assert.doesNotMatch(text(editor()), /配置平台任务/);
+  chooseTemplate('ReadoutFreqDip', '切换实验类型');
+  const referenceFields = elements(editor()).find(node => Array.isArray(node.props.fields));
+  const count = referenceFields.props.fields.find((field: { key: string }) => field.key === 'record_count');
+  referenceFields.props.update(count.id, '888');
+  button(editor(), '配置平台任务 · 找腔').onClick();
+
+  const control = (label: string) => elements(workspace()).find(node =>
+    (node.type === 'input' || node.type === 'select') && node.props['aria-label'] === label).props;
+  assert.equal(control('新建实验类型').value, 'ro_resonator_survey');
+  assert.equal(control('实验对象').value, '');
+  assert.equal(control('实验名称').value, '');
+  assert.equal(button(workspace(), '下一步').disabled, true);
+  assert.deepEqual(created, []);
+  assert.deepEqual(actions, []);
+  assert.deepEqual(requests, []);
+
+  function parameter(key: string) {
+    const form = elements(workspace()).find(node => node.props.procedureId === 'ro_resonator_survey');
+    const field = elements(form.type(form.props)).find(node => node.props.field?.key === key);
+    return elements(field.type(field.props)).find(node => node.props['aria-label'] === '新建参数 ' + key).props;
+  }
+  const change = (value: string) => ({ target: { value } });
+  for (const key of Object.keys(bounds)) assert.equal(parameter(key).value, '');
+  control('实验名称').onChange(change('readout_draft'));
+  control('实验对象').onChange(change('Q11'));
+  parameter('readout_hz').onChange(change('7.125'));
+  parameter('span_hz').onChange(change('5.5'));
+  parameter('points').onChange(change('51'));
+  parameter('shots').onChange(change('1200'));
+  parameter('shots').onChange(change(''));
+  assert.deepEqual(created, []);
+  assert.equal(button(workspace(), '下一步').disabled, false);
+  button(workspace(), '下一步').onClick();
+  assert.equal(created.length, 1);
+  assert.equal(created[0].manualProcedureId, 'ro_resonator_survey');
+  assert.deepEqual(created[0].manualParameters, { readout_hz: 7.125e9, span_hz: 5.5e6, points: 51 });
+  assert.deepEqual(actions, []);
+  assert.deepEqual(requests, []);
 });

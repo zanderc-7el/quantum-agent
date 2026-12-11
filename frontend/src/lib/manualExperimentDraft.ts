@@ -25,6 +25,19 @@ export function manualScanKeys(procedureId: string): string[] {
   return [];
 }
 export function manualCreationParameters(procedureId:string, raw:Record<string,string>, bounds:ParameterBounds={}) {
+ if (procedureId === 'ro_resonator_survey') {
+   const values: Record<string, number> = {};
+   const fields = buildManualParameterFields(bounds, readoutSurveyKeys);
+   for (const key of readoutSurveyKeys) {
+     if (!raw[key]?.trim()) continue;
+     const field = fields.find(item => item.key === key);
+     if (!field) throw new Error('当前方法未提供参数范围：' + key);
+     const value = parseDisplayParameter(raw[key], field);
+     if (typeof value !== 'number') throw new Error('读出扫描需要标量参数');
+     values[key] = value;
+   }
+   return values;
+ }
  const keys=manualScanKeys(procedureId);if(!keys.length)return {};
  const fields=buildManualParameterFields(bounds,keys);
  if(fields.length!==keys.length)throw new Error('当前目录未提供该方法完整参数范围，请刷新配置后重试');
@@ -38,3 +51,15 @@ export function manualCreationParameters(procedureId:string, raw:Record<string,s
  for(const field of fields.filter(f=>f.key!==start.key&&f.key!==stop.key))parameters[field.key]=scalar(raw[field.key]??'',field);
  return parameters;
 }
+
+// The controller's blueprint identifies the original experiment by its source
+// function. A reference template can open only its available primary method.
+export function referencePlatformMethod(catalog: Catalog | undefined, templateName: string) {
+  const owner = catalog?.blueprint?.nodes.find(node =>
+    'source_function' in node && node.source_function === templateName);
+  if (!owner || !('main_procedure_id' in owner)) return;
+  return catalogManualMethods(catalog).find(method =>
+    method.procedureId === owner.main_procedure_id && method.capability === 'available');
+}
+
+export const readoutSurveyKeys = ['readout_hz', 'span_hz', 'points', 'shots'];
