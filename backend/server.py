@@ -593,6 +593,11 @@ class Handler(BaseHTTPRequestHandler):
             match = re.fullmatch(r'/api/account/(send-code|login|connect|logout|test)', path)
             if match and method == 'POST':
                 return self._send(self.controller.account(match[1], body))
+            if path == '/api/simulation/topology-runs' and method == 'POST':
+                launch = getattr(self.controller.workspace, 'launch_topology', None)
+                if launch is None:
+                    raise APIError('NOT_FOUND', '当前环境不提供拓扑模拟测试', 404)
+                return self._send(launch(body), 201)
             if path == '/api/workflows/smart-start' and method == 'POST':
                 from .smart_q11_launch import launch
                 return self._send(self.controller.present_workflows([launch(self.controller, body)])[0], 201)
@@ -672,7 +677,7 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as exc:
             self._error(exc)
 
-def main():
+def main(controller_type=None):
     configure_api_streams()
     parser = argparse.ArgumentParser()
     parser.add_argument('--port', type=int, default=8765)
@@ -693,7 +698,7 @@ def main():
         if args.console_only:
             print(f'Virtual experiment console: http://127.0.0.1:{server.server_port}', flush=True)
         else:
-            controller = Controller(args.root, brain_url=f'http://127.0.0.1:{agent_port}')
+            controller = (controller_type or Controller)(args.root, brain_url=f'http://127.0.0.1:{agent_port}')
             server.controller = controller
             print(f'Quantum control platform: http://127.0.0.1:{args.port}', flush=True)
         server.serve_forever(poll_interval=.5)

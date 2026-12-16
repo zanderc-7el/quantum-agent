@@ -52,6 +52,13 @@ class HTTPContracts(unittest.TestCase):
         self.assertEqual(status, 200, response)
         return response['token']
 
+    def test_topology_simulation_is_not_available_on_device_controller(self):
+        route = '/api/simulation/topology-runs'
+        self.assertEqual(self.request('POST', route, {})[0], 401)
+        headers = {'X-Qcal-Token': self.session()}
+        self.assertEqual(self.request('POST', route, {}, headers)[0], 404)
+        self.assertEqual(self.controller.list(), [])
+
     def test_session_and_authenticated_workflow_creation(self):
         token = self.session()
         status, headers, wf = self.request('POST', '/api/workflows',

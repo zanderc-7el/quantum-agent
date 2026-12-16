@@ -54,7 +54,7 @@ def status_label(node, workflow, has_attempts=False):
     if accepted(node, workflow):
         return '独立复测通过'
     if workflow.get('mode') == 'replay':
-        return '历史回放'
+        return '模拟数据' if workflow.get('simulation') else '历史回放'
     if result.get('quality', {}).get('status') == 'failed':
         return '未通过'
     if result.get('verificationPending'):
@@ -69,10 +69,17 @@ def partial_status(result):
         result.get('executionSummary', {}).get('measurementData'), '部分采集')
 
 
-def metric_rows(result, is_accepted=False):
+def metric_rows(result, is_accepted=False, *, simulation=False):
     rows = []
     for key, value in result.get('metrics', {}).items():
-        if key not in METRICS or isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            continue
+        # SIM-20 stores display labels and already-scaled values, as in the blueprint.
+        if simulation and result.get('dataKind') == 'simulated':
+            unit = result.get('units', {}).get(key, '')
+            rows.append({'key': key, 'label': key, 'value': f'{value:.7g} {unit}'.strip()})
+            continue
+        if key not in METRICS:
             continue
         label, scale, unit = METRICS[key]
         qualifier = '（未验收候选）' if key in ('gate_fidelity', 'clifford_fidelity', 't1_s', 't2_s') and not is_accepted else ''
@@ -288,7 +295,7 @@ def _single_reader_model(report):
                 figures = [{'artifactId': a['id'], 'caption': f'{label} · 第{attempt.get("number", "?")}次 · {stage_label} · {stage_status}',
                             'role': role, 'status': stage_status}
                            for a in stage.get('artifacts', []) if a.get('kind') == 'image']
-                stage_metrics = metric_rows(stage, stage_ok)
+                stage_metrics = metric_rows(stage, stage_ok, simulation=wf.get('simulation'))
                 stage_fit = rabi_fit_evidence({'procedureId': node.get('procedureId'), 'latestAttemptId': attempt.get('id'), 'result': stage}) if wf.get('mode') == 'real' else None
                 if stage_fit:
                     stage_metrics = qualify_fit_metrics(stage_metrics, stage_fit)
@@ -297,7 +304,7 @@ def _single_reader_model(report):
         figures = [f for a in history if a['current'] for s in a['stages'] for f in s['figures']]
         # Persisted current result may exist before its attempt row is visible; never silently substitute older figures.
         row = {'id': node['id'], 'label': label, 'qubits': node.get('qubits', wf.get('target', '')),
-               'status': status, 'summary': summary, 'accepted': ok, 'metrics': metric_rows(result, ok),
+               'status': status, 'summary': summary, 'accepted': ok, 'metrics': metric_rows(result, ok, simulation=wf.get('simulation')),
                'figures': figures, 'history': history, 'decisions': [
                    {'reason': d.get('reason', ''), 'action': {'retry': '调整后重测', 'backtrack': '回到前置步骤', 'continue': '继续', 'wait': '等待', 'stop': '停止'}.get(d.get('action'), '记录'),
                     'time': d.get('createdAt', '')} for d in item.get('decisions', [])]}
@@ -326,6 +333,9 @@ def _single_reader_model(report):
                else f'{len(nodes)} 项测量中，{count} 项通过本轮诊断门槛及独立复测。')
     scope = ('从已有工作点开始的脉冲测量。历史参数仅用于初始化。' if wf.get('coverage') == 'working_point'
              else '当前任务中已选择的测量方法。')
+    if wf.get('simulation'):
+        source = 'SIM-20 · 离线模拟'
+        summary = f"{sum(bool(n['node'].get('result')) for n in report['nodes'])} 项模拟结果，不代表真机测量或校准验收。"
     stamp = report.get('generatedAt')
     try:
         dt = datetime.fromisoformat(str(stamp).replace('Z', '+00:00'))
@@ -340,7 +350,7 @@ def _single_reader_model(report):
             row['label']+'：'+row['status'] for row, item in zip(nodes, report.get('nodes', []))
             if item['node'].get('resourceId') == point['resourceId']
             and item['node'].get('procedureId') in ('sq_rabi_amplitude', 'sq_rabi_time'))
-    return {'schema': 'qcal-reader-report/1', 'title': f'{wf.get("target", "量子")} 测量报告',
+    return {'schema': 'qcal-reader-report/1', 'title': f'{wf.get("target", "量子")} 模拟报告' if wf.get('simulation') else f'{wf.get("target", "量子")} 测量报告',
             'workflowId': wf['id'], 'revision': wf.get('revision'), 'generatedAt': report.get('generatedAt'),
             'snapshotTime': snapshot_time,
             'machine': wf.get('machine', ''), 'sourceLabel': source, 'summary': summary, 'scope': scope,
@@ -359,7 +369,7 @@ def writing_audit(model, skill_root):
     skill_root = Path(skill_root)
     source = json.loads((skill_root / 'source.json').read_text(encoding='utf-8'))
     for name, expected in source['files'].items():
-        if hashlib.sha256((skill_root / name).read_bytes()).hexdigest() != expected:
+        if hashlib.sha256((skill_root / name.replace('\\', '/')).read_bytes()).hexdigest() != expected:
             raise ValueError('报告写作规范文件发生变化，需要重新核对')
     sentences = [model['summary'], model['scope'], *[n['summary'] for n in model['nodes']],
                  *[p['summary'] for p in model.get('workpoints', [])],
@@ -452,6 +462,21 @@ def html_report(controller, report):
             parts.append('<p class="meta">本图采集参数：' + esc(node['acquisitionSummary']) + '</p>')
         if node['metrics']:
             parts.append('<table><tr><th>指标</th><th>测量值</th></tr>' + ''.join('<tr><td>' + esc(m['label']) + '</td><td>' + esc(m['value']) + '</td></tr>' for m in node['metrics']) + '</table>')
+        if workflow.get('simulation'):
+            result = source_nodes[index]['node'].get('result') or {}
+            for trace in result.get('series', []):
+                xs, ys = trace['x'], trace['y']
+                x0, x1 = min(xs), max(xs)
+                y0, y1 = min(ys), max(ys)
+                points = ' '.join(f'{60+660*(x-x0)/(x1-x0 or 1):.2f},{188-153*(y-y0)/(y1-y0 or 1):.2f}' for x,y in zip(xs,ys))
+                parts.append(f"""<figure><figcaption>{esc(trace['name'])} · {len(xs)} 个模拟点</figcaption>
+                    <svg viewBox="0 0 760 235" role="img" style="width:100%;max-width:880px;font-size:13px;fill:#39526d">
+                    <path d="M60 35H720 M60 111H720 M60 188H720 M60 35V188" fill="none" stroke="#d6e0ea"/>
+                    <polyline points="{points}" fill="none" stroke="#0a827e" stroke-width="2.5"/>
+                    <text x="60" y="18">{esc(trace['yUnit'])}</text><text x="55" text-anchor="end" y="40">{y1:.4g}</text>
+                    <text x="55" text-anchor="end" y="190">{y0:.4g}</text>
+                    <text x="60" y="216">{x0:.6g}</text><text x="720" y="216" text-anchor="end">{x1:.6g}</text>
+                    <text x="390" y="216" text-anchor="middle">{esc(trace['xUnit'])}</text></svg></figure>""")
         parts.append(figures(node['figures']))
         old = [a for a in node['history'] if not a['current']]
         if old:
