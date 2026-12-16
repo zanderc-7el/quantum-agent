@@ -71,7 +71,7 @@ export default function RealFlowCanvas({ workflow, selectedNodeId, onSelectNode 
               className={`rp-flow-node ${status}${node.engineState === "historical" ? " historical" : ""}${node.id === selectedNodeId ? " selected" : ""}${node.engineState === "stale" ? " stale" : ""}`}
               style={{ left: card.x, top: card.y, width: card.width, height: card.height }}
               onClick={() => onSelectNode(node.id)} aria-pressed={node.id === selectedNodeId}>
-              <span className="rp-flow-kicker"><span>{String(index + 1).padStart(2, "0")} · {node.ownerId || workflow.target}</span><i className={`dot dot-${node.engineState === "historical" ? "historical" : status}`} /></span>
+              <span className="rp-flow-kicker"><span>{String(index + 1).padStart(2, "0")} · {workflow.simulation ? node.qubits : node.ownerId || workflow.target}</span><i className={`dot dot-${node.engineState === "historical" ? "historical" : status}`} /></span>
               <strong title={node.label}>{node.label}</strong>
               <span className="rp-flow-foot"><small>{stateLabel(node, workflow)}</small><small>第 {node.attempt || 0} 轮</small></span>
               {workflow.status !== "aborted" && node.status === "running" && <div className="rp-flow-progress"><i style={{ width: `${node.progress}%` }} /></div>}

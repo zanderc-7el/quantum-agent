@@ -27,6 +27,7 @@ export function adapterIdentity(catalog?: Catalog, workflow?: Workflow, health?:
 }
 
 export function pulseStageLabel(catalog: Catalog, workflow: Workflow) {
+  if (workflow.simulation) return "合成信号模拟";
   if (workflow.mode === "replay") return "历史实测回放";
   const adapter = adapterIdentity(catalog, workflow);
   return adapter ? `${adapter.name ?? adapter.id} 脉冲测量` : "脉冲测量";
@@ -34,6 +35,11 @@ export function pulseStageLabel(catalog: Catalog, workflow: Workflow) {
 
 export function displayedNodeParameters(workflow: Workflow, node: ExperimentNode, detail?: NodeDetail) {
   if (workflow.mode !== "replay") return detail?.parameters ?? node.parameters ?? {};
+  if (workflow.simulation) {
+    const values = node.result?.parameters ?? node.parameters ?? {};
+    return Object.fromEntries(Object.entries(values).map(([key, value]) =>
+      [key, typeof value === 'number' ? Number(value.toPrecision(14)) : value]));
+  }
   const candidates = [node.result?.parameters, node.parameters, detail?.node?.result?.parameters, detail?.node?.parameters];
   return candidates.find(value => value && Object.keys(value).length) ?? {};
 }

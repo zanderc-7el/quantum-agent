@@ -11,6 +11,8 @@ function harness() {
   code ??= buildSync({ entryPoints: [fileURLToPath(new URL('../src/components/WorkflowCreationForm.tsx', import.meta.url))], bundle: true, platform: 'node', format: 'cjs', write: false, external: ['react', 'react/jsx-runtime'], loader: { '.css': 'empty' } }).outputFiles[0].text;
   const slots: any[] = [], effects: (() => void)[] = []; let cursor = 0;
   const hooks = { ...React,
+    useId() { return 'field-' + cursor++; },
+    useMemo(compute: () => unknown) { return compute(); },
     useState(initial: any) { const index = cursor++; if (!(index in slots)) slots[index] = typeof initial === 'function' ? initial() : initial; return [slots[index], (value: any) => { slots[index] = typeof value === 'function' ? value(slots[index]) : value; }]; },
     useRef(initial: any) { return slots[cursor++] ??= { current: initial }; },
     useEffect(fn: any, deps: any[]) { const index = cursor++; if (!slots[index] || deps.some((value, i) => value !== slots[index].deps[i])) { slots[index]?.cleanup?.(); slots[index] = { deps }; effects.push(() => { slots[index].cleanup = fn(); }); } },
@@ -89,4 +91,84 @@ test('legacy mode and two-qubit transitions preserve the originally chosen first
   choose(h, f, '实验流程', 'two'); assert.deepEqual(f.props.form.resourceIds, ['Q18']);
   const tree = choose(h, f, '第二个资源', 'Q11'); submit(tree); await tick();
   assert.deepEqual(f.sent[0].resourceIds, ['Q18', 'Q11']); h.close();
+});
+
+test('SIM-20 always shows the target map and retains the first resource when switching workflows', () => {
+  const h = harness(), f = fixture();
+  Object.assign(f.props.form, { mode: 'replay', coverage: 'main' });
+  Object.assign(f.props.catalog, {
+    localSimulation: true, simulationChip: f.chips[0].versions[0],
+    simulationWiring: f.deployments[0].versions[0], simulationCouplers: [],
+  });
+  f.props.topology = { workflows: [], connected: true, submit: f.props.onCreate };
+  f.props.form.resourceIds = [];
+  const single = h.render(f.props);
+  assert.equal(field(single, '实验流程').value, 'single');
+  assert.equal(field(single, '目标资源').value, '');
+  assert.deepEqual(f.props.form.resourceIds, []);
+  assert.ok(text(single).includes('NEW EXPERIMENT'));
+  const singleMap = elements(single).find(e => e.props.onSite);
+  assert.equal(singleMap.props.mode, 'single');
+  assert.doesNotMatch(text(single), /收起拓扑图|从拓扑图选择/);
+  singleMap.props.onSite('Q11');
+  assert.equal(field(h.render(f.props), '目标资源').value, 'Q11');
+  const pair = choose(h, f, '实验流程', 'two');
+  assert.equal(pair.props.form.experiment, 'two');
+  const pairForm = pair.type(pair.props);
+  assert.equal(elements(pairForm).find(e => e.props.onSite).props.mode, 'two');
+  assert.doesNotMatch(text(pairForm), /收起拓扑图|从拓扑图选择/);
+  assert.deepEqual(pair.props.form.resourceIds, ['Q11']);
+  assert.equal(pair.props.chip, f.props.catalog.simulationChip);
+  assert.equal(pair.props.wiring, f.props.catalog.simulationWiring);
+  assert.equal(pair.props.submit, f.props.topology.submit);
+  const fields = pair.props.workflow.fields(false);
+  assert.equal(field(fields, '第二个资源').value, '');
+  field(fields, '实验流程').onChange({target: {value: 'single'}});
+  assert.equal(field(h.render(f.props), '目标资源').value, 'Q11');
+  assert.deepEqual(f.sent, []);
+  assert.deepEqual(f.reads, []);
+  h.close();
+});
+
+test('the coupler dropdown and map share the same pair, including after switching to an unmapped link', async () => {
+  const h = harness(), f = fixture();
+  const ids = ['Q10', 'Q11', 'Q12', 'Q16'];
+  const edges = [['Q10','Q11'], ['Q11','Q12'], ['Q11','Q16']].map(([from,to]) => ({
+    id: from + '-' + to, from, to, kind: 'coupling', confirmation: 'confirmed', source: 'sim',
+  }));
+  const qubits = ids.map(id => ({ id, label: id, physicalId: 'SIM-' + id, identityStatus: 'confirmed' }));
+  Object.assign(f.props.form, { mode: 'replay', coverage: 'main', experiment: 'two', qubits: 2, resourceIds: [] });
+  Object.assign(f.props.catalog, {
+    localSimulation: true, resources: qubits,
+    simulationChip: { id: 'chip', qubits, topology: { nodes: ids.map((resourceId, x) => ({ resourceId, x, y: 0 })), edges } },
+    simulationWiring: { id: 'wiring', routes: Object.fromEntries(ids.map(q => [q, { xy: q }])) },
+    simulationCouplers: ['C10', 'C11'].map((id, i) => ({ id, edgeId: edges[i].id, controlLine: 'SIM-Z-' + id })),
+  });
+  f.props.topology = { workflows: [], connected: true, submit: f.props.onCreate };
+  const render = () => {
+    const pair = h.render(f.props);
+    const tree = pair.type(pair.props);
+    const label = elements(tree).find(e => e.type === 'label' && text(e) === '耦合器');
+    const select = elements(tree).find(e => e.type === 'select' && e.props.id === label.props.htmlFor);
+    return { tree, select: select.props, map: elements(tree).find(e => e.props.onLink).props };
+  };
+  assert.equal(render().select.value, '');
+  render().select.onChange({ target: { value: 'C10' } });
+  assert.deepEqual(render().map.ids, ['Q10', 'Q11']);
+  render().map.onLink(edges[1]);
+  assert.equal(render().select.value, 'C11');
+  render().map.onLink(edges[2]);
+  assert.equal(render().select.value, '');
+  assert.deepEqual(f.sent, []);
+  render().select.onChange({ target: { value: 'C11' } });
+  submit(render().tree);
+  await tick();
+  assert.equal(f.sent.length, 1);
+  const [request] = f.sent;
+  assert.deepEqual(request.resourceIds, ['Q11', 'Q12']);
+  assert.equal(request.edgeId, 'Q11-Q12');
+  assert.equal(request.couplerId, 'C11');
+  assert.equal(request.protocol, 'cz_full');
+  assert.equal(request.start, false);
+  h.close();
 });

@@ -1,3 +1,4 @@
+import { buildManualParameterFields } from '../lib/manualParameters';
 import { currentResultComparisonSource, attemptResultComparisonSource } from '../lib/resultComparisonSource';
 import type { ResultComparisonSource } from '../lib/resultComparisonSource';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -18,7 +19,10 @@ import LiveMeasurementSeries from './LiveMeasurementSeries';
 import ManualParameterForm from './ManualParameterForm';
 import './manual-workbench.css';
 import ManualCreationParameters from './ManualCreationParameters';
-import ChipTopology from './ChipTopology';
+import ChipTopology, { SimulationQubitStats } from './ChipTopology';
+import ManualTargetPicker from './ManualTargetPicker';
+import TopologyTesting from './TopologyTesting';
+import { manualPairTests, neighbors, publishedMap, resolveCouplers, type TopologyRequest } from '../lib/topologyTesting';
 import {isConfirmedExecutionQubit,topologyExecutionTarget} from '../lib/topologyExecutionTarget';
 import { manualCreationParameters, catalogManualMethods, manualResources, workingPointBlockReason } from '../lib/manualExperimentDraft';
 import { experimentPhases } from '../lib/experimentEvidence';
@@ -32,6 +36,13 @@ import type { ManualTypeChoice } from './ManualTypePicker';
 const ManualTypePicker = lazy(() => import('./ManualTypePicker'));
 const ManualReferenceDraftForm = lazy(() => import('./ManualReferenceEditor').then(module => ({ default: module.ManualReferenceDraftForm })));
 const ManualReferenceReplay = lazy(() => import('./ManualReferenceReplay'));
+// The offline catalog exposes individual simulations, never hardware profiles.
+const simulatedProfileMethods: Record<Extract<ManualTypeChoice, {kind:'profile'}>['id'], string[]> = {
+  'science-v3': ['sq_shape_rabi_amplitude', 'sq_shape_half_verify', 'sq_drag_scan', 'sq_shelve_spectrum12', 'sq_shelve_rabi12', 'sq_shelve_readout_compare'],
+  'science-v3-irb': ['sq_drag_half_scan', 'sq_drag_irb'],
+  'science-shape-repeat5': ['sq_shape_rabi_amplitude_repeat5'],
+  'science-flux': ['ro_flux_scan', 'sq_flux_point_recheck'],
+};
 const sections = [
   { id: 'tasks', label: '实验任务', Icon: FlaskConical },
   { id: 'samples', label: '历史样例', Icon: ChartLine },
@@ -48,6 +59,8 @@ export interface ManualExperimentWorkspaceProps {
   workflows: Workflow[];
   workflow?: Workflow;
   workflowOpenToken?: number;
+  connected?: boolean;
+  initialTarget?: Workflow;
   node?: ExperimentNode;
   busy: boolean;
   pendingStop?: 'pause' | 'abort';
@@ -63,6 +76,7 @@ export interface ManualExperimentWorkspaceProps {
 
 export default function ManualExperimentWorkspace(props: ManualExperimentWorkspaceProps) {
   const { catalog, workflows, workflow, node, busy, error, onCreate, onSelectWorkflow, onSelectNode, onAction, onBlueprint, onParameterDirty } = props;
+  const sim = catalog?.localSimulation;
   const [section, setSection] = useState<ManualSection>('tasks');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [choice, setChoice] = useState<ManualTypeChoice>();
@@ -71,13 +85,20 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
   const [sampleType, setSampleType] = useState<string>();
   const [creating, setCreating] = useState(false);
   const [step, setStep] = useState<0 | 1>(0);
-  const executionSetup = choice?.kind === 'profile' ? choice.id : 'classic';
+  const simProfile = sim && choice?.kind === 'profile' && !props.workingPoint ? choice.id : undefined;
+  const executionSetup = choice?.kind === 'profile' && !simProfile ? choice.id : 'classic';
   const [scienceDraft, setScienceDraft] = useState<CreateWorkflowInput>();
   const headingRef = useRef<HTMLElement>(null);
-  useEffect(() => { headingRef.current?.scrollIntoView({ block: 'start' }); }, [step, creating]);
+  const mapFormRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    (mapFormRef.current ?? headingRef.current)?.scrollIntoView({ block: 'start' });
+  }, [step, creating, sim && choice]);
   const [name, setName] = useState('');
   const [resourceId, setResourceId] = useState('');
-  const procedureId = choice?.kind === 'method' ? choice.id : '';
+  const [pairIds, setPairIds] = useState<string[]>([]);
+  const [locateSingle, setLocateSingle] = useState(false);
+  const [profileMethod, setProfileMethod] = useState('');
+  const procedureId = choice?.kind === 'method' ? choice.id : simProfile ? profileMethod : '';
   const [creationValues, setCreationValues] = useState<Record<string,string>>({});
   const [chips, setChips] = useState<Configuration[]>([]);
   const [chipVersionId, setChipVersionId] = useState('');
@@ -104,6 +125,16 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
   const selected = active?.nodes.find(item => item.id === node?.id) ?? active?.nodes.find(item => item.id === active.currentNodeId) ?? active?.nodes[0];
   const chipVersion = chips.flatMap(c=>c.versions??[]).find(v=>v.id===chipVersionId);
   const deploymentVersion = deployments.flatMap(c=>c.versions??[]).find(v=>v.id===deploymentVersionId);
+  const chip = sim ? catalog.simulationChip : undefined;
+  const wiring = sim ? catalog.simulationWiring : undefined;
+  const map = useMemo(() => {
+    if (!chip || !wiring) return;
+    const graph = publishedMap(chip, wiring);
+    return { ...graph, chip, devices: resolveCouplers(graph.edges, catalog?.simulationCouplers) };
+  }, [chip, wiring, catalog?.simulationCouplers]);
+  const singleMap = creating && (choice?.kind === 'method' || simProfile) && chip && wiring &&
+    chip.id === chipVersion?.id && wiring.id === deploymentVersion?.id ? map : undefined;
+  const pairTest = creating && choice?.kind === 'pair' ? choice.id : undefined;
   const resources = chipVersionId&&!chipVersion?[]:manualResources(catalog,chipVersion);
   const confirmedResource = (id:string) => !chipVersionId || !!chipVersion && chipVersion.qubits?.filter(q=>q.id===id).length===1 && isConfirmedExecutionQubit(chipVersion.qubits.find(q=>q.id===id));
   const resource = resources.find(item => item.id === resourceId && confirmedResource(item.id));
@@ -120,11 +151,12 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
   const discardDraft = () => {
     if (!creating || !choice) return true;
     const edited = choice?.kind === 'reference' ? referenceDirty
-      : !!(name || resourceId || chipVersionId || scienceEdited || Object.values(creationValues).some(Boolean));
+      : !!(name || pairIds.length || resourceId || chipVersionId || scienceEdited || Object.values(creationValues).some(Boolean));
     return !edited || window.confirm('放弃当前未保存的配置？');
   };
   const resetDraft = () => {
-    setChoice(undefined); setCreationValues({}); setName(''); setResourceId('');
+    setLocateSingle(false); setProfileMethod('');
+    setChoice(undefined); setCreationValues({}); setName(''); setResourceId(''); setPairIds([]);
     setChipVersionId(''); setDeploymentVersionId(''); setScienceDraft(undefined);
     setReferenceDirty(false); setScienceEdited(false); setCreationCheck(''); setLocalError('');
     creationOperation.current = undefined; pendingCreation.current = undefined;
@@ -141,8 +173,17 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
     if (props.workingPoint) props.onClearWorkingPoint?.();
     if (id) onSelectWorkflow(id);
   };
-  const chooseType = (nextChoice: ManualTypeChoice) => {
+  const simulationValues = (id: string): Record<string, string> => {
+    const entry = catalog?.resources.find(item => item.id === id);
+    return entry ? {
+      drive_amp: String(entry.drive_amp),
+      drive_length_s: String(Math.round(Number(entry.drive_length_s) * 1e9)),
+      readout_hz: String(Number(entry.readout_hz) / 1e9),
+    } : {};
+  };
+  const chooseType = (nextChoice: ManualTypeChoice, ids: string[] = []) => {
     if (locked || unconfirmed || dirtyRef.current) return;
+    if (nextChoice.kind === 'pair' && !map) return;
     if (nextChoice.kind === 'method' && !methods.some(item =>
       item.procedureId === nextChoice.id && item.capability === 'available')) return;
     const currentId = choice?.kind === 'reference' ? choice.name : choice?.id;
@@ -152,15 +193,61 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
     }
     if (!discardDraft()) return;
     resetDraft(); setChoice(nextChoice); setCreating(true); setStep(0); setPickerOpen(false);
+    if (nextChoice.kind === 'pair') setPairIds(ids);
+    if (sim && (nextChoice.kind === 'method' || (nextChoice.kind === 'profile' && !props.workingPoint))) {
+      setChipVersionId(chip?.id ?? '');
+      setDeploymentVersionId(wiring?.id ?? '');
+    }
+    if (sim && nextChoice.kind==='method') {
+      setLocateSingle(ids.length > 0);
+      setResourceId(ids[0] ?? '');
+      setName((ids[0] ? ids[0]+' · ' : '')+nextChoice.label+' · 模拟');
+      const times = nextChoice.id === 'sq_rabi_time'
+        ? {start_s:'0', stop_s:'0.24', scan_step:'0.004'}
+        : {start_s:'0', stop_s:'90', scan_step:'1.5'};
+      setCreationValues({amp_start:'0',amp_stop:'0.98',drive_length_s:'40',drive_amp:'0.6',
+        shots:'1024',points:'61',span_hz:'12', ...times, ...(ids[0] && simulationValues(ids[0])),
+        ...(nextChoice.id==='sq_rabi_amplitude' ? {scan_step:'0.02'} : {})});
+    }
     if (props.workingPoint) {
       setResourceId(props.workingPoint.resourceId ?? ''); setChipVersionId(props.workingPoint.chipVersionId ?? '');
     }
   };
+  useEffect(() => {
+    const source = props.initialTarget;
+    if (!source?.simulationManual || !sim) return;
+    const id = source.nodes[0]?.procedureId;
+    const pair = manualPairTests.find(item => item.id === id && item.id === source.topologyRun?.protocol);
+    const single = methods.find(item => item.procedureId === id && item.capability === 'available');
+    if (source.experiment === 'two' && pair) chooseType({kind:'pair', id:pair.id, label:pair.label}, source.resourceIds);
+    else if (source.experiment !== 'two' && single) chooseType({kind:'method', id:single.procedureId, label:single.label}, source.resourceIds);
+    else setLocalError('原任务的实验方法已不可用，请打开原任务查看。');
+  }, [props.initialTarget]);
   const openSample = (type?: string) => { setSampleType(type); setSection('samples'); };
   const chooseResource = (id:string) => {
-    if (locked || !procedureId) return;
+    if (locked || unconfirmed || (!procedureId && !simProfile)) return;
     if (id && (!resources.some(item=>item.id===id) || !confirmedResource(id))) {setLocalError('此编号的实测身份尚未确认或不属于当前芯片版本，仅供浏览。');return;}
+    if (sim) {
+      setCreationValues(prev=>({...prev, ...simulationValues(id)}));
+      if (method && name === (resourceId ? resourceId+' · ' : '')+method.label+' · 模拟') {
+        setName((id ? id+' · ' : '')+method.label+' · 模拟');
+      }
+    }
     setResourceId(id);setLocalError('');
+  };
+  const createPairDraft = async (input: TopologyRequest) => {
+    setPending(true); setLocalError(''); props.onBusy(true);
+    try {
+      const receipt = await props.gateway.launchTopology(input);
+      const draft = await props.gateway.get(receipt.workflowIds[0]).catch(cause => {
+        throw new Error('已创建草稿，暂时无法加载详情。', { cause });
+      });
+      onSelectWorkflow(draft.id);
+      onSelectNode(draft.nodes[0].id);
+      setCreating(false); setStep(1);
+    } finally {
+      setPending(false); props.onBusy(false);
+    }
   };
   const next = async () => {
     if (locked || inFlight.current || dirtyRef.current) return;
@@ -268,42 +355,79 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
     {(active || (creating && choice && choice.kind !== 'reference')) && <ol className="mw-steps" aria-label="实验配置步骤"><li className={step === 0 ? 'current' : 'complete'} aria-current={step === 0 ? 'step' : undefined}><span>{step === 1 ? <Check size={15} /> : '1'}</span>实验对象</li><li className={step === 1 ? 'current' : ''} aria-current={step === 1 ? 'step' : undefined}><span>2</span>实验配置</li></ol>}
     {(localError || error) && <p className="rp-error" role="alert">{localError || error}</p>}
     {!creating && !active ? <EmptyState title={manual.length ? '选择已有任务' : '暂无手动实验任务'} /> :
-    step === 0 ? <section className="mw-object" aria-label="实验对象">
+    step === 0 ? <section ref={pairTest ? mapFormRef : undefined}
+      className={pairTest ? 'mw-object mw-with-map' : 'mw-object'} aria-label="实验对象">
       <header>
         <div><h2>{creating ? (choice?.kind === 'reference' ? choice.name : choice?.label ?? '选择实验类型') : active?.name}</h2>
-          {creating && choice && <small className="mw-type-context">{choice.kind === 'reference' ? '本地模板草稿' : choice.kind === 'profile' ? '专用测量配置' : choice.templateName ?? '常规测量方法'}</small>}
+          {creating && choice && <small className="mw-type-context">{choice.kind === 'reference' ? '本地模板草稿' : choice.kind === 'profile' ? '专用测量配置' : choice.kind === 'pair' ? '双比特与耦合器 · 单项模拟' : choice.templateName ?? '常规测量方法'}</small>}
         </div>
         {creating ? <button type="button" className="secondary" disabled={locked || unconfirmed} onClick={() => setPickerOpen(true)}>
           {choice ? '更换实验类型' : '选择实验类型'}</button> : <span className="rp-mode real">人工逐步</span>}
       </header>
       {creating && choice?.kind === 'reference' ? <Suspense fallback={<p role="status">正在读取模板参数…</p>}>
-        <ManualReferenceDraftForm key={choice.name} templateName={choice.name} onDirtyChange={setReferenceDirty} onOpenReplay={openSample}/>
-      </Suspense> : (active || choice) && <>
-      {creating&&choice?.kind==='profile'&&props.workspaceApi?<div onChangeCapture={() => setScienceEdited(true)}>
+        <ManualReferenceDraftForm key={choice.name} templateName={choice.name} map={map} onDirtyChange={setReferenceDirty} onOpenReplay={openSample}/>
+      </Suspense> : pairTest && chip && wiring ? <div className="mw-pair sim-modal">
+        <TopologyTesting key={pairTest} manualProtocol={pairTest} chip={chip} wiring={wiring} couplers={catalog?.simulationCouplers}
+          workflows={workflows} connected={!!props.connected} busy={locked} submit={createPairDraft}
+          form={{name, resourceIds:pairIds, target:pairIds.join(' / ')}}
+          onChange={value => {setName(value.name); setPairIds(value.resourceIds);}}/>
+      </div> : (active || choice) && <>
+      {creating&&choice?.kind==='profile'&&!simProfile&&props.workspaceApi?<div onChangeCapture={() => setScienceEdited(true)}>
         <ScienceExecutionSetup key={choice.id} initialWorkingPoint={choice.id==='science-flux'?props.workingPoint:undefined} executionProfile={choice.id}
           api={props.workspaceApi} chips={chips} deployments={deployments} workflows={workflows} name={name} onNameChange={setName} disabled={locked||unconfirmed} onDraftChange={setScienceDraft}/>
       </div>:<>
+      {creating && simProfile && <p className="cd-note">SIM-20 离线模拟，仅使用合成数据，不连接仪器。</p>}
       <div className="mw-object-fields">
-        {!active && <label><span>芯片版本</span><select aria-label="手动实验芯片版本" value={chipVersionId} disabled={locked||!procedureId} onChange={e=>{setChipVersionId(e.target.value);setDeploymentVersionId('');setResourceId('');}}><option value="">当前执行器配置（未指定发布芯片）</option>{chips.flatMap(c=>(c.versions??[]).map((v,i)=><option key={v.id} value={v.id}>{c.name} · 发布 {i+1}</option>))}</select></label>}
-        {!active && chipVersionId && <label><span>接线版本</span><select aria-label="手动实验接线版本" value={deploymentVersionId} disabled={locked} onChange={e=>setDeploymentVersionId(e.target.value)}><option value="">选择已核对的接线版本</option>{deployments.flatMap(c=>(c.versions??[]).map((v,i)=><option key={v.id} value={v.id}>{c.name} · 发布 {i+1}</option>))}</select></label>}
+        {!active && <label><span>芯片版本</span><select aria-label="手动实验芯片版本" value={chipVersionId} disabled={locked||(!procedureId&&!simProfile)} onChange={e=>{setChipVersionId(e.target.value);setDeploymentVersionId(sim?catalog.simulationWiring?.id??'':'');setResourceId('');}}><option value="">{sim ? "选择模拟芯片" : "当前执行器配置（未指定发布芯片）"}</option>{chips.flatMap(c=>(c.versions??[]).map((v,i)=><option key={v.id} value={v.id}>{c.name} · 发布 {i+1}</option>))}</select></label>}
+        {!active && chipVersionId && <label><span>接线版本</span><select aria-label="手动实验接线版本" value={deploymentVersionId} disabled={locked} onChange={e=>setDeploymentVersionId(e.target.value)}><option value="">{sim ? "选择虚拟接线" : "选择已核对的接线版本"}</option>{deployments.flatMap(c=>(c.versions??[]).map((v,i)=><option key={v.id} value={v.id}>{c.name} · 发布 {i+1}</option>))}</select></label>}
         <label><span>实验名称</span><input aria-label="实验名称" value={active?.name ?? name} readOnly={!!active} disabled={locked} maxLength={120} placeholder="输入实验名称" onChange={event => setName(event.target.value)} /></label>
-        <label><span>实验对象</span>{active ? <input aria-label="实验对象" readOnly value={active.target} /> : <select aria-label="实验对象" value={resource?.id ?? ''} disabled={locked || !procedureId || !resources.length} onChange={event => chooseResource(event.target.value)}><option value="">{resources.length?'选择目标比特':'暂无可用对象'}</option>{resources.map(item => <option key={item.id} value={item.id} disabled={!confirmedResource(item.id)}>{item.label}{confirmedResource(item.id)?'':' · 实测身份待核实'}</option>)}</select>}</label>
-        <label><span>机台</span><input aria-label="机台" readOnly value={active?.machine ?? '八号机'} /></label>
+        <div className={singleMap ? "mw-target-field" : undefined}>
+          <label><span>实验对象</span>{active ? <input aria-label="实验对象" readOnly value={active.target} /> : <select aria-label="实验对象" value={resource?.id ?? ''} disabled={locked || unconfirmed || (!procedureId && !simProfile) || !resources.length} onChange={event => chooseResource(event.target.value)}><option value="">{resources.length?'选择目标比特':'暂无可用对象'}</option>{resources.map(item => <option key={item.id} value={item.id} disabled={!confirmedResource(item.id)}>{item.label}{confirmedResource(item.id)?'':' · 实测身份待核实'}</option>)}</select>}</label>
+          {singleMap && <ManualTargetPicker map={singleMap} value={resource?.id ?? ''} disabled={locked || unconfirmed}
+            initialOpen={locateSingle} onClose={() => setLocateSingle(false)} onPick={chooseResource}/>}
+        </div>
+        <label><span>机台</span><input aria-label="机台" readOnly value={active?.machine ?? (sim?'模拟八号机':'八号机')} /></label>
         <label><span>测控配置</span><input aria-label="测控配置" readOnly value={adapter?.name ?? adapter?.id ?? '正在读取…'} /></label>
+        {creating && simProfile && <label className="mw-wide"><span>实验方法</span>
+          <select aria-label="科学实验方法" disabled={locked || unconfirmed} value={profileMethod} onChange={e => {
+            const next = methods.find(item => item.procedureId === e.target.value);
+            const prefix = resourceId ? resourceId+' · ' : '';
+            if (!name || (method && name === prefix+method.label+' · 模拟')) setName(next ? prefix+next.label+' · 模拟' : '');
+            setProfileMethod(e.target.value);
+          }}>
+            <option value="">选择实验方法</option>
+            {methods.filter(item => simulatedProfileMethods[simProfile].includes(item.procedureId)).map(item =>
+              <option key={item.procedureId} value={item.procedureId} disabled={item.capability !== 'available'}>{item.label}</option>)}
+          </select>
+        </label>}
+        {singleMap && resource && <div className="mw-wide">
+          <SimulationQubitStats qubit={singleMap.chip.qubits?.find(q=>q.id===resource.id)} neighborIds={neighbors(singleMap.edges, resource.id)}/>
+        </div>}
         {active && <label className="mw-wide"><span>实验方法</span><select aria-label="实验方法" value={selected?.id ?? ''} disabled={locked} onChange={event => onSelectNode(event.target.value)}>{active.nodes.map(item => <option key={item.id} value={item.id}>{item.label} · {item.qubits || active.target}</option>)}</select></label>}
       </div>
       {creating && choice?.kind === 'method' && (choice.templateName === 'ReadoutFreqDip' || choice.templateName === 'ReadoutFreqMulti') &&
         <button type="button" className="secondary mw-sample-link" onClick={() => openSample(choice.templateName)}>查看历史样例</button>}
       {creating && chipError && <p role="alert" className="mw-scan-error">芯片版本读取失败：{chipError}</p>}
       {creating && method && method.capability!=='available' && <p role="status" className="mw-scan-error">此实验尚未接入当前执行器，不能创建可运行任务。</p>}
-      {creating && chipVersion && <ChipTopology key={chipVersionId} scope={chipVersionId} topology={chipVersion.topology} qubits={chipVersion.qubits} selectedResourceId={resource?.id??''} disabled={locked||!procedureId} onSelect={id=>{const target=topologyExecutionTarget(chipVersion.topology,chipVersion.qubits??[],id);if(target.resourceId)chooseResource(target.resourceId);else setLocalError(target.reason??'此比特仅供浏览');}}/>}
-      {creating && procedureId && <ManualCreationParameters procedureId={procedureId} bounds={method?.parameterBounds??catalog?.parameterBounds} values={creationValues} onChange={setCreationValues} disabled={locked}/>}
-      {creating && <p className="cd-note">流程：参数配置 → 数据采集 → 结果分析 → 结果与验收。所选实验的前置测量仍由控制器检查。</p>}
+      {creating && !singleMap && chipVersion && <ChipTopology key={chipVersionId} scope={chipVersionId} topology={chipVersion.topology} qubits={chipVersion.qubits} selectedResourceId={resource?.id??''} disabled={locked||!procedureId} onSelect={id=>{const target=topologyExecutionTarget(chipVersion.topology,chipVersion.qubits??[],id);if(target.resourceId)chooseResource(target.resourceId);else setLocalError(target.reason??'此比特仅供浏览');}}/>}
+      {creating && !simProfile && procedureId && <ManualCreationParameters procedureId={procedureId} bounds={method?.parameterBounds??catalog?.parameterBounds} values={creationValues} onChange={setCreationValues} disabled={locked}/>}
+      {creating && !simProfile && <p className="cd-note">{sim ? '使用模拟芯片参数生成曲线。此工作区不会连接真实仪器。' : '流程：参数配置 → 数据采集 → 结果分析 → 结果与验收。所选实验的前置测量仍由控制器检查。'}</p>}
       </>}
       {creating&&executionSetup!=='classic'&&chipError&&<p role="alert" className="mw-scan-error">配置读取失败：{chipError}</p>}
       {creating && unconfirmed && <div className="mw-create-recovery"><p role="status">{creationCheck || '使用原始芯片、参数和同一操作号恢复创建回执；若上次未创建，将恢复该草稿。不会启动测量。'}</p><div><button className="secondary" disabled={locked} onClick={() => void checkCreation()}>核查创建结果</button></div></div>}
       <footer><span>{creating ? '下一步创建草稿' : `${active?.nodes.length ?? 0} 项实验方法`}</span><button className="primary" disabled={locked || dirty || !!pointBlock || (creating ? unconfirmed||(executionSetup!=='classic'?!scienceDraft:!resource || !name.trim() || !method || method.capability!=='available' || !!(chipVersionId&&!deploymentVersion)) : !active || !selected)} onClick={() => void next()}>{pending ? '正在创建…' : '下一步'}<ArrowRight size={14} /></button></footer>
       </>}
+    </section> : active?.simulationManual && selected ? <section className="cd-panel" aria-label="手动模拟结果">
+      <header><h3>{active.target} · {selected.label}</h3><button className="secondary" onClick={()=>setStep(0)}>上一步</button></header>
+      <p className="cd-note">SIM-20 · 本机合成数据，仅用于演示。</p>
+      {active.experiment === 'two' && active.topologyRun ? <p className="cd-note">
+        {active.topologyRun.couplerId ? '耦合器 ' + active.topologyRun.couplerId + ' · ' + active.topologyRun.couplerLine : '直连比特对'}
+        {' · 单项测试 · 1 个步骤'}
+      </p> : <details open={!selected.result}><summary>模拟参数</summary><div className="mw-object-fields">
+        {buildManualParameterFields(catalog?.parameterBounds??{}, Object.keys(selected.parameters??{})).filter(field=>typeof selected.parameters?.[field.key]==='number').map(field=>
+          <label key={field.key}><span>{field.label} {field.unit}</span><input readOnly value={Number((Number(selected.parameters?.[field.key]) / 10**field.exponent).toPrecision(9))}/></label>)}
+      </div></details>}
+      {selected.result ? <RealResult result={selected.result}/> : <button className="primary" disabled={locked||!['draft','paused'].includes(active.status)} onClick={()=>void onAction(active.status==='paused'?'resume':'start')}><Play size={14}/>{active.status==='draft'?'运行模拟':active.status==='paused'?'继续模拟':engineLabel(active.engineState)}</button>}
     </section> : active && selected ? <ManualConfiguration key={active.id} {...props} workflow={active} node={selected} busy={locked} dirty={dirty} onDirty={dirtyChanged} onSelectNode={id => { if (!locked && !dirtyRef.current && active.nodes.some(item => item.id === id)) onSelectNode(id); }} onAction={act} onPrevious={() => { if (!locked && !dirtyRef.current) setStep(0); }} /> : <EmptyState title="请选择实验任务" />}
   </div>
   </main>;

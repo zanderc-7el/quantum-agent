@@ -6,6 +6,7 @@ import {
   newReferenceDraft, parseReferenceDraft, referenceDraftIssue, referenceValue, removeReferenceTarget, setReferenceValue,
 } from '../lib/manualReferenceDraft';
 import type { ReferenceDraft } from '../lib/manualReferenceDraft';
+import ManualTargetPicker, { type ManualMap } from './ManualTargetPicker';
 import './manual-reference-editor.css';
 
 const scopeNames: Record<number, string> = { 0: '实验对象', 2: 'JPA', 3: '比特组', 4: '量子比特', 5: '耦合器' };
@@ -33,16 +34,25 @@ function Fields({ fields, draft, scope, target, update }: {
   })}</div>;
 }
 
-function TargetEditor({ scope, targets, selected, onSelect, onAdd, onRemove }: {
-  scope: number; targets: string[]; selected: string;
+function TargetEditor({ scope, map, coupler, targets, selected, onSelect, onAdd, onRemove }: {
+  map?: ManualMap; coupler: boolean; scope: number; targets: string[]; selected: string;
   onSelect(name: string): void; onAdd(name: string): void; onRemove(name: string): void;
 }) {
   const [name, setName] = useState('');
   const label = scopeNames[scope] ?? '对象';
-  const example = scope === 5 ? 'C39_38' : scope === 3 ? 'QGroup1' : scope === 2 ? '输入 JPA 名称' : 'Q11';
+  const presets = scope === 3 ? ['QGroup1','QGroup2','QGroup3','QGroup4']
+    : scope === 2 ? ['JPA1','JPA2','JPA3','JPA4'] : undefined;
+  const example = coupler ? (map ? 'C10' : 'C39_38') : scope === 3 ? 'QGroup1' : scope === 2 ? '输入 JPA 名称' : 'Q11';
   return <div className="mre-targets">
+    {map && presets && <label className="mre-field"><span>从模拟芯片添加{label}</span>
+      <select aria-label={'模拟'+label} value="" onChange={event=>{if(event.target.value)onAdd(event.target.value)}}>
+        <option value="">选择{label}</option>
+        {presets.map(id => <option key={id}>{id}</option>)}
+      </select></label>}
     <form onSubmit={e => { e.preventDefault(); if (name.trim()) { onAdd(name.trim()); setName(''); } }}>
       <label><span>{label}名称</span><input maxLength={80} value={name} placeholder={example} onChange={e => setName(e.target.value)}/></label>
+      {map && (scope === 0 || scope === 4 || scope === 5) &&
+        <ManualTargetPicker map={map} coupler={coupler} value={name.trim() || selected} onPick={setName}/>}
       <button type="submit" className="secondary" disabled={!name.trim()}>添加对象</button>
     </form>
     {targets.length > 0 && <div className="mre-target-list" role="group" aria-label={`${label}列表`}>
@@ -53,6 +63,7 @@ function TargetEditor({ scope, targets, selected, onSelect, onAdd, onRemove }: {
 }
 
 export interface ManualReferenceEditorProps {
+  map?: ManualMap;
   template: ReferenceExperiment;
   projectId?: string;
   onDirtyChange(dirty: boolean): void;
@@ -65,7 +76,7 @@ export function ManualReferenceDraftForm({ templateName, ...props }: Omit<Manual
   return <ManualReferenceEditor key={templateName} template={template} {...props}/>;
 }
 
-export default function ManualReferenceEditor({ template, projectId, onOpenReplay, onDirtyChange }: ManualReferenceEditorProps) {
+export default function ManualReferenceEditor({ template, map, projectId, onOpenReplay, onDirtyChange }: ManualReferenceEditorProps) {
   const storageKey = `qcal.manualReference.v1:${encodeURIComponent(projectId ?? '')}:${template.id}`;
   const [saved, setSaved] = useState(() => {
     try { return parseReferenceDraft(localStorage.getItem(storageKey), template); }
@@ -96,7 +107,8 @@ export default function ManualReferenceEditor({ template, projectId, onOpenRepla
     const targets = draft.targets[scope] ?? [];
     const selected = selectedTargets[scope] ?? targets[0] ?? '';
     const select = (name: string) => setSelectedTargets(prev => ({ ...prev, [scope]: name }));
-    return <TargetEditor scope={scope} targets={targets} selected={selected} onSelect={select} onAdd={name => {
+    const coupler = scope === 5 || (!!map && scope === 0 && template.category === 'coupler');
+    return <TargetEditor map={map} coupler={coupler} scope={scope} targets={targets} selected={selected} onSelect={select} onAdd={name => {
       if (!targets.includes(name)) change({ ...draft, targets: { ...draft.targets, [scope]: [...targets, name] } });
       select(name);
     }} onRemove={name => {

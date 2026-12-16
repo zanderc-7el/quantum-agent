@@ -6,6 +6,20 @@ Python 控制器是唯一实验状态源。会员模型提出受约束的方案�
 
 源码不含本机 EXE、登录态、原始采集、数据库、日志或阶段 PPT。启动软件不会自动下发测量。
 
+## SIM-20 拓扑选测
+
+在仓库根目录用 Node.js 24 和 Python 3.12 运行以下命令。模拟服务只监听本机，使用独立的 `data/sim-20/platform.sqlite`。常规桌面端启动方式保持不变。
+
+```sh
+npm --prefix frontend ci
+npm --prefix frontend run build
+python -m backend.local_simulation --port 8785
+```
+
+打开[实验任务](http://127.0.0.1:8785/#dashboard)，点「新建工作流」，选择「双比特校准」，在菱形图中点 C10 选中 Q10 和 Q11。点「创建并运行」可查看 23 步 CZ 模拟和报告。所有曲线均为合成数据，不能用于真机验收。详见[拓扑选测与手动实验](docs/topology-testing.md)。
+
+可用 `npm --prefix frontend test` 和 `python -m unittest tests.test_local_simulation tests.test_topology_runs tests.test_http tests.test_human_reports tests.test_server_exclusive_bind tests.test_surface_code` 验证。
+
 ## 手动实验
 
 在桌面侧栏打开「手动实验」，或在本机服务打开 [手动实验工作区](http://127.0.0.1:8765/#manual)。

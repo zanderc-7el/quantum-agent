@@ -76,7 +76,12 @@ export interface ExperimentNode {
   telemetry?: { rowNumber?: number; completedRows?: number; totalRows?: number; jobIndex?: number; jobCount?: number; jobProgress?: number; progress?: number; progressBasis?: string; message?: string; prob_hz?: number; drive_hz?: number; [key: string]: unknown };
   editableParameterKeys?: string[];
 }
+export interface SimulationCoupler { id: string; edgeId: string; controlLine: string }
 export interface Workflow {
+  campaignId?: string | null;
+  topologyRun?: { chipVersionId: string; deploymentVersionId: string; edgeId?: string | null; couplerId?: string; couplerLine?: string; protocol: string };
+  simulation?: boolean;
+  simulationManual?: boolean;
   workflowComplete?: boolean;
   biasStartRequirements?: Record<string, BiasStartRequirement>;
   manualExperiment?: { procedureId: string; nodeId: string; parameters?: Record<string, unknown> };
@@ -183,7 +188,7 @@ export interface MeasurementResult {
   stale?: boolean;
   partial?: boolean;
   verificationPending?: boolean;
-  dataKind: "historical" | "real";
+  dataKind: "historical" | "real" | "simulated";
   sourceRunId?: string; acquiredAt?: string;
   metrics: Record<string, number | null>; units?: Record<string, string>;
   quality: { status: "passed" | "failed" | "unverified"; reasons: string[] };
@@ -232,7 +237,12 @@ export interface ScienceExecutionScope { chipVersionId?: string | null; deployme
 export interface ScienceExecutionMethod { procedureId: string; label: string; capability: string; reason?: string; executionProfile?: string; scienceSourceRoles: string[]; scienceSourceRolesByMode?: Record<string, string[]>; parameterKeysByMode?: Record<string, string[]>; scienceSourceMethods?: Record<string, string[]>; parameterBounds: Record<string, ScienceParameterBound>; parameterDefaults?: Record<string, number | string | number[]>; }
 export interface ScienceExecutionCatalog { executionProfile: string; configurationBinding: ScienceExecutionScope & {adapterProfileHash?: string;observedResourceBinding?:ObservedResourceBinding;identityLabel?:string}; observedResourceBinding?:ObservedResourceBinding; manualMethods: ScienceExecutionMethod[]; preflight?: {staticReady?: boolean; reason?: string;missingFields?:Record<string,string[]>}; capabilities?: {procedures?: Record<string, {available?: boolean; reason?: string; status?: string}>}; adapter?: AdapterIdentity; }
 export type ParameterBounds = Record<string, ParameterBound>;
-export interface Catalog { blueprint: { version: string; nodes: ExperimentNode[]; edges: NonNullable<Workflow["edges"]> }; resources: Resource[]; rules: Rule[]; capabilities: unknown; adapter?: AdapterIdentity; parameterBounds?: ParameterBounds; coverage?: { realDefault?: WorkflowCoverage; main?: string; full?: string; working_point?: string }; workingPointCoverage?: WorkingPointCoverage; stages?: { id: string; label: string; capability?: string; reason?: string; requiresHardwareConfirmation?: boolean; blueprintVersion?: string; adapter?: AdapterIdentity }[]; }
+export interface Catalog {
+  localSimulation?: boolean;
+  simulationCouplers?: SimulationCoupler[];
+  simulationChip?: import('./lib/workspaceGateway').Configuration;
+  simulationWiring?: import('./lib/workspaceGateway').Configuration;
+  blueprint: { version: string; nodes: ExperimentNode[]; edges: NonNullable<Workflow["edges"]> }; resources: Resource[]; rules: Rule[]; capabilities: unknown; adapter?: AdapterIdentity; parameterBounds?: ParameterBounds; coverage?: { realDefault?: WorkflowCoverage; main?: string; full?: string; working_point?: string }; workingPointCoverage?: WorkingPointCoverage; stages?: { id: string; label: string; capability?: string; reason?: string; requiresHardwareConfirmation?: boolean; blueprintVersion?: string; adapter?: AdapterIdentity }[]; }
 export type RemoteAction = WorkflowAction | "run_step" | "backtrack" | "confirm_hardware" | "reconcile" | "decide";
 export type WorkflowAction =
   | "start"
