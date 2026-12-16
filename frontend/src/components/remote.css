@@ -186,3 +186,6 @@
 .local-archive-panel table { width:100%; border-collapse:collapse; text-align:left; margin-bottom:12px; }
 .local-archive-panel td,.local-archive-panel th { border-top:1px solid var(--line); padding:10px 8px; font-weight:400; font-size:11px; }
 .local-archive-panel td>small { display:block; margin-top:4px; }
+
+.sim-stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px;padding:12px 14px;background:var(--bg);border-radius:8px;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}
+.sim-stats strong {color:var(--accent, #50c6bf)}

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { ChevronRight, Search, X } from 'lucide-react';
 import type { Catalog } from '../types';
 import { catalogManualMethods } from '../lib/manualExperimentDraft';
+import { manualPairTests, type ManualPairTest } from '../lib/topologyTesting';
 import { referenceCategories, referenceExperiments, referenceSubcategories } from '../lib/manualReferenceCatalog';
 import { parseReferenceDraft } from '../lib/manualReferenceDraft';
 import './manual-reference-editor.css';
@@ -10,6 +11,7 @@ type ProfileId = 'science-v3' | 'science-v3-irb' | 'science-shape-repeat5' | 'sc
 export type ManualTypeChoice =
   | { kind: 'reference'; name: string }
   | { kind: 'method'; id: string; label: string; templateName?: string }
+  | { kind: 'pair'; id: ManualPairTest; label: string }
   | { kind: 'profile'; id: ProfileId; label: string };
 
 const profiles: { id: ProfileId; label: string }[] = [
@@ -21,7 +23,7 @@ const profiles: { id: ProfileId; label: string }[] = [
 const templates = referenceExperiments.filter(item => item.enabled);
 const platformCategory = { id: 'platform', label: '平台方法' };
 
-type Purpose = 'all' | 'local' | 'saved';
+type Purpose = 'all' | 'local' | 'saved' | 'simulation';
 
 type Option = {
   key: string;
@@ -39,6 +41,7 @@ type Option = {
 
 function typeOptions(catalog: Catalog | undefined, includeProfiles: boolean): Option[] {
   const methods = catalogManualMethods(catalog);
+  const methodLabel = catalog?.localSimulation ? '本机模拟' : '平台实测';
   const owners = catalog?.blueprint?.nodes ?? [];
   const options: Option[] = templates.map(item => {
     const owner = owners.find(node => 'source_function' in node && node.source_function === item.name);
@@ -49,7 +52,7 @@ function typeOptions(catalog: Catalog | undefined, includeProfiles: boolean): Op
       category: item.category, subcategory: item.subcategory, title: item.name, templateName: item.name,
       description: item.description,
       keywords: [item.number, item.subcategoryLabel, method?.label, method?.procedureId].join(' '),
-      status: available ? '平台实测 · ' + method.label : '本地草稿',
+      status: available ? methodLabel + ' · ' + method.label : '本地草稿',
       choice: available ? { kind: 'method', id: method.procedureId, label: method.label, templateName: item.name }
         : { kind: 'reference', name: item.name },
     };
@@ -60,9 +63,18 @@ function typeOptions(catalog: Catalog | undefined, includeProfiles: boolean): Op
       key: 'method:' + method.procedureId, methodId: method.procedureId, templateName,
       choice: { kind: 'method', id: method.procedureId, label: method.label, ...(templateName && { templateName }) },
       category: 'platform', subcategory: 'standard', title: method.label, description: method.procedureId,
-      keywords: ['常规方法', templateName].join(' '), status: method.capability === 'available' ? '平台实测' : '当前执行器未接入',
+      keywords: ['常规方法', templateName].join(' '), status: method.capability === 'available' ? methodLabel : '当前执行器未接入',
       disabled: method.capability !== 'available',
     });
+  }
+  if (catalog?.localSimulation && catalog.simulationChip && catalog.simulationWiring) {
+    for (const { id, label, description } of manualPairTests) {
+      options.push({
+        key: 'pair:' + id, category: 'platform', subcategory: 'pair', title: label,
+        description, keywords: '双比特 耦合器 拓扑 ' + id, status: '本机模拟',
+        choice: { kind: 'pair', id, label },
+      });
+    }
   }
   if (includeProfiles) {
     for (const profile of profiles) options.push({
@@ -96,26 +108,35 @@ export default function ManualTypePicker({ catalog, includeProfiles, selection, 
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
   const options = typeOptions(catalog, includeProfiles);
-  const selected = options.find(item => matchesSelection(item, selection));
+  const sim = catalog?.localSimulation && includeProfiles;
+  const [purpose, setPurpose] = useState<Purpose>(
+    sim && (selection?.kind === 'method' || selection?.kind === 'pair') ? 'simulation' : 'all',
+  );
+  const simulations = purpose === 'simulation';
+  const templatesOnly = purpose === 'local' || purpose === 'saved';
+  const selected = options.find(item => (!simulations || item.category === 'platform') && matchesSelection(item, selection));
   const categories = [...referenceCategories];
   const subcategories = [...referenceSubcategories];
   if (options.some(item => item.category === 'platform')) {
     categories.unshift(platformCategory);
-    if (options.some(item => item.subcategory === 'standard')) subcategories.push({ id: 'standard', category: 'platform', label: '常规方法' });
-    if (includeProfiles) subcategories.push({ id: 'profiles', category: 'platform', label: '专用配置' });
+    if (!sim || simulations) {
+      if (options.some(item => item.subcategory === 'standard')) subcategories.push({ id: 'standard', category: 'platform', label: '常规方法' });
+      if (options.some(item => item.subcategory === 'pair')) subcategories.push({ id: 'pair', category: 'platform', label: '双比特与耦合器' });
+    }
+    if (includeProfiles && !simulations) subcategories.push({ id: 'profiles', category: 'platform', label: '专用配置' });
   }
-  const defaultCategory = options.some(item => item.subcategory === 'standard' && !item.disabled) ? 'platform' : referenceCategories[0].id;
+  const defaultCategory = sim || options.some(item => item.subcategory === 'standard' && !item.disabled) ? 'platform' : referenceCategories[0].id;
   const [category, setCategory] = useState(selected?.category ?? defaultCategory);
   const subgroups = subcategories.filter(item => item.category === category);
   const [subcategory, setSubcategory] = useState<string | undefined>(selected?.subcategory ?? subgroups[0]?.id);
   const [query, setQuery] = useState('');
-  const [purpose, setPurpose] = useState<Purpose>('all');
   const [saved] = useState(savedTemplates);
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const searching = words.length > 0 || purpose === 'saved';
   const seenMethods = new Set<string>();
   const visible = options.filter(item => {
-    if (purpose !== 'all' && item.category === 'platform') return false;
+    if (templatesOnly && item.category === 'platform') return false;
+    if (simulations && (item.category !== 'platform' || item.choice.kind === 'profile')) return false;
     if (purpose === 'saved' && (!item.templateName || !saved.has(item.templateName))) return false;
     if (!searching) return item.category === category && item.subcategory === subcategory;
     const categoryName = categories.find(group => group.id === item.category)?.label;
@@ -141,17 +162,19 @@ export default function ManualTypePicker({ catalog, includeProfiles, selection, 
       <label>用途<select aria-label="实验类型用途" value={purpose} onChange={e => {
         const next = e.target.value as Purpose;
         setPurpose(next);
-        if (next !== 'all' && category === 'platform') {
+        if (next === 'simulation' || (sim && next === 'all')) {
+          setCategory('platform'); setSubcategory(next === 'simulation' ? 'standard' : 'profiles');
+        } else if (next !== 'all' && category === 'platform') {
           const first = referenceCategories[0].id;
           setCategory(first); setSubcategory(referenceSubcategories.find(item => item.category === first)?.id);
         }
       }}>
-        <option value="all">全部类型</option><option value="local">本地模板</option><option value="saved">已存草稿</option>
+        <option value="all">全部类型</option>{sim && <option value="simulation">本机模拟</option>}<option value="local">本地模板</option><option value="saved">已存草稿</option>
       </select></label>
     </div>
     <div className={searching ? 'mre-browser mre-results' : 'mre-browser'}>
       {!searching && <>
-        <section aria-label="一级分类"><h3>一级分类</h3>{categories.filter(item => purpose === 'all' || item.id !== 'platform').map(item =>
+        <section aria-label="一级分类"><h3>一级分类</h3>{categories.filter(item => purpose === 'all' || (item.id === 'platform') === simulations).map(item =>
           <button type="button" key={item.id} aria-pressed={category === item.id} onClick={() => {
             setCategory(item.id); setSubcategory(subcategories.find(child => child.category === item.id)?.id);
           }}><span><strong>{item.label}</strong>{item.id !== 'platform' && <small>{item.id}</small>}</span><ChevronRight size={14}/></button>)}</section>
@@ -162,7 +185,7 @@ export default function ManualTypePicker({ catalog, includeProfiles, selection, 
       <section aria-label="可选实验"><h3>{searching ? '搜索结果' : '实验类型'} · {visible.length}</h3>
         {visible.map(item => <button type="button" key={item.key}
           disabled={item.disabled} title={item.title} aria-pressed={matchesSelection(item, selection) || false}
-          onClick={() => onChoose(purpose !== 'all' && item.templateName ? { kind: 'reference', name: item.templateName } : item.choice)}>
+          onClick={() => onChoose(templatesOnly && item.templateName ? { kind: 'reference', name: item.templateName } : item.choice)}>
           <span><strong>{item.title}</strong>{item.description && <small>{item.description}</small>}
             <small>{purpose === 'saved' ? '恢复本地草稿' : purpose === 'local' ? '本地草稿' : item.status}</small>
             {purpose !== 'saved' && item.templateName && saved.has(item.templateName) && <small className="mre-saved">已存草稿</small>}

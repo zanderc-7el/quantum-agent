@@ -1,4 +1,5 @@
 import type { AdapterIdentity, AppState, Catalog, CreateWorkflowInput, NodeDetail, Policy, ReadoutWithdrawalRequest, RbDiagnosticInspection, RbDiagnosticRequest, RemoteAction, Workflow } from "../types.ts";
+import type { TopologyRequest, Receipt } from "./topologyTesting.ts";
 import type { WorkflowGateway } from "./gateway.ts";
 import type { User } from "./auth.ts";
 import type { MembershipModelCatalog, MembershipStatus, SendCodeResult } from "./account.ts";
@@ -23,6 +24,7 @@ export class ApiError extends Error {
   }
 }
 export interface RemoteGateway extends WorkflowGateway {
+  launchTopology(input: TopologyRequest): Promise<Receipt>;
   session(refresh?: boolean): Promise<LocalSession>;
   catalog(): Promise<Catalog>;
   health(): Promise<Health>;
@@ -161,6 +163,7 @@ export function createRemoteGateway(options: { fetch?: typeof fetch; eventSource
       }) };
       return snapshot.workflows;
     },
+    launchTopology: input => write<Receipt>("/simulation/topology-runs", "POST", input, options.commandTimeoutMs ?? 30000),
     async create(input: CreateWorkflowInput) { const value = await write<Workflow>("/workflows", "POST", input); acceptWorkflow(value); return value; },
     act: command,
     async parameters(id, nodeId, expectedRevision, parameters, clearSpectrumDriveOverrides) {

@@ -24,7 +24,7 @@ const catalog = {
     { procedureId: 'extra', label: '其他测量', capability: 'available' },
   ],
 };
-function picker() {
+function picker(overrides = {}) {
   const state: unknown[] = [];
   let cursor = 0;
   const hooks = { ...React, useId: () => 'picker', useEffect() {}, useRef: () => ({ current: null }),
@@ -42,7 +42,7 @@ function picker() {
   }
   function render() {
     cursor = 0;
-    return elements(module.exports.default({ catalog, includeProfiles: true, onChoose: (type: ManualTypeChoice) => chosen.push(type) }));
+    return elements(module.exports.default({ catalog: { ...catalog, ...overrides }, includeProfiles: true, onChoose: (type: ManualTypeChoice) => chosen.push(type) }));
   }
   return {
     chosen, rows: () => render().filter(el => el.type === 'button' && el.props.title).map(el => el.props),
@@ -62,6 +62,36 @@ test('platform category retains the original method list and search deduplicates
     p.rows()[0].onClick();
     assert.equal(p.chosen.pop()?.kind, 'method');
   }
+});
+
+test('offline picker keeps the four original profiles on entry and exposes simulations through the purpose filter', () => {
+  const p = picker({localSimulation: true, simulationChip: {}, simulationWiring: {}});
+  const profiles = ['形状 / DRAG / SHELVE 实测', 'X/2 DRAG / 独立 IRB', '五脉冲形状标定与门验证', '偏置扫描 / 工作点核查'];
+  assert.deepEqual(p.rows().map(row => row.title), profiles);
+  p.rows()[0].onClick();
+  assert.equal(p.chosen.pop()?.kind, 'profile');
+  p.change('实验类型用途', 'simulation');
+  assert.deepEqual(p.rows().map(row => row.title), ['查找读出腔', '多腔测量', '其他测量']);
+  assert.equal(p.rows()[1].disabled, true);
+  p.rows()[0].onClick();
+  assert.equal(p.chosen.pop()?.kind, 'method');
+  p.change('实验类型用途', 'all');
+  assert.deepEqual(p.rows().map(row => row.title), profiles);
+});
+
+test('manual pair tests are searchable only in the wired simulator and never start a full workflow', () => {
+  for (const props of [{}, {localSimulation: true}, {simulationChip: {}, simulationWiring: {}}]) {
+    const p = picker(props);
+    p.change('搜索实验类型', 'tq_xeb');
+    assert.equal(p.rows().length, 0);
+  }
+  const p = picker({localSimulation: true, simulationChip: {}, simulationWiring: {}});
+  p.change('搜索实验类型', '拓扑 tq_');
+  assert.deepEqual(p.rows().map(row => row.title), ['双比特 XEB', 'CZ Chevron', '耦合器闲置点扫描']);
+  p.rows()[2].onClick();
+  assert.deepEqual(p.chosen.pop(), {kind: 'pair', id: 'tq_exchange_off', label: '耦合器闲置点扫描'});
+  p.change('实验类型用途', 'local');
+  assert.equal(p.rows().length, 0);
 });
 
 test('local templates include available native methods before any local draft is saved', () => {

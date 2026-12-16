@@ -3,8 +3,8 @@ import { rbDiagnosticMarker } from "./rbDiagnostic.ts";
 import { engineLabel } from "./runtimeLabels.ts";
 
 export const policyLabels = { strict: "人工逐步", threshold: "异常时决策", autopilot: "智能运行" };
-export const isManualWorkflow = (workflow: Pick<Workflow, "mode" | "policy">) => workflow.mode === "real" && workflow.policy === "strict";
-export const workflowPolicyLabel = (workflow: Pick<Workflow, "mode" | "policy">) => workflow.mode === "replay" ? "历史回放" : policyLabels[workflow.policy];
+export const isManualWorkflow = (workflow: Pick<Workflow, "mode" | "policy" | "simulationManual">) => !!workflow.simulationManual || (workflow.mode === "real" && workflow.policy === "strict");
+export const workflowPolicyLabel = (workflow: Pick<Workflow, "mode" | "policy" | "simulation">) => workflow.simulation ? "离线模拟" : workflow.mode === "replay" ? "历史回放" : policyLabels[workflow.policy];
 const freshPassed = (node?: ExperimentNode) => !!node?.result && node.result.dataKind === "real" && node.result.quality?.status === "passed" && !node.result.stale && !node.result.partial && !node.result.verificationPending;
 const awaitingAcceptance = (workflow: Workflow) => workflow.engineState === "awaiting_acceptance" || workflow.nodes.some(node => node.engineState === "awaiting_acceptance");
 
