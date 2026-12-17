@@ -30,10 +30,10 @@ test('manual creation synchronizes topology and select, rejects draft aliases, a
  all(view.render(props)).find(n=>n.props.onChoose && 'includeProfiles' in n.props).props.onChoose({kind:'method',id:'ro_resonator_survey',label:'找腔'});
  tree=view.render(props);field(tree,'手动实验芯片版本').onChange({target:{value:'c1'}});tree=view.render(props);
  field(tree,'实验对象').onChange({target:{value:'Q1'}});tree=view.render(props);assert.equal(diagram(tree).selectedResourceId,'Q1');
- diagram(tree).onSelect('Q2');tree=view.render(props);assert.equal(field(tree,'实验对象').value,'Q2');assert.equal(diagram(tree).selectedResourceId,'Q2');
- for(const id of ['draft','ghost','alias']){diagram(tree).onSelect(id);tree=view.render(props);assert.equal(field(tree,'实验对象').value,'Q2');assert.match(text(tree),/仅供浏览/);}
+ diagram(tree).onSelect('Q2');tree=view.render(props);assert.equal(field(tree,'实验对象').value,'');assert.deepEqual(diagram(tree).multiple.targets.qubits,['Q1','Q2']);assert.equal(diagram(tree).selectedResourceId,'Q2');
+ for(const id of ['draft','ghost','alias']){diagram(tree).onSelect(id);tree=view.render(props);assert.equal(field(tree,'实验对象').value,'');assert.deepEqual(diagram(tree).multiple.targets.qubits,['Q1','Q2']);assert.match(text(tree),/仅供浏览/);}
  const draftOption=all(tree).find(x=>x.type==='option'&&x.props.value==='draft');assert.equal(draftOption.props.disabled,true);
- field(tree,'实验对象').onChange({target:{value:'draft'}});tree=view.render(props);assert.equal(field(tree,'实验对象').value,'Q2');
+ field(tree,'实验对象').onChange({target:{value:'draft'}});tree=view.render(props);assert.equal(field(tree,'实验对象').value,'');assert.deepEqual(diagram(tree).multiple.targets.qubits,['Q1','Q2']);
  field(tree,'实验对象').onChange({target:{value:'no-coordinate'}});tree=view.render(props);assert.equal(field(tree,'实验对象').value,'no-coordinate');
  field(tree,'手动实验芯片版本').onChange({target:{value:'c2'}});tree=view.render(props);assert.equal(field(tree,'实验对象').value,'');assert.equal(diagram(tree).selectedResourceId,'');assert.equal(diagram(tree).scope,'c2');
  field(tree,'手动实验接线版本').onChange({target:{value:'d1'}});tree=view.render(props);diagram(tree).onSelect('Q1');tree=view.render(props);field(tree,'实验名称').onChange({target:{value:'只创建草稿'}});tree=view.render(props);const next=all(tree).find(x=>x.type==='button'&&text(x).startsWith('下一步'));assert.equal(next.props.disabled,false);next.props.onClick();await tick();assert.equal(requests.length,1);assert.deepEqual(requests[0].resourceIds,['Q1']);assert.equal(requests[0].chipVersionId,'c2');assert.equal(requests[0].deploymentVersionId,'d1');assert.equal(requests[0].machine,'测试机台二');
@@ -60,4 +60,59 @@ test('campaign topology adds only confirmed targets while preserving independent
  diagram(tree).onSelect('draft');tree=view.render(props);const draft=all(checks(tree).find(x=>text(x).startsWith('draft'))).find(x=>x.type==='input');assert.equal(draft.props.checked,false);assert.equal(draft.props.disabled,true);
  field(tree,'芯片版本').onChange({target:{value:'c2'}});tree=view.render(props);assert.equal(all(checks(tree)[0]).find(x=>x.type==='input').props.checked,false);
  view.close();
+});
+
+test('a persistent group projects to independent Rabi and T1 drafts with separate inputs and receipt-safe retries', async t => {
+  const view = harness('ManualExperimentWorkspace');
+  t.after(() => view.close());
+  const pair = {id:'E12',from:'Q1',to:'Q2',kind:'coupling',source:'drawing',confirmation:'confirmed',couplerId:'C12'};
+  const chip = {...chips[0], versions:[{...chips[0].versions[0],topology:{...topology,edges:[pair]}}]};
+  const bounds = {amp_start:{min:0,max:1},amp_stop:{min:0,max:1},drive_length_s:{min:1e-9,max:1e-6},shots:{min:1,max:2000},points:{min:2,max:161}};
+  const methods = ['sq_rabi_amplitude','sq_t1'].map(id => ({procedureId:id,label:id,capability:'available',parameterBounds:bounds}));
+  const requests:any[] = [], selected:string[] = [], locks:boolean[] = [];
+  const props = {
+    workspaceApi:{get:async(path:string)=>path==='/chips'?[chip]:deployments},catalog:{manualMethods:methods},workflows:[],busy:false,
+    onCreate:async(input:any)=>{
+      requests.push(input);
+      if(requests.length===2){input.manualParameters.shots=1;throw Error('lost Q2 receipt');}
+      return {id:'draft-'+input.target,nodes:[]};
+    },
+    onCreationLock:(v:boolean)=>locks.push(v),onSelectWorkflow:(id:string)=>selected.push(id),
+    onAction(){assert.fail('creating a batch must not run any step');},onParameterDirty(){},
+  };
+  const render = () => view.render(props);
+  const click = (label:string) => all(render()).find(e=>e.type==='button' && text(e)===label).props.onClick();
+  const choose = (choice:object) => all(render()).find(e=>e.props.onChoose).props.onChoose(choice);
+  const change = (label:string,value:string) => field(render(),label).onChange({target:{value}});
+  const form = () => all(render()).find(e=>e.props.procedureId && e.props.values).props;
+  render(); await tick();
+  change('手动实验芯片版本','c1');change('手动实验接线版本','d1');
+  const multi = diagram(render()).multiple;
+  multi.onPair(multi.available[0]);
+  click('新建实验');choose({kind:'method',id:'sq_rabi_amplitude',label:'Rabi'});
+  change('实验名称','Rabi');
+  form().onChange({amp_start:'0.1',amp_stop:'0.9',scan_step:'0.2',drive_length_s:'80',shots:'100'});
+  click('更换实验类型');choose({kind:'method',id:'sq_t1',label:'T1'});
+  assert.deepEqual(form().values,{});
+  change('实验名称','T1');form().onChange({shots:'200'});
+  click('更换实验类型');choose({kind:'reference',name:'ReadoutFreqCouplerBias'});
+  const reference=all(render()).find(e=>e.props.templateName==='ReadoutFreqCouplerBias').props;
+  assert.deepEqual(reference.targets.qubits,['Q1','Q2']);
+  assert.equal(reference.targets.pairs[0].coupler,'C12');
+  click('更换实验类型');choose({kind:'method',id:'sq_rabi_amplitude',label:'Rabi'});
+  assert.equal(field(render(),'实验名称').value,'Rabi');assert.equal(form().values.shots,'100');
+  click('下一步');await tick();
+  assert.deepEqual(requests.map(r=>r.resourceIds),[['Q1'],['Q2']]);
+  assert.notEqual(requests[0].operationId,requests[1].operationId);
+  assert.equal(field(render(),'手动实验芯片版本').disabled,true);
+  assert.equal(locks.at(-1),true);
+  click('核查创建结果');await tick();
+  assert.deepEqual(requests[2],{...requests[1],manualParameters:requests[0].manualParameters});
+  assert.deepEqual(selected,['draft-Q2']);
+  assert.ok(requests.every(r=>r.qubits===1 && r.experiment==='single' && r.mode==='real' && r.policy==='strict'));
+  assert.equal(diagram(render()).multiple.targets.pairs[0].coupler,'C12');
+  assert.equal(locks.at(-1),false);
+  click('新建实验');choose({kind:'method',id:'sq_t1',label:'T1'});
+  assert.equal(form().values.shots,'200');
+  assert.equal(field(render(),'实验名称').value,'T1');
 });

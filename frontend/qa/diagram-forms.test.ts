@@ -21,6 +21,50 @@ test('topology form maps only an explicit selected chip resource, and removes in
  tree=render(props());control(tree,'映射资源').onChange({target:{value:'Q2'}});tree=render(props());button(tree,'添加节点').onClick();tree=render(props());button(tree,'添加连线').onClick();assert.equal(value.edges[0].confirmation,'pending');
  tree=render(props());button(tree,'删除节点 Q1').onClick();assert.deepEqual(value.nodes.map((n:any)=>n.resourceId),['Q2']);assert.deepEqual(value.edges,[]);
 });
+test('only explicit coupler mappings are retained and they require renewed confirmation after editing', () => {
+ const render = harness();
+ const resources = ['Q2','Q3','Q4'].map(id=>({id}));
+ let value:any = {
+  nodes:resources.map(({id},x)=>({resourceId:id,x,y:0})),
+  edges:[{id:'C23',from:'Q2',to:'Q3',kind:'coupling',source:'design p3',confirmation:'confirmed'}]
+ };
+ const tree = () => render({kind:'topology',resources,value,onChange(next:any){value=next;}});
+ const edit = (label:string, next:string) => control(tree(), '连线 1 '+label).onChange({target:{value:next}});
+ assert.equal(control(tree(),'连线 1 耦合器编号').value,'');
+ edit('耦合器编号','C-actual');
+ assert.equal(value.edges[0].confirmation,'pending');
+ edit('确认状态','confirmed');
+ assert.equal(JSON.parse(control(tree(),'拓扑 JSON').value).edges[0].couplerId,'C-actual');
+ edit('终点','Q4');
+ assert.equal(value.edges[0].confirmation,'pending');
+ assert.equal(value.edges[0].couplerId,undefined);
+ edit('耦合器编号','C24');
+ edit('类型','readout');
+ assert.equal(value.edges[0].couplerId,undefined);
+ assert.ok(!elements(tree()).some(e=>e.props['aria-label']==='连线 1 耦合器编号'));
+});
+
+test('topology JSON rejects ambiguous couplers and permits a legacy connection without an id mapping', () => {
+ const render = harness();
+ const resources = ['Q2','Q3','Q4'].map(id=>({id}));
+ const nodes = resources.map(({id},x)=>({resourceId:id,x,y:0}));
+ const edge = {id:'edge-1',from:'Q2',to:'Q3',kind:'coupling',source:'design p3',confirmation:'confirmed'};
+ const mapped = {...edge,id:'edge-2',from:'Q3',to:'Q4',couplerId:'C34'};
+ let value:any={nodes,edges:[]};
+ const tree = () => render({kind:'topology',resources,value,onChange(next:any){value=next;}});
+ const apply = (extra:object) => {
+  control(tree(),'拓扑 JSON').onChange({target:{value:JSON.stringify({nodes,edges:[{...edge,...extra},mapped]})}});
+  button(tree(),'应用 JSON 到表单').onClick();
+ };
+ for(const patch of [{couplerId:'C34'},{couplerId:'Q4'},{couplerId:' C23'},{couplerId:null},{couplerId:''},{couplerId:'C'.repeat(129)},{couplerId:'C\n23'},{kind:'flux',couplerId:'C23'}]){
+  apply(patch);
+  assert.deepEqual(value.edges,[]);
+  assert.ok(elements(tree()).some(e=>e.props.role==='alert'&&text(e).includes('耦合器')));
+ }
+ apply({});
+ assert.deepEqual(value.edges,[edge,mapped]);
+});
+
 test('source-image click converts displayed position into original image pixels without making inferred connections',()=>{
  const render=harness();let value:any={nodes:[],edges:[],image:{name:'design.png',dataUrl:'data:image/png;base64,AA==',width:1000,height:500}};const props=()=>({kind:'topology',scope:'a',resources:[{id:'Q1',label:'A'}],value,onChange:(v:any)=>{value=v;}});
  let tree=render(props());control(tree,'映射资源').onChange({target:{value:'Q1'}});tree=render(props());control(tree,'拓扑原图定位').onClick({clientX:260,clientY:145,currentTarget:{getBoundingClientRect:()=>({left:10,top:20,width:500,height:250})}});tree=render(props());button(tree,'添加节点').onClick();assert.equal(value.nodes[0].x,500);assert.equal(value.nodes[0].y,250);assert.deepEqual(value.edges,[]);

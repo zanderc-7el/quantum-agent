@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { isRasterImage, topologySelection } from '../lib/configurationDiagrams';
 import type { ChipTopologyData } from '../lib/configurationDiagrams';
+import type { ManualPair, ManualTargets } from '../lib/manualTargetSession';
 import type { Qubit } from '../lib/workspaceGateway';
 import { diagramSourceLabel } from '../lib/diagramSource';
 import { DiagramSourceEvidence } from './DiagramSource';
 import './configuration-diagrams.css';
 
-export default function ChipTopology({ scope, topology, qubits = [], selectedResourceId, onSelect, disabled = false }: { scope: string; topology?: ChipTopologyData; qubits?: Qubit[]; selectedResourceId?: string; onSelect?(id: string): void; disabled?: boolean }) {
+export default function ChipTopology({ scope, topology, qubits = [], selectedResourceId, onSelect, disabled = false, multiple }: {
+  multiple?: { targets: ManualTargets; available: ManualPair[]; onPair(pair: ManualPair): void };
+  scope: string; topology?: ChipTopologyData; qubits?: Qubit[]; selectedResourceId?: string; onSelect?(id: string): void; disabled?: boolean }) {
   const [selection, setSelection] = useState<{ scope: string; resourceId: string }>();
   const [zoom, setZoom] = useState(1);
   const nodes = (topology?.nodes ?? []).filter(n => Number.isFinite(n.x) && Number.isFinite(n.y));
@@ -14,9 +17,10 @@ export default function ChipTopology({ scope, topology, qubits = [], selectedRes
   const image = isRasterImage(topology?.image) ? topology.image : undefined;
   const xs = nodes.map(n => n.x), ys = nodes.map(n => n.y);
   const minX = Math.min(...xs), minY = Math.min(...ys);
-  const rangeX = Math.max(...xs) - minX || 1, rangeY = Math.max(...ys) - minY || 1;
+  const maxX = Math.max(...xs), maxY = Math.max(...ys);
+  const rangeX = maxX - minX || 1, rangeY = maxY - minY || 1;
   const scale = Math.min(530 / rangeX, 240 / rangeY);
-  const pos = (id: string) => { const n = nodes.find(n => n.resourceId === id); return n ? image ? {x:n.x,y:n.y} : { x: 315 + (n.x - minX - rangeX/2) * scale, y: 165 + (n.y - minY - rangeY/2) * scale } : undefined; };
+  const pos = (id: string) => { const n = nodes.find(n => n.resourceId === id); return n ? image ? {x:n.x,y:n.y} : { x: 315 + (n.x - (minX + maxX)/2) * scale, y: 165 + (n.y - (minY + maxY)/2) * scale } : undefined; };
   const radius = image ? Math.min(image.width,image.height)/22 : 20;
   const choose = (id: string) => { if (disabled) return; if (selectedResourceId === undefined) setSelection({scope, resourceId:id}); onSelect?.(id); };
   const qubit = qubits.find(q => q.id === selected.resourceId);
@@ -29,13 +33,43 @@ export default function ChipTopology({ scope, topology, qubits = [], selectedRes
     {!nodes.length && !image ? <p className="cd-missing">尚未提供有来源的设计布局与连线。请导入或录入已核对资料；共用读出总线不代表比特之间有耦合。</p> : <>
       <div className="cd-viewport"><svg viewBox={image?`0 0 ${image.width} ${image.height}`:'0 0 630 330'} style={{width:`${zoom * 100}%`,maxWidth:'none'}} role="group" aria-label="可选择的芯片布局">
         {image&&<image href={image.dataUrl} width={image.width} height={image.height}/>}
-        {(topology?.edges ?? []).map(edge => { const a=pos(edge.from),b=pos(edge.to); if(!a||!b)return null; return <g key={edge.id}><line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={`cd-edge ${edge.confirmation === 'confirmed' && edge.source?.trim() ? 'confirmed' : 'pending'} ${selected.edges.some(e=>e.id===edge.id)?'selected':''}`}><title>{`${edge.kind} · ${edge.confirmation==='confirmed'?'已确认':'待核实'} · ${diagramSourceLabel(edge.source)||'来源未记录'}`}</title></line></g>; })}
-        {nodes.map(n=>{const p=pos(n.resourceId)!;const active=n.resourceId===selected.resourceId;return <g role="button" aria-label={`选择比特 ${n.resourceId}`} aria-pressed={active} aria-disabled={disabled} tabIndex={disabled?-1:0} key={n.resourceId} className={`cd-node ${active?'selected':''} ${selected.neighbors.includes(n.resourceId)?'neighbor':''}`} onClick={()=>choose(n.resourceId)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(n.resourceId);}}}><title>{identityConfirmed(n.resourceId)?`${n.designId?`设计 ${n.designId} → `:''}实测资源 ${n.resourceId}`:`${n.designId?`设计 ${n.designId} · `:''}草稿编号 ${n.resourceId} · 实测身份待核实`}</title><circle cx={p.x} cy={p.y} r={radius}/><text x={p.x} y={p.y+radius/5} style={{fontSize:radius*.6}} textAnchor="middle">{n.resourceId}</text></g>;})}
+        {(topology?.edges ?? []).map(edge => {
+          const a = pos(edge.from), b = pos(edge.to);
+          if (!a || !b) return null;
+          const pair = multiple?.available.find(p => p.edgeId === edge.id);
+          const active = multiple?.targets.pairs.find(p => p.edgeId === edge.id);
+          const highlight = multiple ? !!active : selected.edges.some(e => e.id === edge.id);
+          const line = { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+          const control = (value: ManualPair) => {
+            const choosePair = () => { if (!disabled) multiple?.onPair(value); };
+            return { role: 'button', tabIndex: disabled ? -1 : 0, 'aria-disabled': disabled,
+              'aria-pressed': !!active && value.coupler === active.coupler, onClick: choosePair,
+              onKeyDown: (event: React.KeyboardEvent) => {
+                if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choosePair(); }
+              } };
+          };
+          const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
+          const width = Math.max(2, (pair?.coupler?.length ?? 0) * .34 + .6) * radius;
+          return <g key={edge.id}>
+            <title>{`${edge.kind} · ${edge.confirmation==='confirmed'?'已确认':'待核实'} · ${diagramSourceLabel(edge.source)||'来源未记录'}`}</title>
+            <line {...line} className={`cd-edge ${edge.confirmation === 'confirmed' && edge.source?.trim() ? 'confirmed' : 'pending'} ${highlight?'selected':''}`}/>
+            {pair && <rect {...control({ from: pair.from, to: pair.to, edgeId: pair.edgeId })}
+              className="mw-hit-line" fill="transparent" y={-radius/2} height={radius}
+              width={Math.hypot(a.x-b.x, a.y-b.y)}
+              transform={`translate(${a.x} ${a.y}) rotate(${Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI})`}
+              aria-label={`选择比特对 ${pair.from}、${pair.to}`}/>}
+            {pair?.coupler && <g {...control(pair)} className="mw-coupler" aria-label={`选择耦合器 ${pair.coupler}，连接 ${pair.from}、${pair.to}`}>
+              <rect x={x-width/2} y={y-radius*.55} width={width} height={radius*1.1} rx={radius*.3}/>
+              <text x={x} y={y+radius*.19} style={{fontSize:radius*.57}} textAnchor="middle">{pair.coupler}</text>
+            </g>}
+          </g>;
+        })}
+        {nodes.map(n=>{const p=pos(n.resourceId)!;const active=multiple ? multiple.targets.qubits.includes(n.resourceId) : n.resourceId===selected.resourceId;return <g role="button" aria-label={`选择比特 ${n.resourceId}`} aria-pressed={active} aria-disabled={disabled} tabIndex={disabled?-1:0} key={n.resourceId} className={`cd-node ${active?'selected':''} ${!multiple && selected.neighbors.includes(n.resourceId)?'neighbor':''}`} onClick={()=>choose(n.resourceId)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(n.resourceId);}}}><title>{identityConfirmed(n.resourceId)?`${n.designId?`设计 ${n.designId} → `:''}实测资源 ${n.resourceId}`:`${n.designId?`设计 ${n.designId} · `:''}草稿编号 ${n.resourceId} · 实测身份待核实`}</title><circle cx={p.x} cy={p.y} r={radius}/><text x={p.x} y={p.y+radius/5} style={{fontSize:radius*.6}} textAnchor="middle">{n.resourceId}</text></g>;})}
       </svg></div>
       <p className="cd-note">实线：资料已确认；虚线：待核实。图形按已录入坐标排列。</p>
       {(image||topology?.source)&&<><p className="cd-reference-caption">原图：{image?.name||'未上传'} · 来源：{diagramSourceLabel(topology?.source||image?.source)||'未记录'} · 资料日期：{topology?.date||image?.date||'未记录'}</p><DiagramSourceEvidence source={topology?.source||image?.source}/>{topology?.source&&image?.source&&topology.source!==image.source&&<DiagramSourceEvidence source={image.source} label="原图来源证据"/>}</>}
       {!nodes.length&&<p className="cd-missing">原图已导入，尚未对应实测资源。请在版图表单中逐点录入。</p>}
-      {selected.resourceId ? <div className="cd-details"><strong>{selectedConfirmed?`目标 ${selected.resourceId}`:`草稿编号 ${selected.resourceId} · 实测身份待核实`}</strong><p>设计编号：{nodes.find(n=>n.resourceId===selected.resourceId)?.designId||'未记录'} · {selectedConfirmed?'物理编号':'物理编号（待核实）'}：{qubit?.physicalId?.trim()||'未记录'} · {neighborsConfirmed?'已确认直接耦合比特':'设计图已记录直接耦合编号'}：{neighborIds.join('、')||'邻接资料待核实'}</p><p>T₁ / T₂：暂无测量数据（本配置未关联带时间的测量记录）</p>{selected.edges.map(e=><div key={e.id}><p>{e.from} ↔ {e.to} · {e.kind} · {e.confirmation==='confirmed'?'已确认':'待核实'} · 来源：{diagramSourceLabel(e.source)||'未记录'}</p><DiagramSourceEvidence source={e.source}/></div>)}</div> : <p>点选比特查看编号与已记录连接。</p>}
+      {!multiple && (selected.resourceId ? <div className="cd-details"><strong>{selectedConfirmed?`目标 ${selected.resourceId}`:`草稿编号 ${selected.resourceId} · 实测身份待核实`}</strong><p>设计编号：{nodes.find(n=>n.resourceId===selected.resourceId)?.designId||'未记录'} · {selectedConfirmed?'物理编号':'物理编号（待核实）'}：{qubit?.physicalId?.trim()||'未记录'} · {neighborsConfirmed?'已确认直接耦合比特':'设计图已记录直接耦合编号'}：{neighborIds.join('、')||'邻接资料待核实'}</p><p>T₁ / T₂：暂无测量数据（本配置未关联带时间的测量记录）</p>{selected.edges.map(e=><div key={e.id}><p>{e.from} ↔ {e.to} · {e.kind} · {e.confirmation==='confirmed'?'已确认':'待核实'} · 来源：{diagramSourceLabel(e.source)||'未记录'}</p><DiagramSourceEvidence source={e.source}/></div>)}</div> : <p>点选比特查看编号与已记录连接。</p>)}
     </>}
   </section>;
 }

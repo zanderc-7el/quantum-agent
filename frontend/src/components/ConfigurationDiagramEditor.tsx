@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ChipTopologyData, DiagramImage, SignalComponent, SignalPath, TopologyEdge } from '../lib/configurationDiagrams';
-import { isRasterImage, MAX_DIAGRAM_DATA_URL_CHARS, readDiagramImage } from '../lib/configurationDiagrams';
+import { isRasterImage, MAX_DIAGRAM_DATA_URL_CHARS, readDiagramImage, validCouplerId } from '../lib/configurationDiagrams';
 import { DiagramSourceEvidence, DiagramSourceField } from './DiagramSource';
 import './configuration-diagrams.css';
 
@@ -14,6 +14,18 @@ function optionalFields(record:unknown,fields:readonly string[],maximum=2000){
  if(!record||typeof record!=='object')return false;
  const value=record as Record<string,unknown>;
  return fields.every(key=>value[key]===undefined||(typeof value[key]==='string'&&!!value[key].trim()&&value[key].length<=maximum));
+}
+function couplerError(edges:readonly TopologyEdge[], resources:Resource[]){
+ const ids = new Set(resources.map(r=>r.id));
+ for(const [i, edge] of edges.entries()){
+  const id = edge.couplerId;
+  if(id===undefined)continue;
+  const label = `连线 ${i+1} 的耦合器编号`;
+  if(edge.kind!=='coupling')return label+'仅适用于直接耦合';
+  if(!validCouplerId(id))return label+'须为 1–128 个可见字符，不能有首尾空白';
+  if(ids.has(id))return label+'须唯一且不能与比特编号重复';
+  ids.add(id);
+ }
 }
 function validComponent(component:SignalComponent){
  if(!component||typeof component.id!=='string'||!component.id.trim()||typeof component.label!=='string'||!component.label.trim()||!Object.hasOwn(componentKinds,component.type))return false;
@@ -59,6 +71,8 @@ function Editor({kind,value,onChange,resources=[]}:Props){
    for(const node of t.nodes){if(!node||!resources.some(r=>r.id===node.resourceId)||ids.has(node.resourceId)||!Number.isFinite(node.x)||!Number.isFinite(node.y)||Math.abs(node.x)>1e6||Math.abs(node.y)>1e6||!optionalFields(node,['designId'],500))throw new Error('节点必须唯一、对应本芯片资源，并具有有限 x/y 坐标和文本设计编号');ids.add(node.resourceId);}
    if(t.edges.some(e=>!e||typeof e.id!=='string'||!e.id.trim()||!ids.has(e.from)||!ids.has(e.to)||e.from===e.to||!edgeKinds[e.kind]||!['pending','confirmed'].includes(e.confirmation)||typeof e.source!=='string'||!e.source.trim()))throw new Error('连线须有唯一编号、不同的本图端点、类型、确认状态和资料来源');
    if(new Set(t.edges.map(e=>e.id)).size!==t.edges.length)throw new Error('连线编号重复');
+   const issue=couplerError(t.edges,resources);
+   if(issue)throw new Error(issue);
    if(t.image&&!isRasterImage(t.image))throw new Error('拓扑原图只能是有尺寸的受限 PNG/JPEG');
    change(t);
   }else{
@@ -82,6 +96,7 @@ function TopologyForm({value,resources,onChange}:{value:ChipTopologyData;resourc
  const available=resources.filter(r=>r.id&&!value.nodes.some(n=>n.resourceId===r.id));const image=isRasterImage(value.image)?value.image:undefined;
  const validPoint=point.x.trim()!==''&&point.y.trim()!==''&&[point.x,point.y].every(v=>Number.isFinite(Number(v))&&Math.abs(Number(v))<=1e6);
  const canAdd=available.some(r=>r.id===resourceId)&&validPoint;
+ const issue=couplerError(value.edges,resources);
  const patchEdge=(id:string,patch:Partial<TopologyEdge>)=>onChange({...value,edges:value.edges.map(e=>e.id===id?{...e,...patch}:e)});
  return <>
   <div className="cd-form-grid"><DiagramSourceField label="版图来源 / 版本" value={value.source} onChange={source=>onChange({...value,source:optionalText(source)})} placeholder="设计交付文件、页码或资料链接"/><Field label="版图资料日期" placeholder="例如 2026年10月或 2026-10-20" value={value.date} onChange={date=>onChange({...value,date:optionalText(date)})}/></div>
@@ -93,8 +108,29 @@ function TopologyForm({value,resources,onChange}:{value:ChipTopologyData;resourc
    <button type="button" className="secondary" disabled={!canAdd} onClick={()=>{if(!canAdd)return;onChange({...value,nodes:[...value.nodes,{resourceId,...(designId.trim()?{designId:designId.trim()}:{}),x:Number(point.x),y:Number(point.y)}]});setResourceId('');setDesignId('');}}>添加节点</button>
   </fieldset>
   {value.nodes.length>0&&<div className="cd-table-scroll"><table className="cd-edit-table"><caption>已对应的节点（删除节点会同时移除与它相连的线）</caption><thead><tr><th>实测资源</th><th>设计编号</th><th>X / px</th><th>Y / px</th><th>操作</th></tr></thead><tbody>{value.nodes.map(n=><tr key={n.resourceId}><th>{n.resourceId}{!resources.some(r=>r.id===n.resourceId)&&<small className="wc-error">资源已删除，请移除节点</small>}</th><td><input aria-label={`${n.resourceId} 设计编号`} value={n.designId??''} onChange={e=>onChange({...value,nodes:value.nodes.map(old=>old.resourceId===n.resourceId?{...old,designId:optionalText(e.target.value)}:old)})}/></td>{(['x','y'] as const).map(axis=><td key={axis}><input aria-label={`${n.resourceId} ${axis.toUpperCase()}`} type="number" step="any" value={n[axis]} onChange={e=>{if(e.target.value.trim()&&Number.isFinite(Number(e.target.value)))onChange({...value,nodes:value.nodes.map(old=>old.resourceId===n.resourceId?{...old,[axis]:Number(e.target.value)}:old)});}}/></td>)}<td><button type="button" className="secondary" onClick={()=>onChange({...value,nodes:value.nodes.filter(old=>old.resourceId!==n.resourceId),edges:value.edges.filter(e=>e.from!==n.resourceId&&e.to!==n.resourceId)})}>删除节点 {n.resourceId}</button></td></tr>)}</tbody></table></div>}
-  <fieldset className="cd-form-card"><legend>2. 记录图纸中的连接</legend><p className="cd-note">共用读出总线不代表直接耦合；每条连接分别填写类型和来源。</p>
-   {value.edges.map((edge,i)=><div className="cd-form-card" key={edge.id}><strong>连线 {i+1}</strong><div className="cd-form-grid">{(['from','to'] as const).map(side=><label key={side}>{side==='from'?'起点':'终点'}<select aria-label={`连线 ${i+1} ${side==='from'?'起点':'终点'}`} value={edge[side]} onChange={e=>patchEdge(edge.id,{[side]:e.target.value,confirmation:'pending'})}>{value.nodes.map(n=><option key={n.resourceId} value={n.resourceId} disabled={n.resourceId===edge[side==='from'?'to':'from']}>{n.resourceId}</option>)}</select></label>)}<label>连接类型<select aria-label={`连线 ${i+1} 类型`} value={edge.kind} onChange={e=>patchEdge(edge.id,{kind:e.target.value,confirmation:'pending'})}>{Object.entries(edgeKinds).map(([key,name])=><option value={key} key={key}>{name}</option>)}</select></label><DiagramSourceField label={`连线 ${i+1} 来源`} value={edge.source} onChange={source=>patchEdge(edge.id,{source,confirmation:'pending'})}/><Confirmation label={`连线 ${i+1} 确认状态`} value={edge.confirmation} source={edge.source} onChange={confirmation=>patchEdge(edge.id,{confirmation})}/></div>{!edge.source.trim()&&<small className="wc-error">保存前请补充图纸或现场核对来源。</small>}<button type="button" className="secondary" onClick={()=>onChange({...value,edges:value.edges.filter(e=>e.id!==edge.id)})}>删除连线 {i+1}</button></div>)}
+  <fieldset className="cd-form-card"><legend>2. 记录图纸中的连接</legend>
+   <p className="cd-note">共用读出总线不能证明直接耦合。请按图纸填写耦合器编号，未知可留空。手动实验只使用有来源、已确认的连接。</p>
+   {issue&&<p className="wc-error" role="alert">{issue}</p>}
+   {value.edges.map((edge,i)=><div className="cd-form-card" key={edge.id}>
+    <strong>连线 {i+1}</strong>
+    <div className="cd-form-grid">
+     {(['from','to'] as const).map(side=><label key={side}>{side==='from'?'起点':'终点'}
+      <select aria-label={`连线 ${i+1} ${side==='from'?'起点':'终点'}`} value={edge[side]} onChange={e=>patchEdge(edge.id,{[side]:e.target.value,couplerId:undefined,confirmation:'pending'})}>
+       {value.nodes.map(n=><option key={n.resourceId} value={n.resourceId} disabled={n.resourceId===edge[side==='from'?'to':'from']}>{n.resourceId}</option>)}
+      </select>
+     </label>)}
+     <label>连接类型
+      <select aria-label={`连线 ${i+1} 类型`} value={edge.kind} onChange={e=>patchEdge(edge.id,{kind:e.target.value,couplerId:undefined,confirmation:'pending'})}>
+       {Object.entries(edgeKinds).map(([key,name])=><option value={key} key={key}>{name}</option>)}
+      </select>
+     </label>
+     {edge.kind==='coupling'&&<Field label={`连线 ${i+1} 耦合器编号`} value={edge.couplerId} placeholder="可选，按图纸填写" onChange={v=>patchEdge(edge.id,{couplerId:optionalText(v),confirmation:'pending'})}/>}
+     <DiagramSourceField label={`连线 ${i+1} 来源`} value={edge.source} onChange={source=>patchEdge(edge.id,{source,confirmation:'pending'})}/>
+     <Confirmation label={`连线 ${i+1} 确认状态`} value={edge.confirmation} source={edge.source} onChange={confirmation=>patchEdge(edge.id,{confirmation})}/>
+    </div>
+    {!edge.source.trim()&&<small className="wc-error">保存前请补充图纸或现场核对来源。</small>}
+    <button type="button" className="secondary" onClick={()=>onChange({...value,edges:value.edges.filter(e=>e.id!==edge.id)})}>删除连线 {i+1}</button>
+   </div>)}
    <button type="button" className="secondary" disabled={value.nodes.length<2||value.edges.length>=4096} onClick={()=>{if(value.nodes.length<2)return;onChange({...value,edges:[...value.edges,{id:nextId('edge',value.edges),from:value.nodes[0].resourceId,to:value.nodes[1].resourceId,kind:'unknown',confirmation:'pending',source:value.source??''}]});}}>添加连线</button>
   </fieldset>
  </>;

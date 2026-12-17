@@ -96,4 +96,163 @@ test('IRB source selection loads and locks the accepted empirical gate before cr
  assert.equal(submitted.manualParameters.drag_beta_s,-.75e-9);assert.equal(submitted.manualParameters.shape_pi_amp,.6);
  field(tree,'前置来源：同一 X/2 DRAG 系数扫描与复测').onChange({target:{value:''}});tree=view.render(props);
  assert.equal(field(tree,'DRAG 系数方案').disabled,false);assert.equal(submitted,undefined);
+ const sessionProps={...props,manualSession};
+ view.render(sessionProps);await tick();tree=view.render(sessionProps);
+ field(tree,'科学实验方法').onChange({target:{value:'sq_drag_irb'}});tree=view.render(sessionProps);
+ field(tree,'前置来源：同一 X/2 DRAG 系数扫描与复测').onChange({target:{value:'scan'}});view.render(sessionProps);await tick();tree=view.render(sessionProps);
+ assert.equal(submitted.manualParameters.shape_pi_amp,.6);
+ field(tree,'科学实验方法').onChange({target:{value:''}});tree=view.render(sessionProps);
+ field(tree,'科学实验方法').onChange({target:{value:'sq_drag_irb'}});tree=view.render(sessionProps);
+ assert.equal(field(tree,'DRAG 系数方案').value,'normalized_alpha');
+ assert.equal(field(tree,'目标 π 幅度').value,'0.4');assert.equal(submitted,undefined);
+});
+
+const manualSession={key:'project/c1',qubits:['Q1'],chipVersionId:'c1',deploymentVersionId:'d1'};
+function sessionFixture(){
+ const calls:string[]=[];
+ let draft:any;
+ const qubits=['Q1','Q2','pending'].map(id=>({id,label:id,physicalId:'P'+id,identityStatus:id==='pending'?'unresolved':'confirmed'}));
+ const method={procedureId:'scan',label:'扫描',capability:'available',scienceSourceRoles:['readout'],scienceSourceMethods:{readout:['ro_iq01']},parameterBounds:{shots:{min:1,max:100,default:10}}};
+ const source={id:'source',kind:'measurement',dataKind:'real',scope:{chipVersionId:'c1',deploymentVersionId:'d1',resourceId:'Q1'},reference:{},evidenceCurrent:true,evidenceIntact:true,provenance:{independentlyVerified:true},result:{procedureId:'ro_iq01',quality:{status:'passed'}}};
+ const api={get:async(path:string)=>{
+  calls.push(path);
+  if(path.startsWith('/science'))return {records:[source]};
+  const {executionProfile,...configurationBinding}=Object.fromEntries(new URL(path,'https://fixture.invalid').searchParams);
+  return {executionProfile,configurationBinding,manualMethods:[method,{...method,procedureId:'repeat',label:'复测'}],preflight:{staticReady:true}};
+ }};
+ const props={...base,api,chips:[{versions:[{id:'c1',qubits}]}],manualSession,executionProfile:'science-v3',onDraftChange(input:unknown){draft=input;}};
+ return {calls,props,draft:()=>draft};
+}
+
+test('all four dedicated profiles follow one confirmed manual target and reject unsupported or missing bindings',async()=>{
+ const {props,calls}=sessionFixture(),view=harness();
+ for(const executionProfile of ['science-v3','science-v3-irb','science-shape-repeat5','science-flux']){
+  const selected={...props,executionProfile};
+  view.render(selected);await tick();const tree=view.render(selected);
+  assert.match(text(tree),/Q1/);
+  assert.equal(calls.at(-2),'/catalog?executionProfile='+executionProfile+'&resourceId=Q1&chipVersionId=c1&deploymentVersionId=d1');
+  assert.ok(!all(tree).some(x=>x.props['aria-label']==='科学实验芯片版本'||x.props.onSelect),'the session topology must not be duplicated');
+ }
+ const previous=calls.length;
+ for(const [input,reason] of [
+  [{qubits:[]},/补选.*比特/],[{qubits:['pending']},/身份/],[{qubits:['C12']},/身份/],
+  [{deploymentVersionId:'gone'},/接线/],[{chipVersionId:'missing'},/芯片/]
+ ] as const){
+  const next={...props,manualSession:{...manualSession,...input}};
+  view.render(next);await tick();const tree=view.render(next);
+  assert.match(text(tree),reason);assert.equal(field(tree,'科学实验方法').disabled,true);
+  assert.equal(calls.length,previous,'do not fall back to another resource');
+ }
+});
+
+test('multi-target science setup requires an explicit single target and invalidates stale choices and drafts',async()=>{
+ const {props,calls,draft}=sessionFixture(),view=harness();
+ const multi={...props,manualSession:{...manualSession,qubits:['Q1','Q2','pending']}};
+ let tree=view.render(multi);await tick();assert.equal(calls.length,0);
+ assert.equal(field(tree,'科学实验目标比特').value,'');
+ assert.equal(all(tree).find(n=>n.type==='option'&&n.props.value==='pending').props.disabled,true);
+ const change=(label:string,value:string)=>{field(tree,label).onChange({target:{value}});tree=view.render(multi);};
+ change('科学实验目标比特','Q1');await tick();tree=view.render(multi);
+ change('科学实验方法','scan');change('每块采样次数','23');change('前置来源：读出标定','source');
+ assert.deepEqual(draft().resourceIds,['Q1']);assert.equal(draft().manualParameters.shots,23);
+ assert.deepEqual(multi.manualSession.qubits,['Q1','Q2','pending']);
+ change('科学实验目标比特','Q2');await tick();tree=view.render(multi);
+ assert.equal(draft(),undefined);assert.match(calls.at(-2)!,/resourceId=Q2/);
+ change('科学实验方法','scan');assert.equal(field(tree,'每块采样次数').value,'10');
+ change('科学实验目标比特','Q1');await tick();tree=view.render(multi);
+ assert.equal(field(tree,'每块采样次数').value,'23');assert.equal(field(tree,'前置来源：读出标定').value,'');
+ change('前置来源：读出标定','source');assert.ok(draft());
+ const changed={...props,manualSession:{...manualSession,qubits:['Q2','pending']}};
+ view.render(changed);await tick();tree=view.render(changed);
+ assert.equal(draft(),undefined);assert.equal(field(tree,'科学实验目标比特').value,'');
+ assert.equal(calls.filter(p=>p.startsWith('/catalog')).length,3);
+});
+
+test('session parameters follow the method and profile, without reusing sources or sharing wiring and project settings',async()=>{
+ const {props,draft}=sessionFixture(),view=harness();
+ const load=async(next=props)=>{view.render(next);await tick();return view.render(next);};
+ let tree=await load();
+ const change=(label:string,value:string,next=props)=>{field(tree,label).onChange({target:{value}});tree=view.render(next);};
+ change('科学实验方法','scan');change('每块采样次数','31');change('前置来源：读出标定','source');assert.ok(draft());
+ change('科学实验方法','repeat');assert.equal(field(tree,'每块采样次数').value,'10');
+ change('每块采样次数','32');change('科学实验方法','scan');
+ assert.equal(field(tree,'每块采样次数').value,'31');assert.equal(draft(),undefined);
+ const second={...props,executionProfile:'science-flux'};tree=await load(second);
+ assert.equal(field(tree,'科学实验方法').value,'');change('科学实验方法','scan',second);change('每块采样次数','33',second);
+ tree=await load();assert.equal(field(tree,'科学实验方法').value,'scan');assert.equal(field(tree,'每块采样次数').value,'31');
+ assert.equal(field(tree,'前置来源：读出标定').value,'');assert.equal(draft(),undefined);
+ change('科学实验方法','repeat');assert.equal(field(tree,'每块采样次数').value,'32');
+ for(const input of [{deploymentVersionId:'d2'},{key:'other-project/c1'}]){
+  tree=await load({...props,manualSession:{...manualSession,...input}});
+  assert.equal(field(tree,'科学实验方法').value,'');
+ }
+ tree=await load(second);assert.equal(field(tree,'每块采样次数').value,'33');
+});
+
+test('a project change immediately invalidates a ready draft even when resource and wiring identifiers coincide',async()=>{
+ const {props,draft}=sessionFixture(),view=harness();
+ view.render(props);await tick();let tree=view.render(props);
+ field(tree,'科学实验方法').onChange({target:{value:'scan'}});tree=view.render(props);
+ field(tree,'前置来源：读出标定').onChange({target:{value:'source'}});view.render(props);assert.ok(draft());
+ const changed={...props,manualSession:{...manualSession,key:'new-project/c1'}};
+ tree=view.render(changed);
+ assert.equal(draft(),undefined);
+ assert.equal(field(tree,'科学实验方法').disabled,true);
+ await tick();tree=view.render(changed);assert.equal(field(tree,'科学实验方法').value,'');
+});
+
+test('native flux point rechecks preserve the original binding and source instead of borrowing a manual target',async()=>{
+ const view=harness(),calls:string[]=[];let draft:any;
+ const scope={chipVersionId:'c1',deploymentVersionId:'d2',resourceId:'Q1'};
+ const point={id:'point',kind:'working_point',scope,sourceRecordId:'scan',result:{fluxPointEvidence:{schema:'qcal-flux-point-evidence/1'}}};
+ const scan={id:'scan',kind:'measurement',scope,dataKind:'real',reference:{},evidenceCurrent:true,evidenceIntact:true,provenance:{independentlyVerified:true},result:{procedureId:'ro_flux_scan',quality:{status:'passed'}}};
+ const method={procedureId:'sq_flux_point_recheck',label:'工作点复测',capability:'available',scienceSourceRoles:['flux_scan'],scienceSourceMethods:{flux_scan:['ro_flux_scan']},parameterBounds:{}};
+ const props={...base,executionProfile:'science-flux',initialWorkingPoint:{...scope,recordId:'point'},manualSession:{...manualSession,qubits:['Q2']},
+  onDraftChange(value:any){draft=value;},api:{get:async(path:string)=>{
+   calls.push(path);
+   if(path.startsWith('/catalog'))return {executionProfile:'science-flux',configurationBinding:scope,manualMethods:[method],preflight:{staticReady:true}};
+   return path==='/science/records/point'?point:{records:[scan]};
+  }}};
+ view.render(props);await tick();const tree=view.render(props);
+ assert.equal(calls[0],'/catalog?executionProfile=science-flux&resourceId=Q1&chipVersionId=c1&deploymentVersionId=d2');
+ assert.equal(field(tree,'原生扫描点位').value,'point');
+ assert.equal(draft.manualWorkingPointId,'point');assert.deepEqual(draft.manualScienceReferences,[{role:'flux_scan',recordId:'scan'}]);
+});
+
+test('manual scientific setup does not select a substitute when preflight or executor availability changes',async()=>{
+ const {props,draft}=sessionFixture(),view=harness();
+ let ready=true,adapterProfileHash='first';
+ const original=props.api.get;
+ props.api.get=async(path:string)=>{
+  const result=await original(path);
+  if(path.startsWith('/catalog'))return {...result,configurationBinding:{...result.configurationBinding,adapterProfileHash},preflight:{staticReady:ready,reason:'缺少接线映射'}};
+  return result;
+ };
+ view.render(props);await tick();let tree=view.render(props);
+ const change=(label:string,value:string)=>{field(tree,label).onChange({target:{value}});tree=view.render(props);};
+ const refresh=async()=>{
+  all(tree).find(n=>n.type==='button'&&text(n)==='刷新能力与来源').props.onClick();
+  view.render(props);await tick();tree=view.render(props);
+ };
+ change('科学实验方法','scan');change('每块采样次数','22');change('前置来源：读出标定','source');assert.ok(draft());
+ ready=false;await refresh();
+ assert.equal(draft(),undefined);assert.match(text(tree),/缺少接线映射/);
+ assert.equal(field(tree,'前置来源：读出标定').value,'');assert.equal(field(tree,'每块采样次数').value,'22');
+ change('前置来源：读出标定','source');assert.equal(draft(),undefined);
+ ready=true;adapterProfileHash='new';await refresh();
+ assert.equal(field(tree,'科学实验方法').value,'');change('科学实验方法','scan');
+ assert.equal(field(tree,'每块采样次数').value,'10');
+});
+
+test('a catalog for another resource cannot be presented as a usable session method',async()=>{
+ const {props,draft}=sessionFixture(),view=harness();
+ const original=props.api.get;
+ props.api.get=async(path:string)=>{
+  const result=await original(path);
+  if(path.startsWith('/catalog'))return {...result,configurationBinding:{...result.configurationBinding,resourceId:'Q2'}};
+  return result;
+ };
+ view.render(props);await tick();const tree=view.render(props);
+ assert.equal(field(tree,'科学实验方法').disabled,true);assert.equal(draft(),undefined);
+ assert.match(text(tree),/与当前选择不一致/);
 });

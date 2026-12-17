@@ -94,6 +94,8 @@ export default function RemoteApp() {
   const [busy, setBusy] = useState(false);
   const [biasStartIntent,setBiasStartIntent]=useState<BiasStartIntent>();
   const [parameterDirty, setParameterDirty] = useState(false);
+  const [manualCreationLocked, setManualCreationLocked] = useState(false);
+  const navigationBlock = manualCreationLocked ? "请先完成手动实验草稿创建或核查回执" : parameterDirty ? "请先保存或恢复参数修改" : "";
   const stopGate = useMemo(() => createWorkflowStopGate(), []);
   const [, refreshStopState] = useState(0);
   const commandMessage = useRef(0);
@@ -162,9 +164,9 @@ export default function RemoteApp() {
   useEffect(() => {
     if (!location.hash) history.replaceState(null, '', workspaceHash(route));
     const restore = () => {
-      if (parameterDirty) {
+      if (navigationBlock) {
         history.replaceState(null, '', workspaceHash(route));
-        setError("请先保存或恢复参数修改");
+        setError(navigationBlock);
         return;
       }
       const next = workspaceRoute(location.hash);
@@ -175,7 +177,7 @@ export default function RemoteApp() {
     window.addEventListener('hashchange', restore);
     window.addEventListener('popstate', restore);
     return () => {window.removeEventListener('hashchange', restore);window.removeEventListener('popstate',restore);};
-  }, [route, parameterDirty]);
+  }, [route, navigationBlock]);
   useEffect(() => {
     if (!manualProject || restoredManualProject.current === manualProject) return;
     restoredManualProject.current = manualProject;
@@ -192,19 +194,19 @@ export default function RemoteApp() {
   useEffect(() => { const onEscape = (event: KeyboardEvent) => { if (event.key === "Escape" && modal !== "account") setModal(null); }; window.addEventListener("keydown", onEscape); return () => window.removeEventListener("keydown", onEscape); }, [modal]);
   useEffect(() => { document.documentElement.dataset.theme = preferences.theme; document.documentElement.style.colorScheme = preferences.theme; }, [preferences.theme]);
   const toggleTheme = () => { const next = { ...preferences, theme: preferences.theme === "dark" ? "light" as const : "dark" as const }; setPreferences(next); persistPreferences(next); };
-  const navigate = (next: View) => { if (parameterDirty && next !== view) { setError("请先保存或恢复参数修改"); return; } if(view==="blueprint" && next!=="blueprint" && workflow) setSelectedId(workflow.id); setView(next); };
+  const navigate = (next: View) => { if (navigationBlock && next !== view) { setError(navigationBlock); return; } if(view==="blueprint" && next!=="blueprint" && workflow) setSelectedId(workflow.id); setView(next); };
   const openResultComparison = (source: ResultComparisonSource) => {
-    if (parameterDirty) { setError("请先保存或恢复参数修改"); return; }
+    if (navigationBlock) { setError(navigationBlock); return; }
     if (!workflow || workflow.id !== source.workflowId || node?.id !== source.nodeId) return;
     setSelectedId(source.workflowId);
     openRoute({view: 'science', comparisonSource: source});
   };
   const openBlueprint=(item:Workflow, nodeId='')=>{
-    if(parameterDirty){setError("请先保存或恢复参数修改");return;}
+    if(navigationBlock){setError(navigationBlock);return;}
     setSelectedId(item.id);setSelectedNodeId(nodeId);openRoute({view:'blueprint'},item.id);
   };
   const open = (item: Workflow) => {
-    if (parameterDirty) { setError("请先保存或恢复参数修改"); return; }
+    if (navigationBlock) { setError(navigationBlock); return; }
     setSelectedId(item.id); setSelectedNodeId("");
     if (isManualWorkflow(item)) { setWorkingPoint(undefined);selectManualWorkflow(item.id);setManualOpenToken(value=>value+1); setView("manual"); }
     else openBlueprint(item);
@@ -239,7 +241,7 @@ export default function RemoteApp() {
   const selectNode = (id: string) => { if (parameterDirty && id !== node?.id) { setError("请先保存或取消参数修改"); return; } if (view === "manual") manualSelectionTouched.current = true; setSelectedNodeId(id); };
   const policy = async (value: Policy) => { if (!workflow || busy) return; setBusy(true); setError(""); try { await store.policy(workflow.id, value); } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); } finally { setBusy(false); } };
   const openCreate = () => {
-    if (parameterDirty) { setError("请先保存或恢复参数修改"); return; }
+    if (navigationBlock) { setError(navigationBlock); return; }
     const first = selectableResources(catalog, form.mode)[0];
     setForm(current => resetCreationBinding(current, { machine: "八号机", coverage: defaultCoverage(current.mode), experiment: "single", qubits: 1, name: "", target: first?.label ?? "", resourceIds: first ? [first.id] : [] }));
     setModal("create");
@@ -304,7 +306,7 @@ export default function RemoteApp() {
       {view === "science" && <section className="science-workspace"><label className="science-field"><span>关联实验</span><select aria-label="分析关联实验" value={workflow?.id ?? ''} onChange={event => { setSelectedId(event.target.value); setView('science'); }}>{!workflow && <option value="">选择关联实验</option>}{workflows.map(item => <option key={item.id} value={item.id}>{item.target} · {item.name}</option>)}</select></label>{comparisonSource && !workflow
         ? <p role="status">{connection === 'live' ? '找不到来源工作流' : '正在读取来源工作流…'}</p>
         : <ScienceWorkbench key={comparisonSource ? workspaceHash(route) : 'standalone'} comparisonSource={comparisonSource} onLeaveComparisonSource={() => setView('science')} gateway={workspaceApi} workflow={workflow} onManual={context => { setWorkingPoint(context); setManualSelectedId(''); setView('manual'); }} />}</section>}
-      {view === "manual" && <ManualExperimentWorkspace onCompareResult={openResultComparison} workflowOpenToken={manualOpenToken} gateway={gateway} workspaceApi={workspaceApi} workingPoint={workingPoint} onClearWorkingPoint={() => setWorkingPoint(undefined)} catalog={catalog} workflows={workflows} workflow={workflow} node={node} busy={busy} onBusy={setBusy} onCreate={createManual} onSelectWorkflow={selectManualWorkflow} onSelectNode={selectNode} onAction={action} onParameterDirty={setParameterDirty} pendingStop={pendingStop} onBlueprint={() => { if (workflow && !parameterDirty) openBlueprint(workflow); }} />}
+      {view === "manual" && <ManualExperimentWorkspace onCompareResult={openResultComparison} key={manualProject} projectKey={manualProject} onCreationLock={setManualCreationLocked} workflowOpenToken={manualOpenToken} gateway={gateway} workspaceApi={workspaceApi} workingPoint={workingPoint} onClearWorkingPoint={() => setWorkingPoint(undefined)} catalog={catalog} workflows={workflows} workflow={workflow} node={node} busy={busy} onBusy={setBusy} onCreate={createManual} onSelectWorkflow={selectManualWorkflow} onSelectNode={selectNode} onAction={action} onParameterDirty={setParameterDirty} pendingStop={pendingStop} onBlueprint={() => { if (workflow && !parameterDirty) openBlueprint(workflow); }} />}
       {view === "chat" && <RealChatReport projectId={health?.projectId && health?.projectRoot ? `${health.projectId}:${health.projectRoot}` : undefined} gateway={gateway} workflow={workflow} onOpenWorkflow={() => {if(workflow)openBlueprint(workflow);}} />}
       <footer className="app-footer"><span><i />超导量子自进化测控平台 <b>v2 · Local</b></span><span>{selectedResults.length ? `${selectedResults.length} 个节点已有数据` : ""}</span><button onClick={() => setModal("settings")}>运行环境 <ArrowRight size={11} /></button></footer>
     </div>

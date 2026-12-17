@@ -127,6 +127,19 @@ class DocumentDesignImageTests(unittest.TestCase):
         record = self.service.update(record['id'], {'operationId': 'old-client', 'expectedRevision': 3, 'draft': {'name': '保留旧图', 'qubits': []}})
         self.assertEqual(record['draft']['topology'], manual)
 
+    def test_uploaded_layout_keeps_explicit_coupler_mapping_through_catalog_publication(self):
+        record = self.create()
+        draft = record['draft']
+        draft['qubits'] = [{'id': 'Q2'}, {'id': 'Q3'}]
+        draft['topology']['nodes'] = [{'resourceId': q['id'], 'x': i, 'y': 0} for i, q in enumerate(draft['qubits'])]
+        edge = {'id': 'line-1', 'kind': 'coupling', 'from': 'Q2', 'to': 'Q3', 'couplerId': 'C23',
+                'confirmation': 'confirmed', 'source': draft['topology']['source']}
+        draft['topology']['edges'] = [edge]
+        updated = self.service.update(record['id'], {'operationId': 'manual', 'expectedRevision': 1, 'draft': draft})
+        saved = self.catalog.save_chip({'operationId': 'save-chip', 'draft': updated['draft']})
+        version = self.catalog.publish_chip(saved['id'], {'operationId': 'publish', 'expectedRevision': 1})
+        self.assertEqual(self.catalog.get_chip(version['id'])['topology']['edges'], [edge])
+
     def test_explicit_manual_image_removal_is_not_undone_by_reanalysis(self):
         record = self.create()
         record['draft']['topology'] = {'source': '保留人工说明'}

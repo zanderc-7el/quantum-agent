@@ -3,6 +3,8 @@ import { ChevronRight, Search, X } from 'lucide-react';
 import type { Catalog } from '../types';
 import { catalogManualMethods } from '../lib/manualExperimentDraft';
 import { referenceCategories, referenceExperiments, referenceSubcategories } from '../lib/manualReferenceCatalog';
+import { referenceTargetKind, referenceTargetLabel } from '../lib/manualReferenceTargets';
+import type { ManualTargets } from '../lib/manualTargetSession';
 import { parseReferenceDraft } from '../lib/manualReferenceDraft';
 import './manual-reference-editor.css';
 
@@ -35,6 +37,7 @@ type Option = {
   keywords: string;
   templateName?: string;
   disabled?: boolean;
+  targetKind?: ReturnType<typeof referenceTargetKind>;
 };
 
 function typeOptions(catalog: Catalog | undefined, includeProfiles: boolean): Option[] {
@@ -42,13 +45,16 @@ function typeOptions(catalog: Catalog | undefined, includeProfiles: boolean): Op
   const owners = catalog?.blueprint?.nodes ?? [];
   const options: Option[] = templates.map(item => {
     const owner = owners.find(node => 'source_function' in node && node.source_function === item.name);
-    const method = owner && 'main_procedure_id' in owner ? methods.find(entry => entry.procedureId === owner.main_procedure_id) : undefined;
+    const targetKind = referenceTargetKind(item);
+    // The platform graph accepts only single-qubit inputs, even for an exact name match.
+    const method = targetKind === 'qubit' && owner && 'main_procedure_id' in owner ? methods.find(entry => entry.procedureId === owner.main_procedure_id) : undefined;
     const available = method?.capability === 'available';
     return {
       key: 'reference:' + item.name, methodId: method?.procedureId,
       category: item.category, subcategory: item.subcategory, title: item.name, templateName: item.name,
-      description: item.description,
-      keywords: [item.number, item.subcategoryLabel, method?.label, method?.procedureId].join(' '),
+      description: item.description, targetKind,
+      keywords: [item.number, item.subcategoryLabel, method?.label, method?.procedureId, referenceTargetLabel(item),
+        item.name === 'ReadoutFreqCouplerBias' ? '耦合器偏置扫描' : '', targetKind === 'pair' ? '双比特门 CZ 标定' : ''].join(' '),
       status: available ? '平台实测 · ' + method.label : '本地草稿',
       choice: available ? { kind: 'method', id: method.procedureId, label: method.label, templateName: item.name }
         : { kind: 'reference', name: item.name },
@@ -89,8 +95,23 @@ function matchesSelection(option: Option, selection?: ManualTypeChoice) {
     && option.choice.kind === selection.kind && option.choice.id === selection.id;
 }
 
-export default function ManualTypePicker({ catalog, includeProfiles, selection, onChoose, onClose }: {
-  catalog?: Catalog; includeProfiles: boolean; selection?: ManualTypeChoice;
+function targetHint(item: Option, targets: ManualTargets) {
+  switch (item.targetKind) {
+    case 'jpa': return '手填 JPA';
+    case 'manual': return '手填对象';
+    case 'pair': return targets.pairs.length ? `${targets.pairs.length} 组相连比特对` : '需选相连比特对';
+    case 'coupler': {
+      const count = targets.pairs.filter(p => p.coupler).length;
+      return count ? `${count} 个耦合器` : '需选已映射的耦合器';
+    }
+    default:
+      if (item.choice.kind === 'profile') return '单次 1 个比特';
+      return targets.qubits.length ? `${targets.qubits.length} 个比特` : '需选比特';
+  }
+}
+
+export default function ManualTypePicker({ catalog, includeProfiles, selection, targets, onChoose, onClose }: {
+  targets?: ManualTargets; catalog?: Catalog; includeProfiles: boolean; selection?: ManualTypeChoice;
   onChoose(choice: ManualTypeChoice): void; onClose(): void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -111,7 +132,7 @@ export default function ManualTypePicker({ catalog, includeProfiles, selection, 
   const [query, setQuery] = useState('');
   const [purpose, setPurpose] = useState<Purpose>('all');
   const [saved] = useState(savedTemplates);
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const words = query.trim().normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
   const searching = words.length > 0 || purpose === 'saved';
   const seenMethods = new Set<string>();
   const visible = options.filter(item => {
@@ -119,7 +140,7 @@ export default function ManualTypePicker({ catalog, includeProfiles, selection, 
     if (purpose === 'saved' && (!item.templateName || !saved.has(item.templateName))) return false;
     if (!searching) return item.category === category && item.subcategory === subcategory;
     const categoryName = categories.find(group => group.id === item.category)?.label;
-    const text = [item.title, item.description, item.keywords, item.status, item.category, categoryName, item.subcategory].join(' ').toLowerCase();
+    const text = [item.title, item.description, item.keywords, item.status, item.category, categoryName, item.subcategory].join(' ').normalize('NFKC').toLowerCase();
     if (!words.every(word => text.includes(word))) return false;
     if (purpose === 'all' && item.methodId) {
       if (seenMethods.has(item.methodId)) return false;
@@ -165,6 +186,7 @@ export default function ManualTypePicker({ catalog, includeProfiles, selection, 
           onClick={() => onChoose(purpose !== 'all' && item.templateName ? { kind: 'reference', name: item.templateName } : item.choice)}>
           <span><strong>{item.title}</strong>{item.description && <small>{item.description}</small>}
             <small>{purpose === 'saved' ? '恢复本地草稿' : purpose === 'local' ? '本地草稿' : item.status}</small>
+            {targets && <small>{targetHint(item, targets)}</small>}
             {purpose !== 'saved' && item.templateName && saved.has(item.templateName) && <small className="mre-saved">已存草稿</small>}
           </span></button>)}
         {!visible.length && <p>{purpose === 'saved' && !saved.size ? '尚无已保存的本地草稿。' : searching ? '没有匹配的实验。' : '此分类暂无启用的实验。'}</p>}

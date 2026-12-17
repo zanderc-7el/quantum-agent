@@ -15,6 +15,9 @@
 .mre-editor :is(input, select) { border-radius: 11px; }
 .mre-editor :is(.primary, .secondary) { border-radius: 11px; }
 .mre-name { max-width: 340px; }
+.mre-editor :is(.mre-match, .mre-warning, .mre-restore) { margin: 12px 0 0; overflow-wrap: anywhere; line-height: 1.6; }
+.mre-editor .mre-match strong { color: var(--text); }
+.mre-editor .mre-warning { color: var(--amber); }
 .mre-field small { font-size: 11px; overflow-wrap: anywhere; }
 .mre-controls { padding: 0; margin: 0; border: 0; min-width: 0; }
 .mre-fields { display: grid; gap: 17px 22px; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); align-items: start; }
@@ -28,7 +31,7 @@
 .mre-target-list { margin-top: 10px; gap: 6px; }
 .mre-target-list button {
   background: var(--bg); border: 1px solid var(--line); border-radius: 999px;
-  padding: 6px 12px; color: var(--text);
+  padding: 6px 12px; color: var(--text); overflow-wrap: anywhere;
 }
 .mre-target-list .mre-remove { background: transparent; border-color: transparent; color: var(--muted); }
 .mre-target-list [aria-pressed="true"] { border-color: var(--cyan); background: color-mix(in srgb, var(--cyan) 12%, var(--panel)); }

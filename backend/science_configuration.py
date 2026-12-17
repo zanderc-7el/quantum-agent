@@ -45,12 +45,21 @@ def validate_science_configuration(kind, value):
             r=n.get('resourceId');_require(isinstance(r,str) and r in resources and r not in known,'拓扑节点须唯一并指向本芯片的比特')
             if 'designId' in n:_text(n['designId'],'设计编号')
             _require(all(number(n.get(k)) and abs(n[k])<=1e6 for k in ('x','y')),'拓扑坐标须为有限数值');known.add(r)
+        coupler_ids = set()
         for e in edges:
             _require(isinstance(e,dict),'拓扑边须为对象');_text(e.get('id'),'边编号')
             _require(e['id'] not in edge_ids,'边编号重复');edge_ids.add(e['id'])
             _require(isinstance(e.get('from'),str) and isinstance(e.get('to'),str) and e['from'] in known and e['to'] in known and e['from']!=e['to'],'连线端点必须是不同的已声明节点')
             _require(e.get('kind') in ('coupling','readout','flux','unknown'),'未知连线类型')
             _require(e.get('confirmation') in ('confirmed','pending'),'连线需注明已确认或待核实');_text(e.get('source'),'连线来源',2000)
+            # An edge ID identifies a drawing record, never a physical coupler.
+            if 'couplerId' in e:
+                coupler = e['couplerId']
+                _require(e['kind'] == 'coupling', '只有直接耦合连线可填写耦合器编号')
+                _text(coupler, '耦合器编号', 128)
+                _require(coupler == coupler.strip() and coupler.isprintable(), '耦合器编号不能包含首尾空白或控制字符')
+                _require(coupler not in resources and coupler not in coupler_ids, '耦合器编号须唯一且不能与比特编号重复')
+                coupler_ids.add(coupler)
     if kind=='deployment' and 'signalPaths' in value:
         paths=value['signalPaths'];_require(isinstance(paths,list) and len(paths)<=256,'信号路径最多256条');ids=set();image_chars=0
         for p in paths:

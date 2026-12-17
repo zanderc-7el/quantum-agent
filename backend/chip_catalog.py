@@ -108,6 +108,7 @@ CREATE TABLE IF NOT EXISTS config_operations(id TEXT PRIMARY KEY,request_hash TE
   def work(rt):
    current=self._get(kind,id,rt)
    if 'entityId' in current or body.get('expectedRevision')!=current['revision']:raise APIError('REVISION_CONFLICT','草稿已更新，或正在尝试修改已发布版本',409)
+   if kind=='chip':validate_science_configuration('chip',current)
    if kind=='deployment':validate_deployment_xy_passbands(current)
    value={k:deepcopy(v) for k,v in current.items() if k!='versions'};value.update(id=ident(kind+'v'),entityId=id,publishedAt=now());value['digest']=digest(value)
    rt.db.execute('INSERT INTO config_versions VALUES(?,?,?,?)',(value['id'],id,kind,dumps(value)));return value

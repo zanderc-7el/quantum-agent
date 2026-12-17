@@ -6,17 +6,30 @@ import {createScienceGateway} from '../lib/scienceGateway';
 import {scienceCatalogPath,scienceDragModeLabels,scienceExecutionInput,scienceInheritDragSource,scienceMethodForValues,scienceParameterPresentation,scienceParameterValues,scienceRoleLabels,scienceSourceChoices,scienceSourceLabel} from '../lib/scienceExecutionDraft';
 import {isConfirmedExecutionQubit,topologyExecutionTarget} from '../lib/topologyExecutionTarget';
 import ChipTopology from './ChipTopology';
+import {scienceSessionParameters,scienceSessionValues} from '../lib/scienceSessionParameters';
+import type {ScienceManualSession,ScienceSessionParameters} from '../lib/scienceSessionParameters';
 
 export interface ScienceExecutionSetupProps {
  api:WorkspaceGateway;chips:Configuration[];deployments:Configuration[];name:string;disabled:boolean;
  workflows?:Workflow[];executionProfile?:'science-v3'|'science-v3-irb'|'science-shape-repeat5'|'science-flux';
- initialWorkingPoint?:ScienceManualContext;
+ initialWorkingPoint?:ScienceManualContext;manualSession?:ScienceManualSession;
  onNameChange(name:string):void;onDraftChange(input:CreateWorkflowInput|undefined):void;
 }
-export default function ScienceExecutionSetup({api,chips,deployments,workflows=[],executionProfile='science-v3',initialWorkingPoint,name,disabled,onNameChange,onDraftChange}:ScienceExecutionSetupProps){
+export default function ScienceExecutionSetup({api,chips,deployments,workflows=[],executionProfile='science-v3',initialWorkingPoint,manualSession,name,disabled,onNameChange,onDraftChange}:ScienceExecutionSetupProps){
  const [identityMode,setIdentityMode]=useState<'published'|'observed'>(initialWorkingPoint&&!initialWorkingPoint.chipVersionId?'observed':'published');
- const [scope,setScope]=useState<ScienceExecutionScope>(initialWorkingPoint?{resourceId:initialWorkingPoint.resourceId??'',...(initialWorkingPoint.chipVersionId?{chipVersionId:initialWorkingPoint.chipVersionId,deploymentVersionId:initialWorkingPoint.deploymentVersionId}:{sourceWorkflowId:initialWorkingPoint.workflowId})}:{chipVersionId:'',deploymentVersionId:'',resourceId:''});
- const [catalog,setCatalog]=useState<ScienceExecutionCatalog>();const [records,setRecords]=useState<ScienceRecord[]>([]);
+ const [localScope,setScope]=useState<ScienceExecutionScope>(initialWorkingPoint?{resourceId:initialWorkingPoint.resourceId??'',...(initialWorkingPoint.chipVersionId?{chipVersionId:initialWorkingPoint.chipVersionId,deploymentVersionId:initialWorkingPoint.deploymentVersionId}:{sourceWorkflowId:initialWorkingPoint.workflowId})}:{chipVersionId:'',deploymentVersionId:'',resourceId:''});
+ const session=initialWorkingPoint?undefined:manualSession;
+ const bound=identityMode==='published'?session:undefined;
+ const sessionKey=bound?.key;
+ const selectionKey=bound&&JSON.stringify([bound.key,executionProfile,bound.chipVersionId,bound.deploymentVersionId,bound.qubits]);
+ const [selection,setSelection]=useState<{key:string;id:string}>();
+ const sessionTarget=bound?.qubits.length===1?bound.qubits[0]:
+  selection&&selection.key===selectionKey&&bound?.qubits.includes(selection.id)?selection.id:'';
+ const scope=useMemo<ScienceExecutionScope>(()=>bound?
+  {chipVersionId:bound.chipVersionId,deploymentVersionId:bound.deploymentVersionId,resourceId:sessionTarget}:localScope,
+  [localScope,sessionKey,bound?.chipVersionId,bound?.deploymentVersionId,sessionTarget]);
+ const settings=useRef<ScienceSessionParameters|undefined>(undefined);
+ const [records,setRecords]=useState<ScienceRecord[]>([]);
  const [procedureId,setProcedureId]=useState('');const [values,setValues]=useState<Record<string,string>>({});
  const [references,setReferences]=useState<Record<string,string>>({});const [loading,setLoading]=useState(false);const [error,setError]=useState('');const [refresh,setRefresh]=useState(0);
  const [workingPointId,setWorkingPointId]=useState(initialWorkingPoint?.recordId??'');
@@ -25,33 +38,69 @@ export default function ScienceExecutionSetup({api,chips,deployments,workflows=[
  const deployment=deployments.flatMap(c=>c.versions??[]).find(v=>v.id===scope.deploymentVersionId);
  const confirmedResource=(id:string)=>chip?.qubits?.filter(q=>q.id===id).length===1&&isConfirmedExecutionQubit(chip.qubits.find(q=>q.id===id));
  const validResource=identityMode==='observed'||confirmedResource(scope.resourceId);
- const path=validResource?scienceCatalogPath(scope,executionProfile):undefined;
+ const sessionIssue=!bound?''
+  :!chip?'请在工作台选择已发布的芯片版本。'
+  :!bound.qubits.length?'请在工作台补选比特。此配置仅支持单比特，不能直接测量耦合器。'
+  :!bound.qubits.some(confirmedResource)||scope.resourceId&&!validResource?'所选比特在当前芯片上没有唯一、已确认的实测身份，请先核实。'
+  :!deployment?'请在工作台选择已发布的接线版本。':'';
+ const path=validResource&&!sessionIssue?scienceCatalogPath(scope,executionProfile):undefined;
+ // A matching resource ID alone cannot authorize a draft from a previous project.
+ const request=useMemo(()=>({api,path,sessionKey,pointId:initialWorkingPoint?.recordId,refresh}),
+  [api,path,sessionKey,initialWorkingPoint?.recordId,refresh]);
+ const [loaded,setLoaded]=useState<{request:typeof request;catalog:ScienceExecutionCatalog}>();
+ const catalog=loaded?.request===request?loaded.catalog:undefined;
  const sourceWorkflows=workflows.filter(w=>w.mode==='real'&&(('observedResourceBinding' in w)||w.nodes.some(n=>['ro_iq01','ro_optimize','ro_resonator_survey'].includes(n.procedureId??'')&&n.engineState==='verified')));
  const sourceWorkflow=sourceWorkflows.find(w=>w.id===scope.sourceWorkflowId);
  const observedBinding=catalog?.configurationBinding?.observedResourceBinding??catalog?.observedResourceBinding;
  useEffect(()=>{
-  let current=true;generation.current++;setCatalog(undefined);setRecords([]);setNextCursor(null);setProcedureId('');setValues({});setReferences({});setError('');
+  let current=true;generation.current++;settings.current=undefined;setWorkingPointId(initialWorkingPoint?.recordId??'');setLoaded(undefined);setRecords([]);setNextCursor(null);setProcedureId('');setValues({});setReferences({});setError('');
   if(!path){setLoading(false);return ()=>{current=false;};}
   setLoading(true);
   void Promise.all([api.get<ScienceExecutionCatalog>(path),createScienceGateway(api).recordsPage(),initialWorkingPoint?createScienceGateway(api).record(initialWorkingPoint.recordId):Promise.resolve(undefined)]).then(([next,sources,point])=>{
-   if(current){setCatalog(next);setRecords(point?[...sources.records.filter(r=>r.id!==point.id),point]:sources.records);setNextCursor(sources.hasMore?sources.nextCursor:null);
+   if(current){
+    if(sessionKey!==undefined&&(!next.configurationBinding||next.executionProfile!==executionProfile||scienceCatalogPath(next.configurationBinding,executionProfile)!==path)){
+     throw new Error('返回的实验目录与当前选择不一致，请核对芯片、接线和本次比特。');
+    }
+    setLoaded({request,catalog:next});setRecords(point?[...sources.records.filter(r=>r.id!==point.id),point]:sources.records);setNextCursor(sources.hasMore?sources.nextCursor:null);
+    if(sessionKey!==undefined){
+     const saved=scienceSessionParameters(api,sessionKey,path,next.configurationBinding?.adapterProfileHash);
+     settings.current=saved;
+     const previous=next.manualMethods?.find(m=>m.procedureId===saved.procedureId);
+     if(previous){setProcedureId(previous.procedureId);setValues(scienceSessionValues(previous,saved));}
+    }
     if(point&&initialWorkingPoint?.resourceId===scope.resourceId){const method=next.manualMethods.find(m=>m.procedureId==='sq_flux_point_recheck');if(method){setProcedureId(method.procedureId);setValues(scienceParameterValues(method));setReferences({flux_scan:point.sourceRecordId??''});}}
    }
   }).catch(cause=>{if(current)setError(cause instanceof Error?cause.message:String(cause));}).finally(()=>{if(current)setLoading(false);});
   return ()=>{current=false;};
- },[api,path,refresh]);
+ },[request]);
  const originalMethod=catalog?.manualMethods?.find(item=>item.procedureId===procedureId);
  const method=originalMethod?scienceMethodForValues(originalMethod,values):undefined;
  const dragSource=records.find(record=>record.id===references.drag);
  let inheritedKeys:string[]=[];
  if(originalMethod?.procedureId==='sq_drag_irb'&&originalMethod.parameterKeysByMode&&dragSource){try{inheritedKeys=scienceInheritDragSource(originalMethod,values,dragSource).lockedKeys;}catch{/* Full source loading reports errors below. */}}
- const validation=useMemo(()=>{try{if(!validResource)throw new Error('请选择当前芯片版本中已确认实测身份的比特');const draft=scienceExecutionInput({executionProfile,name,scope,catalog,procedureId,values,references,records,workingPointId});if(identityMode==='published'){if(!deployment)throw new Error('请选择当前已发布的接线版本');draft.machine=(deployment as {machine?:string}).machine||deployment.name||'已发布接线';}return {draft,message:''};}catch(cause){return {draft:undefined,message:cause instanceof Error?cause.message:String(cause)};}},[name,scope,catalog,procedureId,values,references,records,executionProfile,workingPointId,validResource,deployment,identityMode]);
+ const validation=useMemo(()=>{try{if(!validResource||sessionIssue)throw new Error('请选择当前芯片版本中已确认实测身份的比特');const draft=scienceExecutionInput({executionProfile,name,scope,catalog,procedureId,values,references,records,workingPointId});if(identityMode==='published'){if(!deployment)throw new Error('请选择当前已发布的接线版本');draft.machine=(deployment as {machine?:string}).machine||deployment.name||'已发布接线';}return {draft,message:''};}catch(cause){return {draft:undefined,message:cause instanceof Error?cause.message:String(cause)};}},[name,scope,catalog,procedureId,values,references,records,executionProfile,workingPointId,validResource,sessionIssue,deployment,identityMode]);
  useEffect(()=>{onDraftChange(validation.draft);},[validation.draft,onDraftChange]);
  const changeScope=(next:ScienceExecutionScope)=>{setScope(next);setReferences({});setProcedureId('');setValues({});onDraftChange(undefined);};
- const chooseResource=(id:string)=>{if(disabled)return;if(identityMode==='published'&&id&&!confirmedResource(id)){setError('此编号的实测身份尚未确认或不属于当前芯片版本，仅供浏览。');return;}setError('');changeScope({...scope,resourceId:id});};
+ const chooseResource=(id:string)=>{
+  if(disabled)return;
+  if(identityMode==='published'&&id&&(!confirmedResource(id)||bound&&!bound.qubits.includes(id))){
+   setError('此编号不属于已确认的可用比特，请先核实当前选择。');return;
+  }
+  setError('');
+  if(selectionKey){setSelection({key:selectionKey,id});onDraftChange(undefined);}
+  else changeScope({...scope,resourceId:id});
+ };
+ const chooseMethod=(id:string)=>{
+  const selected=catalog?.manualMethods?.find(m=>m.procedureId===id);
+  if(settings.current)settings.current.procedureId=selected?.procedureId??'';
+  setProcedureId(id);setReferences({});setWorkingPointId('');
+  setValues(selected?scienceSessionValues(selected,settings.current):{});onDraftChange(undefined);
+ };
  const loadMore=async()=>{if(!nextCursor||loading)return;const version=generation.current;setLoading(true);setError('');try{const page=await createScienceGateway(api).recordsPage(undefined,nextCursor);if(version===generation.current){setRecords(previous=>[...previous,...page.records.filter(record=>!previous.some(item=>item.id===record.id))]);setNextCursor(page.hasMore?page.nextCursor:null);}}catch(cause){if(version===generation.current)setError(cause instanceof Error?cause.message:String(cause));}finally{if(version===generation.current)setLoading(false);}};
  const locked=disabled||loading;
  const changeParameter=(key:string,value:string)=>{
+  const edits=settings.current?.edits;
+  if(edits)edits.set(procedureId,{...edits.get(procedureId),[key]:value});
   const next={...values,[key]:value};
   if(key==='drag_mode'&&originalMethod){
    const selected=scienceMethodForValues(originalMethod,next);
@@ -76,18 +125,29 @@ export default function ScienceExecutionSetup({api,chips,deployments,workflows=[
  };
  const selectPoint=async(id:string)=>{const version=generation.current;setWorkingPointId(id);onDraftChange(undefined);if(!id)return;setLoading(true);try{const point=await createScienceGateway(api).record(id);if(version!==generation.current)return;setRecords(rows=>[...rows.filter(r=>r.id!==id),point]);setReferences(refs=>({...refs,flux_scan:point.sourceRecordId??''}));}catch(cause){if(version===generation.current)setError(cause instanceof Error?cause.message:String(cause));}finally{if(version===generation.current)setLoading(false);}};
  return <div aria-label="科学实验配置">
-  <div className="mw-tabs" role="group" aria-label="科学资源身份"><button type="button" aria-pressed={identityMode==='published'} disabled={disabled} onClick={()=>{setIdentityMode('published');changeScope({chipVersionId:'',deploymentVersionId:'',resourceId:''});}}>已发布芯片与接线</button><button type="button" aria-pressed={identityMode==='observed'} disabled={disabled} onClick={()=>{setIdentityMode('observed');changeScope({sourceWorkflowId:'',resourceId:''});}}>已观测资源（版图未确认）</button></div>
-  <p className="cd-note">{identityMode==='published'?'先选择已发布芯片、已核对接线和目标比特，再加载该配置实际支持的实验。':'从已有真实采集任务建立实测资源绑定。来源读出、设备和接线会重新核对；比特标签不代表已确认版图身份。'}创建草稿后，在实验配置页人工启动采集。</p>
+  <div className="mw-tabs" role="group" aria-label="科学资源身份"><button type="button" aria-pressed={identityMode==='published'} disabled={disabled} onClick={()=>{if(bound)return;setIdentityMode('published');changeScope({chipVersionId:'',deploymentVersionId:'',resourceId:''});}}>{session?'工作台常驻比特':'已发布芯片与接线'}</button><button type="button" aria-pressed={identityMode==='observed'} disabled={disabled} onClick={()=>{setIdentityMode('observed');changeScope({sourceWorkflowId:'',resourceId:''});}}>已观测资源（版图未确认）</button></div>
+  {session&&!bound&&<p className="cd-note">此处单独选择实测来源，工作台的常驻对象保持不变。</p>}
+  {bound?<p role="status" className={sessionIssue?'mw-scan-error':'cd-note'}>
+   {sessionIssue||(sessionTarget?<>本次测量 <strong>{sessionTarget}</strong> · 沿用工作台的芯片与接线。参数按比特与方法保留，前置来源需重新核对。</>
+    :'此配置每次测一个比特。请选择本次比特，工作台的常驻选择保持不变。')}
+  </p>:<p className="cd-note">{identityMode==='published'?'先选择已发布芯片、已核对接线和目标比特，再加载该配置实际支持的实验。':'从已有真实采集任务建立实测资源绑定。来源读出、设备和接线会重新核对；比特标签不代表已确认版图身份。'}创建草稿后，在实验配置页人工启动采集。</p>}
   <div className="mw-object-fields">
-   {identityMode==='published'?<><label><span>芯片版本</span><select aria-label="科学实验芯片版本" value={scope.chipVersionId??''} disabled={disabled} onChange={e=>changeScope({chipVersionId:e.target.value,deploymentVersionId:'',resourceId:''})}><option value="">选择已发布芯片</option>{chips.flatMap(c=>(c.versions??[]).map((v,i)=><option key={v.id} value={v.id}>{c.name} · 发布 {i+1}</option>))}</select></label>
-   <label><span>接线版本</span><select aria-label="科学实验接线版本" value={scope.deploymentVersionId??''} disabled={disabled||!chip} onChange={e=>changeScope({...scope,deploymentVersionId:e.target.value})}><option value="">选择已核对接线</option>{deployments.flatMap(c=>(c.versions??[]).map((v,i)=><option key={v.id} value={v.id}>{c.name} · 发布 {i+1}</option>))}</select></label></>:<label className="mw-wide"><span>实测资源来源任务</span><select aria-label="实测资源来源任务" value={scope.sourceWorkflowId??''} disabled={disabled} onChange={e=>changeScope({sourceWorkflowId:e.target.value,resourceId:''})}><option value="">选择已记录独立读出复测的任务</option>{sourceWorkflows.map(w=><option key={w.id} value={w.id}>{w.name} · {(w.resourceIds??[w.target]).join('、')} · 实测资源</option>)}</select>{!sourceWorkflows.length&&<small>先完成真实读出采集和独立验收，再刷新任务列表。</small>}</label>}
+   {bound&&bound.qubits.length>1&&<label><span>本次比特</span>
+    <select aria-label="科学实验目标比特" value={validResource?sessionTarget:''} disabled={disabled||!chip} onChange={e=>chooseResource(e.target.value)}>
+     <option value="">选择本次比特</option>
+     {bound.qubits.map(id=><option key={id} value={id} disabled={!confirmedResource(id)}>{id}{confirmedResource(id)?'':' · 实测身份待核实'}</option>)}
+    </select>
+   </label>}
+   {!bound&&(identityMode==='published'?<><label><span>芯片版本</span><select aria-label="科学实验芯片版本" value={scope.chipVersionId??''} disabled={disabled} onChange={e=>changeScope({chipVersionId:e.target.value,deploymentVersionId:'',resourceId:''})}><option value="">选择已发布芯片</option>{chips.flatMap(c=>(c.versions??[]).map((v,i)=><option key={v.id} value={v.id}>{c.name} · 发布 {i+1}</option>))}</select></label>
+   <label><span>接线版本</span><select aria-label="科学实验接线版本" value={scope.deploymentVersionId??''} disabled={disabled||!chip} onChange={e=>changeScope({...scope,deploymentVersionId:e.target.value})}><option value="">选择已核对接线</option>{deployments.flatMap(c=>(c.versions??[]).map((v,i)=><option key={v.id} value={v.id}>{c.name} · 发布 {i+1}</option>))}</select></label></>:<label className="mw-wide"><span>实测资源来源任务</span><select aria-label="实测资源来源任务" value={scope.sourceWorkflowId??''} disabled={disabled} onChange={e=>changeScope({sourceWorkflowId:e.target.value,resourceId:''})}><option value="">选择已记录独立读出复测的任务</option>{sourceWorkflows.map(w=><option key={w.id} value={w.id}>{w.name} · {(w.resourceIds??[w.target]).join('、')} · 实测资源</option>)}</select>{!sourceWorkflows.length&&<small>先完成真实读出采集和独立验收，再刷新任务列表。</small>}</label>)}
    {identityMode==='observed'&&executionProfile==='science-flux'&&<label><span>偏置接线版本</span><select aria-label="偏置接线版本" value={scope.biasDeploymentVersionId??''} disabled={disabled||!sourceWorkflow} onChange={e=>changeScope({...scope,biasDeploymentVersionId:e.target.value||undefined})}><option value="">沿用来源已冻结偏置线路（若有）</option>{deployments.flatMap(c=>(c.versions??[]).map((v,i)=><option key={v.id} value={v.id}>{c.name} · 发布 {i+1}</option>))}</select><small>新接线须已发布且与来源的设备、RF/ADC 通道相符；不据此确认芯片版图身份。</small></label>}
-   <label><span>目标比特</span><select aria-label="科学实验目标比特" value={validResource?scope.resourceId:''} disabled={disabled||(identityMode==='published'?!chip:!sourceWorkflow)} onChange={e=>chooseResource(e.target.value)}><option value="">选择目标比特</option>{identityMode==='published'?(chip?.qubits??[]).map(q=><option key={q.id} value={q.id} disabled={!confirmedResource(q.id)}>{q.label||q.id}{confirmedResource(q.id)?'':' · 实测身份待核实'}</option>):(sourceWorkflow?.resourceIds??[]).map(id=><option key={id} value={id}>实测资源 {id}／版图未确认</option>)}</select></label>
+   {!bound&&<label><span>目标比特</span><select aria-label="科学实验目标比特" value={validResource?scope.resourceId:''} disabled={disabled||(identityMode==='published'?!chip:!sourceWorkflow)} onChange={e=>chooseResource(e.target.value)}><option value="">选择目标比特</option>{identityMode==='published'?(chip?.qubits??[]).map(q=><option key={q.id} value={q.id} disabled={!confirmedResource(q.id)}>{q.label||q.id}{confirmedResource(q.id)?'':' · 实测身份待核实'}</option>):(sourceWorkflow?.resourceIds??[]).map(id=><option key={id} value={id}>实测资源 {id}／版图未确认</option>)}</select></label>}
    <label><span>实验名称</span><input aria-label="科学实验名称" value={name} maxLength={120} disabled={disabled} onChange={e=>onNameChange(e.target.value)} placeholder="输入实验名称"/></label>
-   <label className="mw-wide"><span>实验方法</span><select aria-label="科学实验方法" value={procedureId} disabled={locked||!catalog} onChange={e=>{const selected=catalog?.manualMethods.find(m=>m.procedureId===e.target.value);setProcedureId(e.target.value);setReferences({});setValues(selected?scienceParameterValues(selected):{});onDraftChange(undefined);}}><option value="">{loading?'正在读取配置能力…':'选择实验方法'}</option>{catalog?.manualMethods?.map(item=><option key={item.procedureId} value={item.procedureId}>{item.label}{item.capability==='available'?'':' · 暂不可执行'}</option>)}</select></label>
+   <label className="mw-wide"><span>实验方法</span><select aria-label="科学实验方法" value={procedureId} disabled={locked||!catalog?.manualMethods?.length} onChange={e=>chooseMethod(e.target.value)}><option value="">{loading?'正在读取配置能力…':'选择实验方法'}</option>{catalog?.manualMethods?.map(item=><option key={item.procedureId} value={item.procedureId}>{item.label}{item.capability==='available'?'':' · 暂不可执行'}</option>)}</select></label>
   </div>
-  {identityMode==='published'&&chip&&<ChipTopology key={scope.chipVersionId} scope={scope.chipVersionId??''} topology={chip.topology} qubits={chip.qubits} selectedResourceId={validResource?scope.resourceId:''} disabled={disabled} onSelect={id=>{const target=topologyExecutionTarget(chip.topology,chip.qubits??[],id);if(target.resourceId)chooseResource(target.resourceId);else setError(target.reason??'此比特仅供浏览');}}/>}
-  {path&&<button type="button" className="secondary" disabled={locked} onClick={()=>setRefresh(n=>n+1)}>刷新能力与来源</button>}
+  {!bound&&identityMode==='published'&&chip&&<ChipTopology key={scope.chipVersionId} scope={scope.chipVersionId??''} topology={chip.topology} qubits={chip.qubits} selectedResourceId={validResource?scope.resourceId:''} disabled={disabled} onSelect={id=>{const target=topologyExecutionTarget(chip.topology,chip.qubits??[],id);if(target.resourceId)chooseResource(target.resourceId);else setError(target.reason??'此比特仅供浏览');}}/>}
+  {bound&&catalog&&catalog.preflight?.staticReady===true&&!catalog.manualMethods?.length&&<p className="mw-scan-error" role="status">当前比特与接线没有匹配的实验方法，请核对执行器配置。</p>}
+  {path&&<button type="button" className="secondary" disabled={locked} onClick={()=>{onDraftChange(undefined);setRefresh(n=>n+1);}}>刷新能力与来源</button>}
   {error&&<p className="mw-scan-error" role="alert">{error}</p>}
   {identityMode==='observed'&&catalog&&<p role="status" className="cd-note">{catalog.configurationBinding?.identityLabel??`实测资源 ${scope.resourceId}／版图未确认`} · 只复用已核验来源链，未建立版图身份。</p>}
   {catalog&&catalog.preflight?.staticReady!==true&&<p className="mw-scan-error" role="status">配置预检未通过：{catalog.preflight?.reason||'尚未取得有效预检结果'}</p>}
@@ -109,6 +169,6 @@ export default function ScienceExecutionSetup({api,chips,deployments,workflows=[
    <h3>采集参数</h3><p className="cd-note">范围和初值来自所选配置的执行器。空白参数沿用执行器配置；没有适用值时，控制器会在采集前阻止运行。</p>
    <div className="mw-object-fields">{Object.entries(method.parameterBounds??{}).filter(([key])=>key!=='drag_mode').map(([key,rule])=>{const field=scienceParameterPresentation(key,rule),label=field.label+(field.unit?` / ${field.unit}`:''),fieldLocked=locked||inheritedKeys.includes(key);return <label key={key}><span>{label}</span>{rule.enum?<select aria-label={label} value={values[key]??''} disabled={fieldLocked} onChange={e=>changeParameter(key,e.target.value)}><option value="">沿用执行器配置</option>{rule.enum.map(value=><option key={String(value)} value={String(value)}>{String(value)}</option>)}</select>:<input aria-label={label} inputMode="decimal" value={values[key]??''} disabled={fieldLocked||rule.type==='array'} onChange={e=>changeParameter(key,e.target.value)} placeholder={rule.type==='numberArray'?'明确数值，以逗号分隔':rule.type==='integerArray'?'整数以逗号分隔':rule.type==='array'?'该数组参数暂不支持手动提交':'沿用执行器配置'}/>}<small>{inheritedKeys.includes(key)?'沿用已验收的门参数':rule.enum?'以目录枚举为准':rule.type==='numberArray'?`${rule.required?'必填 · ':''}${rule.minItems} 至 ${rule.maxItems} 个数值，${field.min} 至 ${field.max} ${field.unit}${rule.strictlyIncreasing?'，严格递增':''}`:rule.type==='integerArray'?`${rule.minItems} 至 ${rule.maxItems} 个整数，${rule.min} 至 ${rule.max}，严格递增`:rule.type==='array'?'需执行器提供可提交的标量范围':`${field.min??'—'} 至 ${field.max??'—'} ${field.unit}${rule.integer?' · 整数':''}`}</small></label>;})}</div>
   </>}
-  {path&&!loading&&!error&&validation.message&&<p role="status" className="cd-note">{validation.message}</p>}
+  {path&&!loading&&!error&&(!bound||procedureId)&&validation.message&&<p role="status" className="cd-note">{validation.message}</p>}
  </div>;
 }

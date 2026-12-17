@@ -1,6 +1,6 @@
 export interface DiagramImage { name: string; dataUrl: string; width: number; height: number; source?: string; date?: string; }
 export interface TopologyNode { resourceId: string; designId?: string; x: number; y: number; }
-export interface TopologyEdge { id: string; from: string; to: string; kind: string; confirmation: string; source: string; }
+export interface TopologyEdge { id: string; couplerId?: string; from: string; to: string; kind: string; confirmation: string; source: string; }
 export interface ChipTopologyData { nodes: readonly TopologyNode[]; edges: readonly TopologyEdge[]; source?: string; date?: string; image?: DiagramImage; }
 export interface SignalComponent { id: string; type: string; label: string; channel?: string; port?: string; fromPort?: string; toPort?: string; temperatureK?: number; model?: string; attenuationDb?: number; delayNs?: number; source?: string; confirmation?: string; }
 export interface SignalPath { id: string; label: string; direction: string; confirmation: string; source: string; station?: string; sourceDate?: string; image?: DiagramImage; components: SignalComponent[]; }
@@ -16,6 +16,13 @@ export async function readDiagramImage(file: File): Promise<DiagramImage> {
   if(!isRasterImage(image))throw new Error('图片最大边长为 8192 像素，总像素不超过 1600 万。');
   return image;
 }
+// As in the chip catalog, accept printable IDs without surrounding whitespace.
+// The identity is explicit and independent of the drawing's edge ID.
+export function validCouplerId(value: unknown): value is string {
+  return typeof value === 'string' && value.trim() === value
+    && /^[\p{L}\p{M}\p{N}\p{P}\p{S} ]{1,128}$/u.test(value);
+}
+
 export function topologySelection(topology: ChipTopologyData | undefined, scope: string, selected?: { scope: string; resourceId: string }) {
   const resourceId = selected?.scope === scope && topology?.nodes?.some(n => n.resourceId === selected.resourceId) ? selected.resourceId : undefined;
   const edges = resourceId ? (topology?.edges ?? []).filter(e => (e.from === resourceId || e.to === resourceId) && topology?.nodes.some(n => n.resourceId === e.from) && topology?.nodes.some(n => n.resourceId === e.to)) : [];
