@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ArrowLeft, Network, X } from 'lucide-react';
-import { pairLabel } from '../lib/manualTargetSession';
+import type { TopologyExample } from '../lib/topologyExamples';
+import { couplerLabel, pairLabel } from '../lib/manualTargetSession';
 import type { ManualPair, ManualTargets } from '../lib/manualTargetSession';
 import './manual-target-bar.css';
 
@@ -52,39 +53,56 @@ export default function ManualTargetBar({ targets, onQubit, onPair, onClear, onE
 
 interface OptionsProps extends SelectionProps {
   published: boolean;
+  example?: TopologyExample;
   available: ManualPair[];
   resources: { id: string; label: string }[];
-  confirmed(id: string): boolean;
+  selectable(id: string): boolean;
+  defer?: ReactNode;
 }
 
-export function ManualTargetOptions({ published, targets, available, resources, confirmed, onQubit, onPair, disabled, children }: OptionsProps) {
+export function ManualTargetOptions({ published, example, targets, available, resources, selectable,
+  onQubit, onPair, disabled, children, defer }: OptionsProps) {
+  const links = <div className="mw-links">
+    {available.map(group => {
+      const { from, to, edgeId } = group;
+      const current = targets.pairs.find(pair => pair.edgeId === edgeId);
+      const label = couplerLabel(group);
+      return <div key={edgeId}>
+        <button type="button" aria-pressed={!!current && !couplerLabel(current)} disabled={disabled}
+          onClick={() => onPair({ from, to, edgeId })}>{from} ↔ {to}</button>
+        {label ? <button type="button" aria-label={`整组 ${pairLabel(group)}`}
+          aria-pressed={!!current && couplerLabel(current) === label} disabled={disabled}
+          onClick={() => onPair(group)}>{label}</button> : <small>耦合器未映射</small>}
+      </div>;
+    })}
+  </div>;
   return <section id="mw-target-panel" aria-label="选择常驻对象">
-      {children}
-      <aside>
-        {resources.length > 1 && <><h3>比特 · 可多选</h3>
-        <div className="mw-target-list">
-          {resources.map(item => <button key={item.id} type="button" disabled={disabled || !confirmed(item.id)}
-            title={confirmed(item.id) ? item.label : '实测身份待核实'} aria-pressed={targets.qubits.includes(item.id)}
+    {children}
+    <aside>
+      {example && <>
+        <h3>示例版图 · 仅限本地草稿</h3>
+        <p>{example.readout ? 'Q 可多选。R1–R6 与比特共用读出线，无比特间耦合标注。'
+          : '点比特可多选，点连线选比特对，点 C 选整组。C 按两端区分，暂无实测编号。'}</p>
+      </>}
+      {resources.length > 1 && <><h3>比特 · 可多选</h3>
+        <div className={example?.access ? 'mw-target-list mw-grid-qubits' : 'mw-target-list'}>
+          {resources.map(item => <button key={item.id} type="button" disabled={disabled || !selectable(item.id)}
+            title={selectable(item.id) ? item.label : '实测身份待核实'} aria-pressed={targets.qubits.includes(item.id)}
             onClick={() => onQubit(item.id)}>{item.id}</button>)}
         </div></>}
-        {!resources.length && <p>暂无可选比特。请核对执行器或选择已发布的芯片。</p>}
-        {!published ? <p>选择已发布的芯片版本，可在拓扑图上点选比特、比特对和耦合器。</p> : <>
+      {!resources.length && <p>暂无可选比特。请核对执行器或选择已发布的芯片。</p>}
+      {example ? <>
+        {!!available.length && <details><summary>比特对与耦合器 · {available.length} 组</summary>{links}</details>}
+        <p>实测请切换到当前执行器或已发布芯片。</p>
+        {defer}
+      </> : !published ? <p>选择已发布的芯片版本，可在拓扑图上点选比特、比特对和耦合器。</p> : <>
         <h3>已确认连接</h3>
         {available.length ? <>
           <p>点连线选比特对，点耦合器编号选整组。再次点击可取消。</p>
-          <div className="mw-links">
-            {available.map(({ from, to, edgeId, coupler }) => {
-              const current = targets.pairs.find(pair => pair.edgeId === edgeId);
-              return <div key={edgeId}>
-                <button type="button" aria-pressed={!!current && !current.coupler} disabled={disabled}
-                  onClick={() => onPair({ from, to, edgeId })}>{from} ↔ {to}</button>
-                {coupler ? <button type="button" aria-pressed={current?.coupler === coupler} disabled={disabled}
-                  onClick={() => onPair({ from, to, edgeId, coupler })}>{coupler}</button> : <small>耦合器未映射</small>}
-              </div>;
-            })}
-          </div>
+          {links}
         </> : <p>请在「设备与芯片」核实比特身份、耦合连线和来源，发布芯片后在上方选择版本。</p>}
-        </>}
-      </aside>
+      </>}
+    </aside>
+    {!example && defer}
   </section>;
 }

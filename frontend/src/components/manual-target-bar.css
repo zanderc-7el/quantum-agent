@@ -39,13 +39,13 @@
 #mw-target-panel p { line-height: 1.65; margin: 8px 0; }
 .mw-target-list { margin: 12px 0 20px; flex-wrap: wrap; }
 .mw-links > div { padding: 7px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
-.mw-hit-line, .mw-coupler { cursor: pointer; }
-.mw-hit-line:is(:focus-visible,:hover) { fill: #4acac141; }
-.mw-coupler rect { fill: var(--bg); stroke: var(--muted); }
-.mw-coupler text { fill: var(--text); }
-.mw-coupler[aria-pressed=true] rect { stroke: var(--cyan); fill: var(--cyan); }
-.mw-coupler[aria-pressed=true] text { fill: var(--bg); }
-.mw-coupler:is(:focus-visible,:hover) rect { stroke-width: 2; stroke: var(--cyan); }
+#mw-target-panel .cd-viewport.cd-fit { max-height: var(--cd-fit-height); }
+#mw-target-panel aside > .mw-defer-target { margin-top: 12px; padding-top: 12px; }
+#mw-target-panel aside details { margin: 10px 0; }
+#mw-target-panel aside summary { cursor: pointer; font-weight: 600; }
+#mw-target-panel aside > p + h3 { margin-top: 18px; }
+.mw-target-list.mw-grid-qubits { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.mw-grid-qubits button { padding: 7px 0; }
 .mw-target-use { padding: 14px 25px; background: #4acac10d; font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
 .mw-target-use strong { margin-right: 12px; }
 @media (max-width: 860px) {

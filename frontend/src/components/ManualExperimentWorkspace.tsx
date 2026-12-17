@@ -22,6 +22,7 @@ import ManualTargetBar, { ManualTargetOptions } from './ManualTargetBar';
 import { emptySelection, expandSelection, manualBindingIssue, readSelection, rememberSelection, selectablePairs, selectionIssue, togglePair, toggleQubit } from '../lib/manualTargetSession';
 import type { ManualPair, ManualSelection } from '../lib/manualTargetSession';
 import ChipTopology from './ChipTopology';
+import { examplePairs, topologyExample, topologyExamples } from '../lib/topologyExamples';
 import {isConfirmedExecutionQubit,topologyExecutionTarget} from '../lib/topologyExecutionTarget';
 import { manualCreationParameters, catalogManualMethods, manualResources, workingPointBlockReason } from '../lib/manualExperimentDraft';
 import { experimentPhases } from '../lib/experimentEvidence';
@@ -87,12 +88,17 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
   const [scienceDraft, setScienceDraft] = useState<CreateWorkflowInput>();
   const headingRef = useRef<HTMLElement>(null);
   useEffect(() => { headingRef.current?.scrollIntoView({ block: 'start' }); }, [stage]);
-  const [selection, setSelection] = useState(() => readSelection(props.projectKey));
-  const { chipVersionId, deploymentVersionId } = selection;
+  const [selection, setSelection] = useState(() => readSelection(props.projectKey, { ...emptySelection(), previewId: topologyExamples[0].id }));
+  const { chipVersionId, deploymentVersionId, previewId } = selection;
+  const example = topologyExample(previewId);
+  // A matching label (e.g. Q11) never binds a design example to an instrument.
+  // Independent source records and rechecks keep their existing bindings.
+  const previewOnly = !!example && !props.workingPoint && !deferred;
+  const previewProject = previewOnly ? JSON.stringify([props.projectKey, previewId]) : undefined;
   const reportScienceDraft = useCallback((draft: CreateWorkflowInput | undefined) => setScienceDraft(draft), [selection]);
   const [targetError, setTargetError] = useState('');
   const procedureId = choice?.kind === 'method' ? choice.id : '';
-  const sessionKey = JSON.stringify([props.projectKey, chipVersionId]);
+  const sessionKey = previewProject ?? JSON.stringify([props.projectKey, chipVersionId]);
   const methodKey = JSON.stringify([sessionKey, choice?.kind, choice?.kind === 'reference' ? choice.name : choice?.id, props.workingPoint?.recordId]);
   type Fields = { name: string; parameters: Record<string, string> };
   // Keep draft fields across workspace navigation. Sources, effective parameters,
@@ -154,17 +160,19 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
   const deploymentVersion = deployments.flatMap(c=>c.versions??[]).find(v=>v.id===deploymentVersionId);
   const methods = catalogManualMethods(catalog);
   const method = methods.find(item=>item.procedureId===procedureId);
-  const resources = chipVersionId && !chipVersion ? [] : manualResources(catalog, chipVersion);
-  const confirmedResource = (id: string) => resources.filter(item => item.id === id).length === 1 &&
+  const resources = example ? example.topology.nodes.map(({resourceId}) => ({id: resourceId, label: resourceId}))
+    : chipVersionId && !chipVersion ? [] : manualResources(catalog, chipVersion);
+  const selectableResource = (id: string) => resources.filter(item => item.id === id).length === 1 &&
     (!chipVersionId || isConfirmedExecutionQubit(chipVersion?.qubits?.find(q => q.id === id)));
-  const available = useMemo(() => selectablePairs(chipVersion?.topology, chipVersion?.qubits), [chipVersion]);
+  const available = useMemo(() => example ? examplePairs(example)
+    : selectablePairs(chipVersion?.topology, chipVersion?.qubits), [example, chipVersion]);
   const targets = expandSelection(selection);
-  const issue = selectionIssue(targets, confirmedResource, available);
-  const matched = issue ? { qubits: [], pairs: [] } : targets;
+  const issue = selectionIssue(targets, selectableResource, available);
+  const matched = issue || (example && props.workingPoint) ? { qubits: [], pairs: [] } : targets;
   const focus = matched.qubits.at(-1) ?? '';
   const bindingIssue = manualBindingIssue(matched.qubits, chipVersion, deploymentVersion);
   const machine = deploymentVersion?.machine || deploymentVersion?.name || (chipVersionId ? '待选择接线' : '八号机');
-  const classicReady = !!(matched.qubits.length && name.trim() && method?.capability === 'available' && !bindingIssue);
+  const classicReady = !example && !!(matched.qubits.length && name.trim() && method?.capability === 'available' && !bindingIssue);
   const adapter = adapterIdentity(catalog, active);
   const controls = active ? workflowControls(active) : undefined;
   const locked = busy || pending;
@@ -212,6 +220,7 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
   };
   const chooseType = (nextChoice: ManualTypeChoice) => {
     if (stage !== 'methods' || blocked) return;
+    if (previewOnly && nextChoice.kind !== 'reference') return;
     if (nextChoice.kind === 'method' && (!matched.qubits.length || !methods.some(item =>
       item.procedureId === nextChoice.id && item.capability === 'available'))) return;
     resetDraft(); setChoice(nextChoice); setStage('parameters');
@@ -223,18 +232,20 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
     resetDraft(); setDeferred(false); setSelection(value); rememberSelection(props.projectKey, value);
   };
   const chooseResource = (id: string, single = false) => {
-    if (id && !confirmedResource(id)) { setTargetError('此编号的实测身份尚未确认或不属于当前芯片版本，仅供浏览。'); return; }
+    if (id && !selectableResource(id)) { setTargetError('此编号的实测身份尚未确认或不属于当前芯片版本，仅供浏览。'); return; }
     changeSelection(single ? { ...selection, qubits: id ? [id] : [], pairs: [] } : toggleQubit(selection, id));
   };
   const choosePair = (pair: ManualPair) => changeSelection(togglePair(selection, pair));
   const chooseNode = (id: string) => {
+    if (example) { chooseResource(id); return; }
     const target = topologyExecutionTarget(chipVersion?.topology, chipVersion?.qubits ?? [], id);
     if (target.resourceId) chooseResource(target.resourceId);
     else setTargetError(target.reason ?? '此比特仅供浏览');
   };
   const changeChip = (id: string) => {
     if (targets.qubits.length && typeof window !== 'undefined' && !window.confirm('切换芯片将清空常驻对象和接线选择。继续切换？')) return;
-    changeSelection({ ...emptySelection(), chipVersionId: id });
+    const next = topologyExample(id);
+    changeSelection(next ? { ...emptySelection(), previewId: next.id } : { ...emptySelection(), chipVersionId: id });
   };
 
   // Each real platform draft has a single resource and an independent operation.
@@ -270,7 +281,7 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
   const submitDraft = async () => {
     if (locked || inFlight.current || dirtyRef.current || unconfirmed) return;
     if (pointBlock) {setLocalError(pointBlock);return;}
-    if (stage !== 'parameters' || !choice || choice.kind === 'reference') return;
+    if (previewOnly || stage !== 'parameters' || !choice || choice.kind === 'reference') return;
     let inputs: CreateWorkflowInput[];
     if (choice.kind === 'profile') {
       if (!scienceDraft) return;
@@ -345,11 +356,17 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
           </li>;
         })}
       </ol>}
-      {stage === 'targets' && <ManualTargetOptions published={!!chipVersion} targets={targets} available={available} resources={resources}
-        confirmed={confirmedResource} onQubit={chooseResource} onPair={choosePair} disabled={targetsLocked}>
+      {stage === 'targets' && <ManualTargetOptions example={example} published={!!chipVersion} targets={targets} available={available} resources={resources}
+        defer={!targets.qubits.length && <label className="mw-defer-target">
+          <input type="checkbox" aria-label="稍后指定对象" checked={deferred} disabled={targetsLocked}
+            onChange={event => { resetDraft(); setDeferred(event.target.checked); }}/>
+          <span>稍后指定对象<small>适用于手填模板、已存草稿和已有实测来源</small></span>
+        </label>}
+        selectable={selectableResource} onQubit={chooseResource} onPair={choosePair} disabled={targetsLocked}>
       <div className="mw-target-sources">
-        <label>芯片版本<select aria-label="手动实验芯片版本" value={chipVersionId} disabled={targetsLocked}
+        <label>芯片版本<select aria-label="手动实验芯片版本" value={previewId ?? chipVersionId} disabled={targetsLocked}
           onChange={e => changeChip(e.target.value)}>
+          {topologyExamples.map(item => <option key={item.id} value={item.id}>{item.name}（示例）</option>)}
           <option value="">当前执行器配置（未指定发布芯片）</option>
           {chips.flatMap(c => (c.versions ?? []).map((v,i) => <option key={v.id} value={v.id}>{c.name} · 发布 {i+1}</option>))}
         </select></label>
@@ -361,21 +378,16 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
         <label>{resources.length > 1 ? '快速单选 · 替换当前选择' : '实验对象'}<select aria-label="实验对象" value={targets.qubits.length > 1 ? '' : focus} disabled={targetsLocked || !resources.length}
           onChange={event => chooseResource(event.target.value, true)}>
           <option value="">{targets.qubits.length > 1 ? '已多选 · 可切换为单个比特' : resources.length ? '选择目标比特' : '暂无可用对象'}</option>
-          {resources.map(item => <option key={item.id} value={item.id} disabled={!confirmedResource(item.id)}>{item.label}{confirmedResource(item.id)?'':' · 实测身份待核实'}</option>)}
+          {resources.map(item => <option key={item.id} value={item.id} disabled={!selectableResource(item.id)}>{item.label}{selectableResource(item.id)?'':' · 实测身份待核实'}</option>)}
         </select></label>
       </div>
-      {chipVersion && <ChipTopology key={chipVersionId} scope={chipVersionId} topology={chipVersion.topology}
-        qubits={chipVersion.qubits} selectedResourceId={focus} disabled={targetsLocked} onSelect={chooseNode}
+      {(example || chipVersion) && <ChipTopology key={previewId ?? chipVersionId} scope={previewId ?? chipVersionId}
+        example={example} topology={chipVersion?.topology} qubits={chipVersion?.qubits} selectedResourceId={focus} disabled={targetsLocked} onSelect={chooseNode}
         multiple={{targets, available, onPair: choosePair}}/>}
-      {!targets.qubits.length && <label className="mw-defer-target">
-        <input type="checkbox" aria-label="稍后指定对象" checked={deferred} disabled={targetsLocked}
-          onChange={event => { resetDraft(); setDeferred(event.target.checked); }}/>
-        <span>稍后指定对象<small>适用于手填模板、已存草稿和已有实测来源</small></span>
-      </label>}
       </ManualTargetOptions>}
       <ManualTargetBar targets={targets} onQubit={chooseResource} onPair={choosePair} disabled={targetsLocked}
         onClear={() => changeSelection({ ...selection, qubits: [], pairs: [] })}
-        task={active?.target} chip={chipVersionId ? chipVersion?.name || chipVersionId : undefined}
+        task={active?.target} chip={example ? (deferred ? '独立指定' : example.name + ' · 示例') : chipVersionId ? chipVersion?.name || chipVersionId : undefined}
         workingPoint={hasPoint} editing={stage === 'targets'} deferred={deferred && stage !== 'task'}
         onEdit={!hasPoint && (stage === 'methods' || stage === 'parameters') ? editTargets : undefined}
         issue={targetError || (chipError && '配置读取失败 · ' + chipError) || issue || (chipVersionId && !chipVersion ? '请核实芯片版本' : undefined)}>
@@ -391,7 +403,9 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
     {props.workingPoint && <section className="cd-panel" aria-label="带入的闲置点或工作点"><h3>{props.workingPoint.purpose==='idle'?'闲置点':'工作点'} · {props.workingPoint.executionProfile==='science-flux'?'原生偏置扫描派生':'保存点位记录'}</h3><p>配置：{props.workingPoint.chipVersionId?'已绑定发布版本':'实测资源或输入记录，版图身份未确认'} · 比特：{props.workingPoint.resourceId||'未记录'}</p><p>磁通通道：{props.workingPoint.fluxChannel} · {props.workingPoint.biasMeaning==='commanded_setpoint'?'偏置设定电压（未独立测压）':'偏置'}：{props.workingPoint.bias} {props.workingPoint.biasUnit} · 读出腔频率：{Number((props.workingPoint.readoutFrequencyHz/1e9).toPrecision(9))} GHz · 比特频率：{props.workingPoint.driveFrequencyHz?`${Number((props.workingPoint.driveFrequencyHz/1e9).toPrecision(9))} GHz`:'待同偏置定频'}</p><details><summary>点位来源技术详情</summary><pre>{JSON.stringify(props.workingPoint,null,2)}</pre></details><p className="mw-scan-error" role="status">{pointBlock}</p><button type="button" className="secondary" disabled={locked || unconfirmed} onClick={editTargets}>清除点位，返回普通手动实验</button></section>}
     {(localError || error) && <p className="rp-error" role="alert">{localError || error}</p>}
     {stage === 'methods' && <Suspense fallback={<p role="status">正在读取实验目录…</p>}>
-      <ManualTypePicker targets={matched} catalog={catalog} includeProfiles={!!props.workspaceApi} selection={choice}
+      {previewOnly && <p className="cd-note">示例版图仅用于本地模板草稿。实测请在「更改对象」中选择当前执行器或已发布芯片。</p>}
+      <ManualTypePicker targets={matched} projectId={previewProject} catalog={previewOnly ? undefined : catalog}
+        includeProfiles={!previewOnly && !!props.workspaceApi} selection={choice}
         onChoose={chooseType}/>
     </Suspense>}
     {stage === 'parameters' && choice && <section className="mw-object" aria-label="配置实验参数">
@@ -403,7 +417,7 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
       </header>
       {choice.kind === 'reference' && <div className="mw-target-use">本地模板仅保存参数草稿，不会向设备下发测量。</div>}
       {choice.kind === 'reference' ? <Suspense fallback={<p role="status">正在读取模板参数…</p>}>
-        <ManualReferenceDraftForm key={sessionKey + choice.name} sessionKey={sessionKey} targets={matched} templateName={choice.name} onDirtyChange={setReferenceDirty} onOpenReplay={openSample}/>
+        <ManualReferenceDraftForm key={sessionKey + choice.name} projectId={previewProject} sessionKey={sessionKey} targets={matched} templateName={choice.name} onDirtyChange={setReferenceDirty} onOpenReplay={openSample}/>
       </Suspense> : <>
       {choice.kind==='profile'&&props.workspaceApi?<div>
         <ScienceExecutionSetup key={choice.id + sessionKey + (props.workingPoint?.recordId ?? '')}

@@ -48,16 +48,20 @@ export function matchReferenceTargets(
     return { scope, names: expandSelection(targets).qubits };
   }
 
-  // A topology edge identifies the connection only. Never use it as a coupler ID.
-  const missing = pairs.filter(pair => !pair.coupler);
+  // In an example draft only the endpoint label identifies a row. Neither the
+  // design edge ID nor the C glyph is a physical coupler ID.
+  const missing = pairs.filter(pair => !pair.coupler && !pair.previewCoupler);
   const names = scope === 5
-    ? pairs.flatMap(pair => pair.coupler ? [pair.coupler] : [])
+    ? pairs.flatMap(pair => pair.previewCoupler ? [pairLabel(pair)] : pair.coupler ? [pair.coupler] : [])
     : pairs.map(pairLabel);
   let warning: string | undefined;
   if (!pairs.length) {
     warning = kind === 'pair' ? '请在拓扑上选择相连的比特对。' : '请在拓扑上选择耦合器。';
   } else if (missing.length) {
     warning = missing.map(pairLabel).join('、') + ' 未指定耦合器，请选择或核实物理编号。';
+  }
+  if (pairs.some(pair => pair.previewCoupler)) {
+    warning = '示例中的 C 未映射到物理耦合器，按两端比特区分。' + (warning ?? '');
   }
   return { scope, names: [...new Set(names)], warning };
 }

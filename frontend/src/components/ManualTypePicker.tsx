@@ -5,7 +5,7 @@ import { catalogManualMethods } from '../lib/manualExperimentDraft';
 import { referenceCategories, referenceExperiments, referenceSubcategories } from '../lib/manualReferenceCatalog';
 import { referenceTargetKind, referenceTargetLabel } from '../lib/manualReferenceTargets';
 import type { ManualTargets } from '../lib/manualTargetSession';
-import { parseReferenceDraft } from '../lib/manualReferenceDraft';
+import { savedReferenceNames } from '../lib/manualReferenceDraft';
 import './manual-reference-editor.css';
 
 type ProfileId = 'science-v3' | 'science-v3-irb' | 'science-shape-repeat5' | 'science-flux';
@@ -79,16 +79,6 @@ function typeOptions(catalog: Catalog | undefined, includeProfiles: boolean): Op
   return options;
 }
 
-function savedTemplates(): Set<string> {
-  const saved = new Set<string>();
-  try {
-    for (const item of templates) {
-      if (parseReferenceDraft(localStorage.getItem('qcal.manualReference.v1::' + item.id), item)) saved.add(item.name);
-    }
-  } catch { /* The picker remains usable without browser storage. */ }
-  return saved;
-}
-
 function matchesSelection(option: Option, selection?: ManualTypeChoice) {
   if (selection?.kind === 'reference') return option.templateName === selection.name;
   return selection && option.choice.kind !== 'reference'
@@ -101,6 +91,8 @@ function targetHint(item: Option, targets: ManualTargets) {
     case 'manual': return '手填对象';
     case 'pair': return targets.pairs.length ? `${targets.pairs.length} 组相连比特对` : '需选相连比特对';
     case 'coupler': {
+      const previewCount = targets.pairs.filter(p => p.previewCoupler).length;
+      if (previewCount) return `${previewCount} 个示例耦合器 · 未映射`;
       const count = targets.pairs.filter(p => p.coupler).length;
       return count ? `${count} 个耦合器` : '需选已映射的耦合器';
     }
@@ -110,8 +102,8 @@ function targetHint(item: Option, targets: ManualTargets) {
   }
 }
 
-export default function ManualTypePicker({ catalog, includeProfiles, selection, targets, onChoose }: {
-  targets?: ManualTargets; catalog?: Catalog; includeProfiles: boolean; selection?: ManualTypeChoice;
+export default function ManualTypePicker({ catalog, includeProfiles, selection, targets, projectId, onChoose }: {
+  targets?: ManualTargets; catalog?: Catalog; includeProfiles: boolean; selection?: ManualTypeChoice; projectId?: string;
   onChoose(choice: ManualTypeChoice): void;
 }) {
   const deferred = targets?.qubits.length === 0;
@@ -130,7 +122,7 @@ export default function ManualTypePicker({ catalog, includeProfiles, selection, 
   const [subcategory, setSubcategory] = useState<string | undefined>(selected?.subcategory ?? subgroups[0]?.id);
   const [query, setQuery] = useState('');
   const [purpose, setPurpose] = useState<Purpose>('all');
-  const [saved] = useState(savedTemplates);
+  const [saved] = useState(() => savedReferenceNames(templates, projectId));
   const words = query.trim().normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
   const searching = words.length > 0 || purpose === 'saved';
   const seenMethods = new Set<string>();

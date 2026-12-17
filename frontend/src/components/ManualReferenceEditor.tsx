@@ -3,7 +3,7 @@ import { FolderOpen, Save } from 'lucide-react';
 import { findReferenceExperiment } from '../lib/manualReferenceCatalog';
 import type { ReferenceExperiment, ReferenceField } from '../lib/manualReferenceCatalog';
 import {
-  newReferenceDraft, parseReferenceDraft, pendingReferenceDraft, referenceDraftIssue, referenceValue,
+  newReferenceDraft, parseReferenceDraft, pendingReferenceDraft, referenceDraftIssue, referenceDraftKey, referenceValue,
   rememberPendingReferenceDraft, removeReferenceTarget, setReferenceValue,
 } from '../lib/manualReferenceDraft';
 import type { ReferenceDraft } from '../lib/manualReferenceDraft';
@@ -72,7 +72,7 @@ export function ManualReferenceDraftForm({ templateName, ...props }: Omit<Manual
 }
 
 export default function ManualReferenceEditor({ template, projectId, targets, sessionKey, onOpenReplay, onDirtyChange }: ManualReferenceEditorProps) {
-  const storageKey = `qcal.manualReference.v1:${encodeURIComponent(projectId ?? '')}:${template.id}`;
+  const storageKey = referenceDraftKey(template, projectId);
   const [saved, setSaved] = useState(() => {
     try { return parseReferenceDraft(localStorage.getItem(storageKey), template); }
     catch { return undefined; }

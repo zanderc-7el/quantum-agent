@@ -1,23 +1,27 @@
+import { topologyExample } from './topologyExamples.ts';
+import type { ExampleId } from './topologyExamples.ts';
 import { validCouplerId } from './configurationDiagrams.ts';
 import type { TopologyEdge, ChipTopologyData } from './configurationDiagrams.ts';
 import { topologyExecutionTarget } from './topologyExecutionTarget.ts';
 import type { Configuration, Qubit } from './workspaceGateway.ts';
 
-export type ManualPair = { edgeId: string; from: string; to: string; coupler?: string };
+export type ManualPair = { edgeId: string; from: string; to: string; coupler?: string; previewCoupler?: true };
 export type ManualTargets = { qubits: string[]; pairs: ManualPair[] };
-export type ManualSelection = ManualTargets & { chipVersionId: string; deploymentVersionId: string };
+export type ManualSelection = ManualTargets & { chipVersionId: string; deploymentVersionId: string; previewId?: ExampleId };
 export const emptySelection = (): ManualSelection => ({ chipVersionId: '', deploymentVersionId: '', qubits: [], pairs: [] });
 
-export function readSelection(project?: string): ManualSelection {
+export function readSelection(project?: string, fallback = emptySelection()): ManualSelection {
   if (project) try {
     const data = JSON.parse(sessionStorage.getItem('qcal.manualTargets.v1:' + project) ?? 'null');
     const id = (s: unknown) => typeof s === 'string' && !!s.trim();
     if (typeof data?.chipVersionId === 'string' && typeof data.deploymentVersionId === 'string'
+      && (data.previewId === undefined || (topologyExample(data.previewId) && !data.chipVersionId && !data.deploymentVersionId))
       && Array.isArray(data.qubits) && data.qubits.every(id)
       && Array.isArray(data.pairs) && data.pairs.every((p: ManualPair) =>
-        id(p?.edgeId) && id(p.from) && id(p.to) && (p.coupler === undefined || id(p.coupler)))) return data;
+        id(p?.edgeId) && id(p.from) && id(p.to) && (p.coupler === undefined || (!data.previewId && id(p.coupler)))
+          && (p.previewCoupler === undefined || (data.previewId && p.previewCoupler === true)))) return data;
   } catch { /* Private mode or an unreadable previous session. */ }
-  return emptySelection();
+  return fallback;
 }
 
 export function rememberSelection(project: string | undefined, value: ManualSelection) {
@@ -48,7 +52,8 @@ export function selectablePairs(topology?: ChipTopologyData, qubits: Qubit[] = [
     .map(edge => ({ edgeId: edge.id, from: edge.from, to: edge.to, coupler: mapped(edge) }));
 }
 
-export const pairLabel = (pair: ManualPair) => [pair.from, pair.coupler, pair.to].filter(Boolean).join(' — ');
+export const couplerLabel = (pair: ManualPair) => pair.previewCoupler ? 'C' : pair.coupler;
+export const pairLabel = (pair: ManualPair) => [pair.from, couplerLabel(pair), pair.to].filter(Boolean).join(' — ');
 
 export function expandSelection(selection: ManualTargets): ManualTargets {
   return { qubits: [...new Set([...selection.qubits, ...selection.pairs.flatMap(p => [p.from, p.to])])], pairs: selection.pairs };
@@ -59,7 +64,7 @@ export function expandSelection(selection: ManualTargets): ManualTargets {
 export function togglePair(selection: ManualSelection, pair: ManualPair): ManualSelection {
   const previous = selection.pairs.find(p => p.edgeId === pair.edgeId);
   const pairs = selection.pairs.filter(p => p.edgeId !== pair.edgeId);
-  if (!previous || previous.coupler !== pair.coupler) pairs.push(pair);
+  if (!previous || previous.coupler !== pair.coupler || previous.previewCoupler !== pair.previewCoupler) pairs.push(pair);
   return { ...selection, pairs };
 }
 
@@ -76,7 +81,8 @@ export function selectionIssue(targets: ManualTargets, confirmed: (id: string) =
   const missing = targets.qubits.filter(id => !confirmed(id));
   if (missing.length) return '请核实比特身份或重新选择 · ' + missing.join('、');
   const stale = targets.pairs.find(pair => !available.some(edge => pair.edgeId === edge.edgeId
-    && pair.from === edge.from && pair.to === edge.to && (!pair.coupler || pair.coupler === edge.coupler)));
+    && pair.from === edge.from && pair.to === edge.to && (!pair.coupler || pair.coupler === edge.coupler)
+    && (!pair.previewCoupler || edge.previewCoupler)));
   if (stale) return pairLabel(stale) + ' 的连接或耦合器映射已失效，请重新选择。';
 }
 

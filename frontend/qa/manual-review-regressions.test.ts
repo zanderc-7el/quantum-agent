@@ -25,6 +25,7 @@ test('uncertain create recovery repeats only the frozen draft request and operat
  const bounds={amp_start:{min:0,max:1},amp_stop:{min:0,max:1},drive_length_s:{min:1e-9,max:1e-6},shots:{min:1,max:2000},points:{min:2,max:161}};
  const props={gateway:{list:async()=>{listCalls++;return[wrong];},get:async()=>wrong},catalog:{resources:[{id:'Q11',label:'Q11'}],capabilities:{resources:['Q11']},manualMethods:[{procedureId:'sq_rabi_amplitude',label:'Rabi',capability:'available',parameterBounds:bounds}]},workflows:[],busy:false,onBusy(){},onSelectWorkflow(id:string){selected.push(id);},onSelectNode(){},onAction(){throw Error('Hardware action must not run');},onBlueprint(){},onParameterDirty(){},async onCreate(input:any){calls.push(structuredClone(input));if(calls.length===1)throw Error('response lost');return correct;}};
  let tree=render(props);
+ control(tree,'手动实验芯片版本').onChange({target:{value:''}});tree=render(props);
  control(tree,'实验对象').onChange({target:{value:'Q11'}});tree=render(props);
  button(tree,'下一步 · 选择实验').onClick();
  elements(render(props)).find(n=>n.props.onChoose && 'includeProfiles' in n.props).props.onChoose({kind:'method',id:'sq_rabi_amplitude',label:'Rabi'});

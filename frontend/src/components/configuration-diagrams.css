@@ -4,3 +4,25 @@
 
 .cd-signal-chain[data-direction=bidirectional] li+li:before{content:"↔"}
 .cd-editor{margin:16px 0;padding:16px;border:1px solid var(--line,#d9e1e8);border-radius:10px;min-width:0}.cd-editor h3{font-size:15px;margin:0 0 8px}.cd-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:12px 0}.cd-editor label{display:flex;flex-direction:column;gap:6px;font-size:12px;min-width:0}.cd-editor input,.cd-editor select{min-width:0;width:100%;box-sizing:border-box}.cd-form-card{border:1px solid var(--line,#d9e1e8);border-radius:8px;margin:14px 0;padding:14px;min-width:0}.cd-form-card legend{font-weight:600;font-size:13px;padding:0 5px}.cd-row-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.cd-image-upload{border:1px dashed var(--line,#bccbd8);border-radius:8px;padding:12px;margin:14px 0}.cd-image-upload small{display:block;margin-top:7px;line-height:1.5;color:var(--muted,#657286)}.cd-editor .cd-zoom{flex-direction:row;align-items:center}.cd-zoom input{max-width:160px}.cd-editor svg[aria-label="拓扑原图定位"]{cursor:crosshair}.cd-mapping-marker{fill:#08a995;stroke:white;stroke-width:2}.cd-mapping-cursor{fill:none;stroke:#e07417;stroke-width:3}.cd-mapping-label{fill:#145d57;paint-order:stroke;stroke:white;stroke-width:3}.cd-table-scroll{overflow:auto}.cd-edit-table{border-collapse:collapse;width:100%;font-size:12px}.cd-edit-table th,.cd-edit-table td{padding:8px;text-align:left;border-bottom:1px solid var(--line,#d9e1e8)}.cd-edit-table caption{text-align:left;padding:10px 0;color:var(--muted,#657286)}.cd-edit-table input{min-width:80px}.cd-editor button{white-space:normal}.cd-editor details{margin-top:16px}.cd-reference-image{display:block;max-width:none;height:auto}.cd-reference-caption{font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+
+.mw-hit-line, .mw-coupler[role=button] { cursor: pointer; }
+.mw-hit-line:is(:focus-visible,:hover) { fill: #4acac141; }
+.mw-coupler rect { fill: var(--bg); stroke: var(--muted); }
+.mw-coupler text { fill: var(--text); }
+.mw-coupler[aria-pressed=true] rect { stroke: var(--cyan); fill: var(--cyan); }
+.mw-coupler[aria-pressed=true] text { fill: var(--bg); }
+.mw-coupler[role=button]:is(:focus-visible,:hover) rect { stroke-width: 2; stroke: var(--cyan); }
+
+.cd-viewport.cd-fit { --cd-fit-height: clamp(300px, calc(100dvh - 420px), 460px); }
+.cd-fit svg { min-width: 0; }
+.cd-fit .cd-node text, .cd-fit .mw-coupler text { font-weight: 600; }
+.cd-access-toggle { cursor: pointer; margin-left: auto; }
+.cd-access-toggle .switch { display: flex; align-items: center; }
+.cd-access-note { color: var(--amber); }
+.cd-access-edge { stroke: var(--amber); stroke-width: 7; }
+.cd-fit [data-access] .cd-edge:not(.selected) { stroke: var(--amber); }
+.cd-fit [data-access] .mw-coupler rect, .cd-fit .cd-node[data-access] circle { stroke: var(--amber); stroke-width: 3; }
+.cd-readout path, .cd-readout line { stroke: var(--muted); stroke-width: 2; fill: none; }
+.cd-readout path { stroke-width: 4; stroke-linejoin: round; }
+.cd-resonator rect { stroke: var(--muted); fill: var(--panel); }
+.cd-resonator text { fill: var(--muted); font-size: 12px; }

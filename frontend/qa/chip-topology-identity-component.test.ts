@@ -4,6 +4,8 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {buildSync} from 'esbuild';
 import * as React from 'react';
+import {examplePairs, topologyExample} from '../src/lib/topologyExamples.ts';
+import type {ManualPair} from '../src/lib/manualTargetSession.ts';
 
 // Exercise the actual component and click/keyboard handlers without an app,
 // database, browser, or instrument connection.
@@ -88,4 +90,46 @@ test('controlled selection never highlights an absent or unpositioned node from 
  let tree=render(props);assert.equal(detail(tree),undefined);assert.equal(node(tree,'Q3'),undefined);
  tree=render({...props,selectedResourceId:'from-old-version'});assert.equal(detail(tree),undefined);
  tree=render({...props,scope:'v2',topology:{nodes:[{resourceId:'Q8',x:1,y:1}],edges:[]},selectedResourceId:''});assert.equal(detail(tree),undefined);assert.equal(node(tree,'Q8').props['aria-pressed'],false);
+});
+
+test('historical access is an overlay, preserving buttons, selections and endpoint identity', () => {
+ const render=harness(), calls:ManualPair[]=[];
+ const grid=topologyExample('example:grid36')!, available=examplePairs(grid);
+ const multiple={available,targets:{qubits:['Q00','Q01'],pairs:[available[0]]},onPair:(p:ManualPair)=>calls.push(p)};
+ const props={scope:grid.id,example:grid,multiple};
+ const tree=()=>render(props);
+ const toggle=()=>elements(tree()).find(n=>n.props.role==='switch');
+ assert.equal(toggle().props['aria-checked'],false);
+ const controls=()=>elements(tree()).filter(n=>n.props.role==='button').map(n=>[n.props['aria-label'],n.props['aria-pressed']]);
+ const initial=controls();
+ assert.equal(initial.length,36+60+60);
+ assert.equal(initial.filter(([,pressed])=>pressed).length,3);
+ assert.ok(!elements(tree()).some(n=>n.props['data-access']));
+ toggle().props.onClick();
+ assert.equal(toggle().props['aria-checked'],true);
+ assert.equal(elements(tree()).filter(n=>n.props['data-access']&&n.props.className?.includes('cd-node')).length,20);
+ assert.equal(elements(tree()).filter(n=>n.props.className==='cd-access-edge').length,19);
+ assert.deepEqual(controls(),initial);
+ assert.deepEqual(calls,[]);
+ const action=(name:string)=>elements(tree()).find(n=>n.props['aria-label']===name).props;
+ action('选择比特对 Q00、Q01').onClick();
+ action('选择耦合器 C，连接 Q00、Q01').onKeyDown({key:'Enter',preventDefault(){}});
+ assert.deepEqual(calls,[{from:'Q00',to:'Q01',edgeId:available[0].edgeId},available[0]]);
+ const bus=topologyExample('example:readout13')!;
+ const other=elements(render({scope:bus.id,example:bus,multiple:{...multiple,available:[],targets:{qubits:[],pairs:[]}}}));
+ assert.equal(other.filter(n=>n.props.role==='button').length,13);
+ assert.equal(other.filter(n=>n.props.className==='cd-resonator').length,6);
+ assert.ok(!other.some(n=>n.props.role==='switch'||n.props['data-access']));
+ const published=elements(render({scope:'live',topology:grid.topology,qubits:[]}));
+ assert.ok(!published.some(n=>n.props.role==='switch'||n.props['data-access']||n.props.className==='mw-coupler'));
+});
+
+test('other topology consumers display a verified physical coupler without enabling a group action', () => {
+ const render=harness();
+ const props={scope:'live',qubits:[qubit('Q1','confirmed','P1'),qubit('Q2','confirmed','P2')],
+   topology:{...topology,edges:[{id:'e',from:'Q1',to:'Q2',kind:'coupling',source:'layout',confirmation:'confirmed',couplerId:'C12'}]}};
+ const group=elements(render(props)).find(n=>n.props.className==='mw-coupler');
+ assert.equal(group.props['aria-label'],'耦合器 C12，连接 Q1、Q2');
+ assert.equal(group.props.onClick,undefined);
+ assert.equal(group.props.role,undefined);
 });

@@ -1,6 +1,16 @@
 # 手动实验的常驻对象与执行边界
 
-## 操作示例
+## 示例版图和接入状态
+
+「手动实验」在没有既有会话时默认显示 36 比特示例。在「芯片版本」里可以切换两种示例、当前执行器和已发布芯片。恢复旧会话时优先保留主动选择，包括当前执行器模式。
+
+- **36 比特**　根据 `refs/from_guo/超导量子计算机单双比特校准手册V120261020.docx` 的「范围」首图，Q00 至 Q35 按行排成 6 × 6，横向和纵向各有 30 个耦合器。点比特可多选，点线选两端，点 C 选整组。示例没有实测耦合器编号，按两端区分各组参数，例如 Q00 — C — Q01。
+- **显示接入状态**　开关默认关闭。开启时用琥珀色标记手册里的 20 个比特和 19 条连线，保留全部图元和当前选择。原图的高亮顺序是 `31–30–24–18–19–13–07–01–02–03–04–10–16–17–23–29–28–27–26–25`。这组历史标记没有信号方向，也不代表现场实时状态。
+- **13 比特**　根据 `refs/from_WeChat/2026-11-14/TGQ-CD1QV2.03-SATA-P260000-01-33-47_八号机_Agent_20261114.pptx` 第 2 页。Q1 至 Q13 可多选，R1 至 R6 仅作标注。所有支路接到同一条读出线，图中没有标记比特间耦合或接入状态。
+
+示例使用独立的 `previewId`。选择示例对象后，目录只列本地模板，草稿按项目和示例单独保存，旧草稿仍从原位置读取。示例里的 Q11 即使与执行器同名也不能绑定实测。切换到实测时重新选对象，按原有身份、接线和执行器规则校验。手动实验、设备与芯片、任务创建和科学工作台共用 `ChipTopology`。历史接入链仅属于 36 比特示例。
+
+## 使用已发布的芯片
 
 在「设备与芯片」录入比特的实测身份、拓扑坐标和连线来源。核对直接耦合连线，已知物理编号时填写耦合器编号，确认后发布。若要创建平台任务，还需已核对的接线版本。
 
@@ -32,9 +42,11 @@
 在仓库根目录运行以下检查。使用测试适配器和临时数据库，现场硬件需单独验收。
 
 ```sh
-(cd frontend && node --experimental-strip-types --test qa/manual*.test.ts qa/topology-target-integration.test.ts qa/science-execution-component.test.ts qa/diagram-forms*.test.ts)
+(cd frontend && node --experimental-strip-types --test qa/manual*.test.ts qa/topology-*.test.ts qa/chip-topology-identity-component.test.ts qa/science-execution-component.test.ts qa/diagram-forms*.test.ts)
 python -m unittest tests.test_science_configuration tests.test_chip_catalog tests.test_document_design_image tests.test_manual_experiment_setup tests.test_manual_steps tests.test_manual_http
 ```
+
+先打开一个新会话，检查默认显示 36 个 Q 和 60 个 C。分别选择比特、连线和 C，来回切换接入开关并刷新，核对选择、模板和草稿。切换到 13 比特示例，确认只有 Q 可选。用示例 Q11 尝试找腔，应只出现本地模板，也没有创建工作流的请求。切换到当前执行器后需重新选择 Q11 才能进入实测目录。
 
 1. 有旧任务时从侧栏进入「手动实验」，确认起点仍是「选择对象」。在有已发布连接的隔离测试芯片上，用鼠标和键盘分别选单比特、多比特、已确认比特对和耦合器。检查未确认、无编号或过期的连接不会被推断成可用的耦合器。
 2. 点击「下一步 · 选择实验」，检查原地显示实验目录，未创建任务。在 Rabi、T₁、耦合器偏置和 CZ 之间往返，检查常驻对象、各自参数和草稿内容。查看 31488、31489 两份历史样例后返回。更换接线时，专用配置不得沿用上一份来源授权。

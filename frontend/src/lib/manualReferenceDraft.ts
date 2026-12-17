@@ -38,7 +38,7 @@ export function referenceDraftIssue(template: ReferenceExperiment, draft: Refere
     const targets = group.scope === 1 ? [''] : draft.targets[group.scope];
     // A topology selection without a physical coupler can still save its shared settings.
     if (group.scope === 5 && !targets?.length && draft.sessionTargets
-        && !draft.sessionTargets.pairs.some(pair => pair.coupler)) continue;
+        && !draft.sessionTargets.pairs.some(pair => pair.coupler || pair.previewCoupler)) continue;
     if (!targets?.length) return `请添加${group.name}对象。`;
     for (const target of targets) {
       function visit(fields: ReferenceField[]): string | undefined {
@@ -72,7 +72,8 @@ function validSelection(value: unknown): boolean {
   return isRecord(value) && Array.isArray(value.qubits) && value.qubits.every(id => typeof id === 'string')
     && Array.isArray(value.pairs) && value.pairs.every(pair => isRecord(pair)
       && typeof pair.edgeId === 'string' && typeof pair.from === 'string' && typeof pair.to === 'string'
-      && (pair.coupler === undefined || typeof pair.coupler === 'string'));
+      && (pair.coupler === undefined || typeof pair.coupler === 'string')
+      && (pair.previewCoupler === undefined || (pair.previewCoupler === true && pair.coupler === undefined)));
 }
 
 export function parseReferenceDraft(raw: string | null, template: ReferenceExperiment): ReferenceDraft | undefined {
@@ -88,6 +89,20 @@ export function parseReferenceDraft(raw: string | null, template: ReferenceExper
   } catch {
     return;
   }
+}
+
+// The unscoped key is the existing local library. Examples must never overwrite it.
+export const referenceDraftKey = (template: ReferenceExperiment, projectId?: string) =>
+  `qcal.manualReference.v1:${encodeURIComponent(projectId ?? '')}:${template.id}`;
+
+export function savedReferenceNames(templates: readonly ReferenceExperiment[], projectId?: string): Set<string> {
+  const saved = new Set<string>();
+  try {
+    for (const item of templates) {
+      if (parseReferenceDraft(localStorage.getItem(referenceDraftKey(item, projectId)), item)) saved.add(item.name);
+    }
+  } catch { /* The picker remains usable without browser storage. */ }
+  return saved;
 }
 
 // Pending edits are tab-local. Only explicit saves enter the picker's v1 local draft list.

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { findReferenceExperiment, referenceExperiments } from '../src/lib/manualReferenceCatalog.ts';
 import {
   newReferenceDraft, parseReferenceDraft, pendingReferenceDraft, referenceDraftIssue, rememberPendingReferenceDraft,
-  setReferenceValue,
+  referenceValue, setReferenceValue,
 } from '../src/lib/manualReferenceDraft.ts';
 import { matchReferenceTargets, projectReferenceDraft, referenceTargetKind, referenceTargetLabel } from '../src/lib/manualReferenceTargets.ts';
 
@@ -60,6 +60,38 @@ test('a connected pair remains draftable without inventing a physical coupler or
     const separate = matchReferenceTargets(item, { qubits: bare.qubits, pairs: [] })!;
     assert.deepEqual(separate.names, []);
     assert.match(separate.warning!, /拓扑/);
+  }
+});
+
+test('example C controls use their endpoints as distinct draft labels, never a physical ID', () => {
+  const first = { edgeId: 'a', from: 'Q00', to: 'Q01', previewCoupler: true as const };
+  const second = { edgeId: 'b', from: 'Q01', to: 'Q07', previewCoupler: true as const };
+  const selection = { qubits: [], pairs: [first, second] };
+  const labels = ['Q00 — C — Q01', 'Q01 — C — Q07'];
+  for (const name of ['ReadoutFreqCouplerBias', 'TTGAczRoughPoint', 'CZXEBCal']) {
+    const item = template(name);
+    const { draft, match } = projectReferenceDraft(item, newReferenceDraft(item), selection);
+    assert.deepEqual(match!.names, labels);
+    assert.match(match!.warning!, /示例.*未映射/);
+    assert.deepEqual(draft.targets[match!.scope], labels);
+    assert.equal(referenceDraftIssue(item, draft), undefined);
+    assert.deepEqual(parseReferenceDraft(JSON.stringify(draft), item)?.sessionTargets, selection);
+  }
+  const bias = template('ReadoutFreqCouplerBias');
+  const field = bias.groups.find(group => group.scope === 5)!.fields[0].children!.find(field => field.key === 'voltage_sweep_start')!;
+  const initial = projectReferenceDraft(bias, newReferenceDraft(bias), selection).draft;
+  const changed = setReferenceValue(initial, 5, labels[0], field.id, '-0.2');
+  const saved = parseReferenceDraft(JSON.stringify(changed), bias)!;
+  assert.equal(referenceValue(saved, 5, labels[0], field), '-0.2');
+  assert.equal(referenceValue(saved, 5, labels[1], field), field.defaultValue);
+  const onlyLine = { edgeId: 'c', from: 'Q01', to: 'Q02' };
+  const mixed = matchReferenceTargets(bias, { qubits: [], pairs: [first, onlyLine] })!;
+  assert.deepEqual(mixed.names, [labels[0]]);
+  assert.match(mixed.warning!, /示例.*未映射/);
+  assert.match(mixed.warning!, /Q01 — Q02.*未指定耦合器/);
+  for (const invalid of [{ ...first, coupler: 'C' }, { ...first, previewCoupler: 'true' }]) {
+    const malformed = { ...saved, sessionTargets: { qubits: [], pairs: [invalid] } };
+    assert.equal(parseReferenceDraft(JSON.stringify(malformed), bias), undefined);
   }
 });
 

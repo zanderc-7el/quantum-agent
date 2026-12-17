@@ -18,7 +18,11 @@ function harness(runEffects=false, source=bundle, exportName='default') {
   const hooks = { ...React,
     useState(initial: any) { const index = cursor++; if (!(index in slots)) slots[index] = typeof initial === 'function' ? initial() : initial; return [slots[index], (value: any) => { slots[index] = typeof value === 'function' ? value(slots[index]) : value; }]; },
     useRef(initial: any) { const index = cursor++; return slots[index] ??= { current: initial }; },
-    useMemo(factory: () => any) { const index = cursor++; return slots[index] ??= factory(); },
+    useMemo(factory: () => any, deps: unknown[]) {
+      const index = cursor++;
+      if (!slots[index] || deps.some((value, i) => value !== slots[index].deps[i])) slots[index] = {value: factory(), deps};
+      return slots[index].value;
+    },
     useCallback(callback: any) { return callback; },
     useId() { return 'test-control-' + cursor++; },
     useEffect(fn:any,deps:any[]) {if(!runEffects)return;const index=cursor++;if(!slots[index]||deps.some((value:any,n:number)=>value!==slots[index].deps[n])){slots[index]?.cleanup?.();slots[index]={deps};effects.push(()=>slots[index].cleanup=fn());}},
@@ -109,7 +113,7 @@ test('deferred targets keep local templates and measured bias setup accessible w
     onSelectWorkflow() {}, onSelectNode() {}, onBlueprint() {}, onParameterDirty() {} };
   const current = () => render(props);
   assert.equal(button(current(), forward).disabled, true);
-  field(current(), '稍后指定对象').onChange({ target: { checked: true } });
+  field(elements(current()).find(n => n.props.defer).props.defer, '稍后指定对象').onChange({ target: { checked: true } });
   const methods = enterMethods(current);
   assert.equal(methods.includeProfiles, true);
   chooseTemplate(current, 'JPAPhase', '本地草稿');
@@ -163,6 +167,7 @@ test('a default task cannot hijack object selection, and explicitly reopening it
   assert.deepEqual(elements(select).filter(n => n.type === 'option' && !n.props.disabled).map(n => n.props.value), [wf.id]);
   assert.equal(configuration(current()), undefined);
   assert.equal(picker(current()), undefined);
+  field(current(), '手动实验芯片版本').onChange(change(''));
   field(current(), '实验对象').onChange(change('Q3'));
   const methods = enterMethods(current);
   assert.deepEqual(methods.targets.qubits, ['Q3']);
@@ -191,6 +196,7 @@ test('a point recheck enters its own configuration and clearing it returns to th
     onClearWorkingPoint() { workingPoint = undefined; },
     onCreate() { assert.fail('navigation cannot create'); }, onAction() { assert.fail('navigation cannot dispatch'); },
   });
+  field(current(), '手动实验芯片版本').onChange(change(''));
   field(current(), '实验对象').onChange(change('Q11'));
   workingPoint = point;
   current();
@@ -255,7 +261,8 @@ test('the object step leads to inline experiment selection, configuration and ex
   assert.equal(button(landing, '实验模板'), undefined);
   assert.equal(elements(landing).some(n => n.props['aria-label'] === '新建实验类型'), false);
 
-  field(landing, '实验对象').onChange(change('Q11'));
+  field(landing, '手动实验芯片版本').onChange(change(''));
+  field(workspace(), '实验对象').onChange(change('Q11'));
   assert.deepEqual(enterMethods(workspace).targets.qubits, ['Q11']);
   chooseTemplate(workspace, 'ReadoutFreqMulti', '本地草稿');
   const draftForm = elements(workspace()).find(n => n.props.templateName === 'ReadoutFreqMulti' && n.props.onDirtyChange);
@@ -310,4 +317,51 @@ test('the object step leads to inline experiment selection, configuration and ex
   assert.deepEqual(created[0].manualParameters, { readout_hz: 7.125e9, span_hz: 5.5e6, points: 51 });
   assert.deepEqual(actions, []);
   assert.deepEqual(requests, []);
+});
+
+test('a fresh session opens the full grid and cannot bind a preview Q11 to the identically named executor resource', () => {
+  const render = harness();
+  const props = { gateway: {}, workspaceApi: { get: async () => [] }, workflows: [], busy: false,
+    catalog: { resources: [{id:'Q11', label:'Q11'}], capabilities: {resources:['Q11']},
+      manualMethods: [{procedureId:'ro_resonator_survey',label:'找腔',capability:'available'}],
+      blueprint: {nodes:[{source_function:'ReadoutFreqDip', main_procedure_id:'ro_resonator_survey'}]} },
+    onCreate() { assert.fail('preview cannot create a workflow'); },
+    onAction() { assert.fail('preview cannot run hardware'); } };
+  const current = () => render(props);
+  const diagram = () => elements(current()).find(n => n.props.multiple && n.props.onSelect).props;
+  assert.equal(field(current(), '手动实验芯片版本').value, 'example:grid36');
+  assert.equal(diagram().example.topology.nodes.length, 36);
+  assert.equal(diagram().multiple.available.length, 60);
+  diagram().onSelect('Q11');
+  const grid = enterMethods(current);
+  assert.deepEqual(grid.targets.qubits, ['Q11']);
+  assert.equal(grid.includeProfiles, false);
+  assert.equal(grid.catalog, undefined);
+  grid.onChoose({kind:'method',id:'ro_resonator_survey',label:'找腔'});
+  grid.onChoose({kind:'profile',id:'science-flux',label:'偏置'});
+  expectStep(current(), 2);
+  chooseTemplate(current, 'ReadoutFreqDip', '本地草稿');
+  const form = elements(current()).find(n => n.props.templateName === 'ReadoutFreqDip');
+  assert.ok(grid.projectId);
+  assert.equal(form.props.projectId, grid.projectId);
+  assert.equal(button(current(), '创建草稿'), undefined);
+  targetBar(current()).onEdit();
+  field(current(), '手动实验芯片版本').onChange(change('example:readout13'));
+  assert.deepEqual(diagram().multiple.targets.qubits, []);
+  assert.equal(diagram().multiple.available.length, 0);
+  assert.equal(diagram().example.topology.nodes.length, 13);
+  diagram().onSelect('R1');
+  assert.equal(button(current(), forward).disabled, true);
+  diagram().onSelect('Q11');
+  assert.notEqual(enterMethods(current).projectId, grid.projectId);
+  targetBar(current()).onEdit();
+  field(current(), '手动实验芯片版本').onChange(change(''));
+  assert.equal(button(current(), forward).disabled, true);
+  field(current(), '实验对象').onChange(change('Q11'));
+  const live = enterMethods(current);
+  assert.equal(live.projectId, undefined);
+  assert.equal(live.catalog, props.catalog);
+  assert.equal(live.includeProfiles, true);
+  chooseTemplate(current, 'ReadoutFreqDip', '平台实测');
+  assert.ok(button(current(), '创建草稿'));
 });

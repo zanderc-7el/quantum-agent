@@ -3,7 +3,8 @@ import test from 'node:test';
 import { findReferenceExperiment } from '../src/lib/manualReferenceCatalog.ts';
 import type { ReferenceField } from '../src/lib/manualReferenceCatalog.ts';
 import {
-  newReferenceDraft, parseReferenceDraft, referenceDraftIssue, referenceValue, removeReferenceTarget, setReferenceValue,
+  newReferenceDraft, parseReferenceDraft, referenceDraftIssue, referenceDraftKey, referenceValue, removeReferenceTarget,
+  savedReferenceNames, setReferenceValue,
 } from '../src/lib/manualReferenceDraft.ts';
 
 function namedField(fields: ReferenceField[], key: string): ReferenceField {
@@ -52,4 +53,26 @@ test('a mismatched or malformed reference draft is ignored when reopening the ed
   assert.equal(parseReferenceDraft('null', template), undefined);
   assert.equal(parseReferenceDraft('{', template), undefined);
   assert.equal(parseReferenceDraft(JSON.stringify({ ...draft, values: { 'fake': { '232': {} } } }), template), undefined);
+});
+
+test('the picker reads only its example draft namespace and keeps the original unscoped drafts', t => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else Reflect.deleteProperty(globalThis, 'localStorage');
+  });
+  const bias = findReferenceExperiment('ReadoutFreqCouplerBias')!;
+  const rabi = findReferenceExperiment('RabiLengthCal')!;
+  const project = 'example:36';
+  assert.equal(referenceDraftKey(rabi), 'qcal.manualReference.v1::' + rabi.id);
+  const saved = new Map([
+    [referenceDraftKey(rabi), JSON.stringify(newReferenceDraft(rabi))],
+    [referenceDraftKey(bias, project), JSON.stringify(newReferenceDraft(bias))],
+  ]);
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem: (key: string) => saved.get(key) ?? null,
+  } });
+  assert.deepEqual([...savedReferenceNames([bias, rabi])], [rabi.name]);
+  assert.deepEqual([...savedReferenceNames([bias, rabi], project)], [bias.name]);
+  assert.deepEqual([...savedReferenceNames([bias, rabi], 'example:13')], []);
 });

@@ -34,7 +34,7 @@ test('workspace opens V3 from the type picker and retries the frozen draft after
  const props={gateway:{},workspaceApi:{get:async()=>[]},workflows:[],busy:false,onBusy(){},onSelectWorkflow(){},onSelectNode(){},onAction(){},onBlueprint(){},onParameterDirty(){},onCreate:async(input:any)=>{sent.push(structuredClone(input));if(sent.length===1)throw new TypeError('network uncertain');return created;}};
  let tree=view.render(props);assert.ok(!all(tree).some(x=>typeof x.props.onDraftChange==='function'));
  const button=(tree:any,label:string)=>{const found=all(tree).find(x=>x.type==='button'&&text(x).includes(label));assert.ok(found,'missing button '+label);return found.props;};
- field(tree,'稍后指定对象').onChange({target:{checked:true}});
+ field(all(tree).find(n=>n.props.defer).props.defer,'稍后指定对象').onChange({target:{checked:true}});
  button(view.render(props),'下一步 · 选择实验').onClick();
  const picker=all(view.render(props)).find(n=>n.props.onChoose && 'includeProfiles' in n.props);
  assert.equal(picker.props.includeProfiles,true);
