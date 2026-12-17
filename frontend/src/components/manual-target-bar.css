@@ -11,13 +11,19 @@
 .mw-target-bar small, .mw-chosen > span, .mw-clear-targets, #mw-target-panel :is(p,small,label) { color: var(--muted); }
 .mw-target-bar > .mw-scan-error { width: 100%; }
 .mw-chosen { flex: 1 1 180px; overflow: auto; padding: 3px; }
-.mw-chosen button, .mw-target-list button, .mw-links button {
+.mw-chosen :is(button, strong), .mw-target-list button, .mw-links button {
   padding: 7px 11px; border-radius: 9px; border: 1px solid var(--line); color: var(--text); background: var(--bg); white-space: nowrap;
 }
-.mw-chosen button, #mw-target-panel button[aria-pressed="true"] { background: #4acac115; border-color: #4acac168; color: var(--cyan); }
+.mw-chosen :is(button, strong), #mw-target-panel button[aria-pressed="true"] { background: #4acac115; border-color: #4acac168; color: var(--cyan); }
 .mw-clear-targets { background: transparent; border: none; padding: 8px; }
 .mw-clear-targets:hover { color: var(--text); }
 .mw-target-actions { margin-left: auto; }
+.mw-target-next { top: auto; bottom: 12px; }
+.mw-target-next .primary { min-height: 40px; padding-inline: 20px; gap: 9px; }
+.mw-defer-target { grid-column: 1/-1; order: 2; border-top: 1px solid var(--line); padding-top: 16px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.mw-defer-target input { accent-color: var(--cyan); }
+.mw-defer-target span { color: var(--text); display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.mw-defer-target small { font-size: 12px; }
 #mw-target-panel:not([hidden]) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); gap: 20px; padding: 20px; }
 .mw-target-sources { display: flex; align-items: end; gap: 15px; grid-column: 1/-1; flex-wrap: wrap; }
 .mw-target-sources label { flex: 1 1 160px; display: grid; gap: 7px; min-width: 0; }
@@ -28,7 +34,7 @@
 #mw-target-panel .cd-node.selected text { fill: var(--bg); }
 #mw-target-panel .cd-edge.selected { stroke: var(--cyan); }
 #mw-target-panel aside { min-width: 0; overflow: auto; max-height: 456px; padding: 4px; }
-#mw-target-panel .mw-target-sources + aside { grid-column: 1/-1; }
+#mw-target-panel:not(:has(.cd-panel)) aside { grid-column: 1/-1; }
 #mw-target-panel h3 { font-size: 13px; margin: 0; }
 #mw-target-panel p { line-height: 1.65; margin: 8px 0; }
 .mw-target-list { margin: 12px 0 20px; flex-wrap: wrap; }

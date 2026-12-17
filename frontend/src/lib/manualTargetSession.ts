@@ -88,7 +88,7 @@ export function manualBindingIssue(ids: string[], chip?: Version, wiring?: Versi
   if (!chip) return;
   const incomplete = ids.filter(id => chip.qubits?.some(q => q.id === id && q.ready === false));
   if (incomplete.length) return '请先补全芯片配置 · ' + incomplete.join('、');
-  if (!wiring) return '请在上方选择接线版本';
+  if (!wiring) return '请通过「更改对象」补选接线版本';
   if (wiring.wiringConfirmed === false) return '当前接线尚未确认，请更换已核对的版本';
   const missing = ids.filter(id => wiring.routes ? !Object.hasOwn(wiring.routes, id) || !wiring.routes[id] : wiring.wiringConfirmed === true);
   if (missing.length) return '当前接线缺少比特映射 · ' + missing.join('、');

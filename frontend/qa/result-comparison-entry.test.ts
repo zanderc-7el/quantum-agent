@@ -65,8 +65,9 @@ test('result selection/verification panels expose one callback on the actual mai
 
 test('manual current and historical entries pass exactly the viewed source without running an experiment', async () => {
   const h = harness('ManualExperimentWorkspace'), f = fixture();
-  let tree = h.render(h.exports.default, f.props);
-  button(tree, '下一步').onClick(); tree = h.render(h.exports.default, f.props);
+  let tree = h.render(h.exports.default, { ...f.props, workflowOpenToken: 1 });
+  assert.equal(button(tree, '新建实验'), undefined);
+  assert.equal(button(tree, '下一步 · 选择实验'), undefined);
   const configuration = child(tree, 'ManualConfiguration'); assert.ok(configuration); assert.equal(configuration.props.onCompareResult, f.props.onCompareResult);
   tree = h.render(configuration.type, configuration.props); await tick();
   button(tree, '实验结果').onClick(); tree = h.render(configuration.type, configuration.props);

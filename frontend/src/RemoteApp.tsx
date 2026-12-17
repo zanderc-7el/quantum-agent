@@ -194,7 +194,9 @@ export default function RemoteApp() {
   useEffect(() => { const onEscape = (event: KeyboardEvent) => { if (event.key === "Escape" && modal !== "account") setModal(null); }; window.addEventListener("keydown", onEscape); return () => window.removeEventListener("keydown", onEscape); }, [modal]);
   useEffect(() => { document.documentElement.dataset.theme = preferences.theme; document.documentElement.style.colorScheme = preferences.theme; }, [preferences.theme]);
   const toggleTheme = () => { const next = { ...preferences, theme: preferences.theme === "dark" ? "light" as const : "dark" as const }; setPreferences(next); persistPreferences(next); };
-  const navigate = (next: View) => { if (navigationBlock && next !== view) { setError(navigationBlock); return; } if(view==="blueprint" && next!=="blueprint" && workflow) setSelectedId(workflow.id); setView(next); };
+  const navigate = (next: View) => { if (navigationBlock && next !== view) { setError(navigationBlock); return; } if(view==="blueprint" && next!=="blueprint" && workflow) setSelectedId(workflow.id);
+    if (next === "manual" && view !== "manual") { setManualOpenToken(0); setWorkingPoint(undefined); }
+    setView(next); };
   const openResultComparison = (source: ResultComparisonSource) => {
     if (navigationBlock) { setError(navigationBlock); return; }
     if (!workflow || workflow.id !== source.workflowId || node?.id !== source.nodeId) return;

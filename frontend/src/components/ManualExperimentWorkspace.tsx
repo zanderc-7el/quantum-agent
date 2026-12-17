@@ -1,7 +1,7 @@
 import { currentResultComparisonSource, attemptResultComparisonSource } from '../lib/resultComparisonSource';
 import type { ResultComparisonSource } from '../lib/resultComparisonSource';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, ChevronDown, ChartLine, FlaskConical, GitBranch, Pause, Play, Plus, RotateCcw, Square } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, ChartLine, FlaskConical, GitBranch, Pause, Play, RotateCcw, Square } from 'lucide-react';
 import type { Catalog, CreateWorkflowInput, ExperimentNode, NodeDetail, RemoteAction, Workflow } from '../types';
 import { ApiError } from '../lib/remoteGateway';
 import type { RemoteGateway } from '../lib/remoteGateway';
@@ -18,7 +18,7 @@ import LiveMeasurementSeries from './LiveMeasurementSeries';
 import ManualParameterForm from './ManualParameterForm';
 import './manual-workbench.css';
 import ManualCreationParameters from './ManualCreationParameters';
-import ManualTargetBar from './ManualTargetBar';
+import ManualTargetBar, { ManualTargetOptions } from './ManualTargetBar';
 import { emptySelection, expandSelection, manualBindingIssue, readSelection, rememberSelection, selectablePairs, selectionIssue, togglePair, toggleQubit } from '../lib/manualTargetSession';
 import type { ManualPair, ManualSelection } from '../lib/manualTargetSession';
 import ChipTopology from './ChipTopology';
@@ -39,6 +39,12 @@ const sections = [
   { id: 'tasks', label: '实验任务', Icon: FlaskConical },
   { id: 'samples', label: '历史样例', Icon: ChartLine },
 ] as const;
+const flowSteps = [
+  { id: 'targets', label: '选择对象' },
+  { id: 'methods', label: '选择实验' },
+  { id: 'parameters', label: '配置参数' },
+] as const;
+type ManualStage = typeof flowSteps[number]['id'] | 'task';
 type ManualSection = typeof sections[number]['id'];
 
 export interface ManualExperimentWorkspaceProps {
@@ -69,19 +75,20 @@ export interface ManualExperimentWorkspaceProps {
 export default function ManualExperimentWorkspace(props: ManualExperimentWorkspaceProps) {
   const { catalog, workflows, workflow, node, busy, error, onCreate, onSelectWorkflow, onSelectNode, onAction, onBlueprint, onParameterDirty } = props;
   const [section, setSection] = useState<ManualSection>('tasks');
-  const [pickerOpen, setPickerOpen] = useState(false);
+  // RemoteApp also supplies a fallback workflow for the sidebar. Only explicit
+  // opens enter task mode. A later SSE snapshot must not replace an active form.
+  const [stage, setStage] = useState<ManualStage>(() =>
+    props.workflowOpenToken !== 0 && workflow && isManualWorkflow(workflow) ? 'task' : 'targets');
+  const [deferred, setDeferred] = useState(false);
   const [choice, setChoice] = useState<ManualTypeChoice>();
   const [referenceDirty, setReferenceDirty] = useState(false);
   const [sampleType, setSampleType] = useState<string>();
-  const [creating, setCreating] = useState(false);
-  const [step, setStep] = useState<0 | 1>(0);
   const executionSetup = choice?.kind === 'profile' ? choice.id : 'classic';
   const [scienceDraft, setScienceDraft] = useState<CreateWorkflowInput>();
   const headingRef = useRef<HTMLElement>(null);
-  useEffect(() => { headingRef.current?.scrollIntoView({ block: 'start' }); }, [step, creating]);
+  useEffect(() => { headingRef.current?.scrollIntoView({ block: 'start' }); }, [stage]);
   const [selection, setSelection] = useState(() => readSelection(props.projectKey));
   const { chipVersionId, deploymentVersionId } = selection;
-  const [targetOpen, setTargetOpen] = useState(() => !workflow && !props.workingPoint && !expandSelection(selection).qubits.length);
   const reportScienceDraft = useCallback((draft: CreateWorkflowInput | undefined) => setScienceDraft(draft), [selection]);
   const [targetError, setTargetError] = useState('');
   const procedureId = choice?.kind === 'method' ? choice.id : '';
@@ -116,9 +123,9 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
   const pointBlock = executionSetup === 'science-flux' ? undefined : workingPointBlockReason(catalog, props.workingPoint);
   useEffect(() => {
     if (!props.workingPoint) return;
-    setSection('tasks'); setPickerOpen(false); setTargetOpen(false); setScienceDraft(undefined);
+    setSection('tasks'); setScienceDraft(undefined);
     setChoice(props.workingPoint.executionProfile === 'science-flux' ? {kind:'profile',id:'science-flux',label:'偏置扫描 / 工作点核查'} : undefined);
-    setCreating(true); setStep(0);
+    setStage(props.workingPoint.executionProfile === 'science-flux' ? 'parameters' : 'methods');
   }, [props.workingPoint]);
   useEffect(() => { let current=true; if(props.workspaceApi) void Promise.all([props.workspaceApi.get<Configuration[]|{items:Configuration[]}>('/chips'),props.workspaceApi.get<Configuration[]|{items:Configuration[]}>('/deployments')]).then(([data,wiring])=>{if(current){setChips(Array.isArray(data)?data:data.items);setDeployments(Array.isArray(wiring)?wiring:wiring.items);setChipError('');}}).catch(cause=>{if(current)setChipError(String(cause));}); return ()=>{current=false;}; }, [props.workspaceApi]);
   const [pending, setPending] = useState(false);
@@ -126,7 +133,7 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
   const [recovery, setRecovery] = useState<'uncertain' | 'partial'>();
   const unconfirmed = !!recovery;
   const partial = recovery === 'partial';
-  const creationLocked = creating && (pending || unconfirmed);
+  const creationLocked = stage === 'parameters' && (pending || unconfirmed);
   useEffect(() => {
     props.onCreationLock?.(creationLocked);
     return () => props.onCreationLock?.(false);
@@ -141,7 +148,7 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
   const dirtyRef = useRef(false);
   const openedToken=useRef(props.workflowOpenToken);
   const manual = workflows.filter(isManualWorkflow);
-  const active = !creating && workflow && isManualWorkflow(workflow) ? workflow : undefined;
+  const active = stage === 'task' && workflow && isManualWorkflow(workflow) ? workflow : undefined;
   const selected = active?.nodes.find(item => item.id === node?.id) ?? active?.nodes.find(item => item.id === active.currentNodeId) ?? active?.nodes[0];
   const chipVersion = chips.flatMap(c=>c.versions??[]).find(v=>v.id===chipVersionId);
   const deploymentVersion = deployments.flatMap(c=>c.versions??[]).find(v=>v.id===deploymentVersionId);
@@ -168,39 +175,52 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
 
   const resetDraft = () => {
     setChoice(undefined); setScienceDraft(undefined); setReferenceDirty(false);
-    setCreationCheck(''); setLocalError('');
+    setCreationCheck(''); setLocalError(''); setTargetError('');
     pendingCreation.current = [];
   };
-  useEffect(()=>{
-    if(openedToken.current===props.workflowOpenToken)return;
-    openedToken.current=props.workflowOpenToken;
-    if(dirtyRef.current||busy||pending||unconfirmed||!workflow||!isManualWorkflow(workflow))return;
-    setSection('tasks');setPickerOpen(false);setChoice(undefined);setCreating(false);setStep(0);setLocalError('');
-  },[props.workflowOpenToken]);
-  const leaveCreation = (id?: string) => {
-    if (locked || unconfirmed || dirtyRef.current) return;
-    resetDraft(); setCreating(false); setStep(0);
-    if (props.workingPoint) props.onClearWorkingPoint?.();
-    if (id) onSelectWorkflow(id);
+  const blocked = locked || dirty || unconfirmed;
+  const canAdvance = !blocked && !issue && (matched.qubits.length > 0 || deferred);
+  const hasPoint = !!props.workingPoint;
+  const currentStep = flowSteps.findIndex(item => item.id === stage);
+  useEffect(() => {
+    if (openedToken.current === props.workflowOpenToken) return;
+    openedToken.current = props.workflowOpenToken;
+    if (!props.workflowOpenToken || dirtyRef.current || busy || pending || unconfirmed || !workflow || !isManualWorkflow(workflow)) return;
+    resetDraft(); setSection('tasks'); setStage('task');
+  }, [props.workflowOpenToken]);
+
+  const openTask = (id: string) => {
+    if (blocked || !manual.some(item => item.id === id)) return;
+    if (hasPoint) props.onClearWorkingPoint?.();
+    resetDraft(); onSelectWorkflow(id); setStage('task');
+  };
+  const editTargets = () => {
+    if (blocked) return;
+    if (hasPoint) { props.onClearWorkingPoint?.(); resetDraft(); }
+    setScienceDraft(undefined); setLocalError(''); setStage('targets');
+  };
+  const openMethods = () => {
+    if (blocked || (stage === 'targets' && !canAdvance)) return;
+    setLocalError(''); setTargetError(''); setScienceDraft(undefined);
+    setStage('methods');
+  };
+  const continueSession = () => {
+    if (blocked) return;
+    if (hasPoint) props.onClearWorkingPoint?.();
+    resetDraft();
+    setStage(matched.qubits.length ? 'methods' : 'targets');
   };
   const chooseType = (nextChoice: ManualTypeChoice) => {
-    if (locked || unconfirmed || dirtyRef.current) return;
-    if (nextChoice.kind === 'method' && !methods.some(item =>
-      item.procedureId === nextChoice.id && item.capability === 'available')) return;
-    const currentId = choice?.kind === 'reference' ? choice.name : choice?.id;
-    const nextId = nextChoice.kind === 'reference' ? nextChoice.name : nextChoice.id;
-    if (creating && choice?.kind === nextChoice.kind && currentId === nextId) {
-      setPickerOpen(false); return;
-    }
-    resetDraft(); setChoice(nextChoice); setCreating(true); setStep(0); setPickerOpen(false);
-    setTargetOpen(!targets.qubits.length && !props.workingPoint && nextChoice.kind !== 'reference');
+    if (stage !== 'methods' || blocked) return;
+    if (nextChoice.kind === 'method' && (!matched.qubits.length || !methods.some(item =>
+      item.procedureId === nextChoice.id && item.capability === 'available'))) return;
+    resetDraft(); setChoice(nextChoice); setStage('parameters');
   };
   const openSample = (type?: string) => { setSampleType(type); setSection('samples'); };
-  const targetsLocked = locked || dirty || unconfirmed || !!props.workingPoint;
+  const targetsLocked = blocked || hasPoint;
   const changeSelection = (value: ManualSelection) => {
-    if (targetsLocked) return;
-    setSelection(value); rememberSelection(props.projectKey, value);
-    setLocalError(''); setTargetError(''); setScienceDraft(undefined);
+    if (targetsLocked || stage !== 'targets') return;
+    resetDraft(); setDeferred(false); setSelection(value); rememberSelection(props.projectKey, value);
   };
   const chooseResource = (id: string, single = false) => {
     if (id && !confirmedResource(id)) { setTargetError('此编号的实测身份尚未确认或不属于当前芯片版本，仅供浏览。'); return; }
@@ -233,7 +253,7 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
         const first = created.nodes.find(item => item.id === created.manualExperiment?.nodeId)
           ?? created.nodes.find(item => item.procedureId === request.manualProcedureId) ?? created.nodes[0];
         if (first) onSelectNode(first.id);
-        setCreating(false); setStep(1); setRecovery(undefined); setTargetOpen(false);
+        setStage('task'); setRecovery(undefined);
       }
     } catch (cause) {
       // A failed receipt check (including auth errors) cannot disprove an earlier commit.
@@ -247,11 +267,10 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
       setLocalError((batchSize.current > 1 ? `已创建 ${completed}/${batchSize.current}，待处理 ${remaining}。` : '') + message);
     } finally { inFlight.current = false; setPending(false); }
   };
-  const next = async () => {
+  const submitDraft = async () => {
     if (locked || inFlight.current || dirtyRef.current || unconfirmed) return;
-    if (active) { if (selected) onSelectNode(selected.id); setStep(1); setTargetOpen(false); return; }
     if (pointBlock) {setLocalError(pointBlock);return;}
-    if (!creating || !choice || choice.kind === 'reference') return;
+    if (stage !== 'parameters' || !choice || choice.kind === 'reference') return;
     let inputs: CreateWorkflowInput[];
     if (choice.kind === 'profile') {
       if (!scienceDraft) return;
@@ -298,24 +317,36 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
   };
 
   return <main ref={headingRef} className="mw-workspace page-enter">
-    <header className="mw-heading"><div><h1>手动实验</h1></div>{section === 'tasks' && <div className="mw-heading-actions">
-      {active && <><button className="secondary" disabled={locked || dirty} onClick={onBlueprint}><GitBranch size={14} />查看蓝图</button><button className="secondary" disabled={!!pendingStop || !controls?.pause} onClick={() => void act('pause')}><Pause size={14} />{pendingStop === 'pause' ? '正在请求暂停…' : '暂停'}</button><button className="secondary mw-stop" disabled={pendingStop === 'abort' || !manualWorkbenchAction(active, selected?.id ?? '', 'abort')} onClick={() => void act('abort')}><Square size={13} />{pendingStop === 'abort' ? '正在请求终止…' : '终止'}</button></>}
-      {creating
-        ? <button className="secondary" disabled={locked || unconfirmed} onClick={() => leaveCreation()}>返回任务</button>
-        : <button className="primary" disabled={locked || dirty} onClick={() => setPickerOpen(true)}><Plus size={14} />新建实验</button>}
-    </div>}</header>
-    <div className="mw-section-nav" role="group" aria-label="手动实验工作区">
-      {sections.map(({ id, label, Icon }) => <button key={id} type="button" aria-pressed={section === id}
-        disabled={section !== id && (locked || dirty || unconfirmed)} onClick={() => id === 'samples' ? openSample() : setSection('tasks')}>
-        <Icon size={15} aria-hidden="true"/>{label}
-      </button>)}
-    </div>
-    {section === 'tasks' && <ManualTargetBar targets={targets} available={available} resources={resources}
-      confirmed={confirmedResource} onQubit={chooseResource} onPair={choosePair} disabled={targetsLocked}
-      onClear={() => changeSelection({ ...selection, qubits: [], pairs: [] })}
-      task={active?.target} chip={chipVersionId ? chipVersion?.name || chipVersionId : undefined}
-      workingPoint={!!props.workingPoint} open={targetOpen} onToggle={() => setTargetOpen(!targetOpen)}
-      issue={(chipError && '配置读取失败 · ' + chipError) || issue || (chipVersionId && !chipVersion ? '请核实芯片版本' : undefined)}>
+    <header className="mw-heading">
+      <div><h1>手动实验</h1>
+        <div className="mw-section-nav" role="group" aria-label="手动实验工作区">
+          {sections.map(({ id, label, Icon }) => <button key={id} type="button" aria-pressed={section === id}
+            disabled={section !== id && blocked} onClick={() => id === 'samples' ? openSample() : setSection('tasks')}>
+            <Icon size={15} aria-hidden="true"/>{label}
+          </button>)}
+        </div>
+      </div>
+      {section === 'tasks' && manual.length > 0 && <div className="mw-task-bar">
+        <label><span>已有任务</span>
+          <select aria-label="手动实验任务" value={active?.id ?? ''} disabled={blocked}
+            onChange={event => openTask(event.target.value)}>
+            {!active && <option value="" disabled>选择要继续的任务</option>}
+            {manual.map(item => <option key={item.id} value={item.id}>{item.name}{!item.name.endsWith(' · ' + item.target) && ' · ' + item.target} · {engineLabel(item.engineState ?? item.status)}</option>)}
+          </select>
+        </label>
+      </div>}
+    </header>
+    {section === 'tasks' && <>
+      {stage !== 'task' && <ol className="mw-steps" aria-label="手动实验流程">
+        {flowSteps.map(({ id, label }, index) => {
+          return <li key={id} className={index < currentStep ? 'complete' : id === stage ? 'current' : ''}
+            aria-current={id === stage ? 'step' : undefined}>
+            <span>{index < currentStep ? <Check size={15}/> : index + 1}</span>{label}
+          </li>;
+        })}
+      </ol>}
+      {stage === 'targets' && <ManualTargetOptions published={!!chipVersion} targets={targets} available={available} resources={resources}
+        confirmed={confirmedResource} onQubit={chooseResource} onPair={choosePair} disabled={targetsLocked}>
       <div className="mw-target-sources">
         <label>芯片版本<select aria-label="手动实验芯片版本" value={chipVersionId} disabled={targetsLocked}
           onChange={e => changeChip(e.target.value)}>
@@ -327,7 +358,7 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
           <option value="">实测前选择已核对的接线</option>
           {deployments.flatMap(c => (c.versions ?? []).map((v,i) => <option key={v.id} value={v.id}>{c.name} · 发布 {i+1}</option>))}
         </select></label>}
-        <label>快速单选 · 替换当前选择<select aria-label="实验对象" value={targets.qubits.length > 1 ? '' : focus} disabled={targetsLocked || !resources.length}
+        <label>{resources.length > 1 ? '快速单选 · 替换当前选择' : '实验对象'}<select aria-label="实验对象" value={targets.qubits.length > 1 ? '' : focus} disabled={targetsLocked || !resources.length}
           onChange={event => chooseResource(event.target.value, true)}>
           <option value="">{targets.qubits.length > 1 ? '已多选 · 可切换为单个比特' : resources.length ? '选择目标比特' : '暂无可用对象'}</option>
           {resources.map(item => <option key={item.id} value={item.id} disabled={!confirmedResource(item.id)}>{item.label}{confirmedResource(item.id)?'':' · 实测身份待核实'}</option>)}
@@ -336,82 +367,97 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
       {chipVersion && <ChipTopology key={chipVersionId} scope={chipVersionId} topology={chipVersion.topology}
         qubits={chipVersion.qubits} selectedResourceId={focus} disabled={targetsLocked} onSelect={chooseNode}
         multiple={{targets, available, onPair: choosePair}}/>}
-    </ManualTargetBar>}
-    {targetError && section === 'tasks' && <p className="rp-error" role="alert">{targetError}</p>}
-    {pickerOpen && <Suspense fallback={<p role="status">正在打开实验类型…</p>}>
-      <ManualTypePicker targets={matched} catalog={catalog} includeProfiles={!!props.workspaceApi} selection={creating ? choice : undefined}
-        onChoose={chooseType} onClose={() => setPickerOpen(false)}/>
-    </Suspense>}
+      {!targets.qubits.length && <label className="mw-defer-target">
+        <input type="checkbox" aria-label="稍后指定对象" checked={deferred} disabled={targetsLocked}
+          onChange={event => { resetDraft(); setDeferred(event.target.checked); }}/>
+        <span>稍后指定对象<small>适用于手填模板、已存草稿和已有实测来源</small></span>
+      </label>}
+      </ManualTargetOptions>}
+      <ManualTargetBar targets={targets} onQubit={chooseResource} onPair={choosePair} disabled={targetsLocked}
+        onClear={() => changeSelection({ ...selection, qubits: [], pairs: [] })}
+        task={active?.target} chip={chipVersionId ? chipVersion?.name || chipVersionId : undefined}
+        workingPoint={hasPoint} editing={stage === 'targets'} deferred={deferred && stage !== 'task'}
+        onEdit={!hasPoint && (stage === 'methods' || stage === 'parameters') ? editTargets : undefined}
+        issue={targetError || (chipError && '配置读取失败 · ' + chipError) || issue || (chipVersionId && !chipVersion ? '请核实芯片版本' : undefined)}>
+        {stage === 'targets' && <button type="button" className="primary" disabled={!canAdvance} onClick={openMethods}>
+          下一步 · 选择实验<ArrowRight size={15}/>
+        </button>}
+      </ManualTargetBar>
+    </>}
     {section === 'samples' && <Suspense fallback={<p role="status">正在打开历史样例…</p>}>
       <ManualReferenceReplay key={sampleType ?? 'all'} initialExperimentType={sampleType}/>
     </Suspense>}
     <div hidden={section !== 'tasks'}>
-    {props.workingPoint && <section className="cd-panel" aria-label="带入的闲置点或工作点"><h3>{props.workingPoint.purpose==='idle'?'闲置点':'工作点'} · {props.workingPoint.executionProfile==='science-flux'?'原生偏置扫描派生':'保存点位记录'}</h3><p>配置：{props.workingPoint.chipVersionId?'已绑定发布版本':'实测资源或输入记录，版图身份未确认'} · 比特：{props.workingPoint.resourceId||'未记录'}</p><p>磁通通道：{props.workingPoint.fluxChannel} · {props.workingPoint.biasMeaning==='commanded_setpoint'?'偏置设定电压（未独立测压）':'偏置'}：{props.workingPoint.bias} {props.workingPoint.biasUnit} · 读出腔频率：{Number((props.workingPoint.readoutFrequencyHz/1e9).toPrecision(9))} GHz · 比特频率：{props.workingPoint.driveFrequencyHz?`${Number((props.workingPoint.driveFrequencyHz/1e9).toPrecision(9))} GHz`:'待同偏置定频'}</p><details><summary>点位来源技术详情</summary><pre>{JSON.stringify(props.workingPoint,null,2)}</pre></details><p className="mw-scan-error" role="status">{pointBlock}</p><button type="button" className="secondary" disabled={locked || unconfirmed} onClick={() => { setScienceDraft(undefined); props.onClearWorkingPoint?.(); }}>清除点位，返回普通手动实验</button></section>}
-    {manual.length > 0 && <div className="mw-task-bar"><label><span>已有任务</span>
-      <select aria-label="手动实验任务" value={active?.id ?? ''} disabled={locked || dirty || unconfirmed}
-        onChange={event => leaveCreation(event.target.value)}>
-        {!active && <option value="" disabled>选择已有任务</option>}
-        {manual.map(item => <option key={item.id} value={item.id}>{item.name}{!item.name.endsWith(' · ' + item.target) && ' · ' + item.target} · {engineLabel(item.engineState ?? item.status)}</option>)}
-      </select></label>{active && <span className="mw-task-state">{engineLabel(active.engineState ?? active.status)}</span>}</div>}
-    {(active || (creating && choice && choice.kind !== 'reference')) && <ol className="mw-steps" aria-label="实验配置步骤"><li className={step === 0 ? 'current' : 'complete'} aria-current={step === 0 ? 'step' : undefined}><span>{step === 1 ? <Check size={15} /> : '1'}</span>实验对象</li><li className={step === 1 ? 'current' : ''} aria-current={step === 1 ? 'step' : undefined}><span>2</span>实验配置</li></ol>}
+    {props.workingPoint && <section className="cd-panel" aria-label="带入的闲置点或工作点"><h3>{props.workingPoint.purpose==='idle'?'闲置点':'工作点'} · {props.workingPoint.executionProfile==='science-flux'?'原生偏置扫描派生':'保存点位记录'}</h3><p>配置：{props.workingPoint.chipVersionId?'已绑定发布版本':'实测资源或输入记录，版图身份未确认'} · 比特：{props.workingPoint.resourceId||'未记录'}</p><p>磁通通道：{props.workingPoint.fluxChannel} · {props.workingPoint.biasMeaning==='commanded_setpoint'?'偏置设定电压（未独立测压）':'偏置'}：{props.workingPoint.bias} {props.workingPoint.biasUnit} · 读出腔频率：{Number((props.workingPoint.readoutFrequencyHz/1e9).toPrecision(9))} GHz · 比特频率：{props.workingPoint.driveFrequencyHz?`${Number((props.workingPoint.driveFrequencyHz/1e9).toPrecision(9))} GHz`:'待同偏置定频'}</p><details><summary>点位来源技术详情</summary><pre>{JSON.stringify(props.workingPoint,null,2)}</pre></details><p className="mw-scan-error" role="status">{pointBlock}</p><button type="button" className="secondary" disabled={locked || unconfirmed} onClick={editTargets}>清除点位，返回普通手动实验</button></section>}
     {(localError || error) && <p className="rp-error" role="alert">{localError || error}</p>}
-    {!creating && !active ? <EmptyState title={manual.length ? '选择已有任务' : '暂无手动实验任务'} /> :
-    step === 0 ? <section className="mw-object" aria-label="实验对象与方法">
+    {stage === 'methods' && <Suspense fallback={<p role="status">正在读取实验目录…</p>}>
+      <ManualTypePicker targets={matched} catalog={catalog} includeProfiles={!!props.workspaceApi} selection={choice}
+        onChoose={chooseType}/>
+    </Suspense>}
+    {stage === 'parameters' && choice && <section className="mw-object" aria-label="配置实验参数">
       <header>
-        <div><h2>{creating ? (choice?.kind === 'reference' ? choice.name : choice?.label ?? '选择实验类型') : active?.name}</h2>
-          {creating && choice && <small className="mw-type-context">{choice.kind === 'reference' ? (referenceDirty ? '待保存的本地草稿' : '本地模板草稿') : choice.kind === 'profile' ? '专用测量配置' : choice.templateName ?? '常规测量方法'}</small>}
+        <div><h2>{choice.kind === 'reference' ? choice.name : choice.label}</h2>
+          <small className="mw-type-context">{choice.kind === 'reference' ? (referenceDirty ? '待保存的本地草稿' : '本地模板草稿') : choice.kind === 'profile' ? '专用测量配置' : choice.templateName ?? '常规测量方法'}</small>
         </div>
-        {creating ? <button type="button" className="secondary" disabled={locked || unconfirmed} onClick={() => setPickerOpen(true)}>
-          {choice ? '更换实验类型' : '选择实验类型'}</button> : <span className="rp-mode real">人工逐步</span>}
+        <button type="button" className="secondary" disabled={blocked} onClick={openMethods}><ArrowLeft size={14}/>更换实验</button>
       </header>
-      {creating && choice?.kind === 'reference' && <div className="mw-target-use">本地模板仅保存参数草稿，不会向设备下发测量。</div>}
-      {creating && choice?.kind === 'reference' ? <Suspense fallback={<p role="status">正在读取模板参数…</p>}>
+      {choice.kind === 'reference' && <div className="mw-target-use">本地模板仅保存参数草稿，不会向设备下发测量。</div>}
+      {choice.kind === 'reference' ? <Suspense fallback={<p role="status">正在读取模板参数…</p>}>
         <ManualReferenceDraftForm key={sessionKey + choice.name} sessionKey={sessionKey} targets={matched} templateName={choice.name} onDirtyChange={setReferenceDirty} onOpenReplay={openSample}/>
-      </Suspense> : (active || choice) && <>
-      {creating&&choice?.kind==='profile'&&props.workspaceApi?<div>
+      </Suspense> : <>
+      {choice.kind==='profile'&&props.workspaceApi?<div>
         <ScienceExecutionSetup key={choice.id + sessionKey + (props.workingPoint?.recordId ?? '')}
           manualSession={props.workingPoint ? undefined : {key:sessionKey, qubits:matched.qubits, chipVersionId, deploymentVersionId}}
           initialWorkingPoint={choice.id==='science-flux'?props.workingPoint:undefined} executionProfile={choice.id}
           api={props.workspaceApi} chips={chips} deployments={deployments} workflows={workflows} name={name} onNameChange={setName} disabled={locked||unconfirmed} onDraftChange={reportScienceDraft}/>
       </div>:<>
-      {creating && <div className="mw-target-use" aria-live="polite"><strong>本次使用</strong>
+      <div className="mw-target-use" aria-live="polite"><strong>本次使用</strong>
         {matched.qubits.length ? matched.qubits.join('、') : '请在上方选择已核实的实验对象。'}
         {matched.qubits.length > 1 && ` · 分别创建 ${matched.qubits.length} 个草稿，逐个确认测量`}
         {bindingIssue && <span className="mw-scan-error"> · {bindingIssue}</span>}
-      </div>}
-      <div className="mw-object-fields">
-        <label><span>实验名称</span><input aria-label="实验名称" value={active?.name ?? name} readOnly={!!active} disabled={locked || unconfirmed} maxLength={120} placeholder="输入实验名称" onChange={event => setName(event.target.value)} /></label>
-        {active && <label><span>任务对象</span><input aria-label="任务对象" readOnly value={active.target}/></label>}
-        <label><span>机台</span><input aria-label="机台" readOnly value={active?.machine ?? machine} /></label>
-        <label><span>测控配置</span><input aria-label="测控配置" readOnly value={!active && chipVersionId ? deploymentVersion?.name || '待选择接线' : adapter?.name ?? adapter?.id ?? '当前执行器'} /></label>
-        {active && <label className="mw-wide"><span>实验方法</span><select aria-label="实验方法" value={selected?.id ?? ''} disabled={locked} onChange={event => onSelectNode(event.target.value)}>{active.nodes.map(item => <option key={item.id} value={item.id}>{item.label} · {item.qubits || active.target}</option>)}</select></label>}
       </div>
-      {creating && choice?.kind === 'method' && (choice.templateName === 'ReadoutFreqDip' || choice.templateName === 'ReadoutFreqMulti') &&
+      <div className="mw-object-fields">
+        <label><span>实验名称</span><input aria-label="实验名称" value={name} disabled={locked || unconfirmed} maxLength={120} placeholder="输入实验名称" onChange={event => setName(event.target.value)} /></label>
+        <label><span>机台</span><input aria-label="机台" readOnly value={machine} /></label>
+        <label><span>测控配置</span><input aria-label="测控配置" readOnly value={chipVersionId ? deploymentVersion?.name || '待选择接线' : adapter?.name ?? adapter?.id ?? '当前执行器'} /></label>
+      </div>
+      {choice.kind === 'method' && (choice.templateName === 'ReadoutFreqDip' || choice.templateName === 'ReadoutFreqMulti') &&
         <button type="button" className="secondary mw-sample-link" onClick={() => openSample(choice.templateName)}>查看历史样例</button>}
-      {creating && method && method.capability!=='available' && <p role="status" className="mw-scan-error">此实验尚未接入当前执行器，不能创建可运行任务。</p>}
-      {creating && procedureId && <ManualCreationParameters procedureId={procedureId} bounds={method?.parameterBounds??catalog?.parameterBounds} values={creationValues} onChange={parameters => changeFields({parameters})} disabled={locked || unconfirmed}/>}
-      {creating && <p className="cd-note">流程：参数配置 → 数据采集 → 结果分析 → 结果与验收。所选实验的前置测量仍由控制器检查。</p>}
+      {method && method.capability!=='available' && <p role="status" className="mw-scan-error">此实验尚未接入当前执行器，不能创建可运行任务。</p>}
+      {procedureId && <ManualCreationParameters procedureId={procedureId} bounds={method?.parameterBounds??catalog?.parameterBounds} values={creationValues} onChange={parameters => changeFields({parameters})} disabled={locked || unconfirmed}/>}
       </>}
-      {creating && unconfirmed && <div className="mw-create-recovery">
+      {unconfirmed && <div className="mw-create-recovery">
         <p role="status">{creationCheck || (partial ? '保留已建任务。可继续创建剩余草稿，或停止本次创建。' : '使用原始芯片、参数和同一操作号恢复草稿。不会启动测量。')}</p>
         <div><button className="secondary" disabled={locked} onClick={() => void createDrafts(pendingCreation.current)}>{partial ? '继续创建剩余草稿' : '核查创建结果'}</button>
-          {partial && <button className="secondary" disabled={locked} onClick={() => { setRecovery(undefined); resetDraft(); setCreating(false); }}>停止后续创建</button>}
+          {partial && <button className="secondary" disabled={locked} onClick={() => { setRecovery(undefined); resetDraft(); setStage('task'); }}>停止后续创建</button>}
         </div>
       </div>}
-      <footer><span>{creating ? '下一步创建草稿' : `${active?.nodes.length ?? 0} 项实验方法`}</span>
-        <button className="primary" disabled={locked || dirty || !!pointBlock || (creating ? unconfirmed || (executionSetup !== 'classic' ? !scienceDraft : !classicReady) : !active || !selected)}
-          onClick={() => void next()}>{pending ? '正在创建…' : '下一步'}<ArrowRight size={14} /></button>
+      <footer><span>创建后可逐项核对并提交测量。</span>
+        <button className="primary" disabled={blocked || !!pointBlock || (choice.kind === 'profile' ? !scienceDraft : !classicReady)}
+          onClick={() => void submitDraft()}>{pending ? '正在创建…' : '创建草稿'}<ArrowRight size={14} /></button>
       </footer>
       </>}
-    </section> : active && selected ? <ManualConfiguration key={active.id} {...props} workflow={active} node={selected} busy={locked} dirty={dirty} onDirty={dirtyChanged} onSelectNode={id => { if (!locked && !dirtyRef.current && active.nodes.some(item => item.id === id)) onSelectNode(id); }} onAction={act} onPrevious={() => { if (!locked && !dirtyRef.current) setStep(0); }} /> : <EmptyState title="请选择实验任务" />}
+    </section>}
+    {stage === 'task' && (active && selected ? <>
+      <div className="mw-task-heading">
+        <div><strong>{active.name}</strong><span className="mw-task-state">{engineLabel(active.engineState ?? active.status)}</span></div>
+        <div className="mw-heading-actions">
+          <button className="secondary" disabled={locked || dirty} onClick={onBlueprint}><GitBranch size={14} />查看蓝图</button><button className="secondary" disabled={!!pendingStop || !controls?.pause} onClick={() => void act('pause')}><Pause size={14} />{pendingStop === 'pause' ? '正在请求暂停…' : '暂停'}</button><button className="secondary mw-stop" disabled={pendingStop === 'abort' || !manualWorkbenchAction(active, selected?.id ?? '', 'abort')} onClick={() => void act('abort')}><Square size={13} />{pendingStop === 'abort' ? '正在请求终止…' : '终止'}</button>
+        </div>
+      </div>
+      <ManualConfiguration key={active.id} {...props} workflow={active} node={selected} busy={locked} dirty={dirty} onDirty={dirtyChanged}
+        onSelectNode={id => { if (!locked && !dirtyRef.current && active.nodes.some(item => item.id === id)) onSelectNode(id); }} onAction={act}>
+        <button className="secondary" disabled={blocked} onClick={continueSession}>继续下一项<ArrowRight size={14}/></button>
+      </ManualConfiguration>
+    </> : <button className="secondary" disabled={blocked} onClick={continueSession}>继续下一项<ArrowRight size={14}/></button>)}
   </div>
   </main>;
 }
 
-function ManualConfiguration({ gateway, workflow, node, busy, onBusy, dirty, onDirty, onSelectNode, onAction, onPrevious, onCompareResult }: {
+function ManualConfiguration({ gateway, workflow, node, busy, onBusy, dirty, onDirty, onSelectNode, onAction, children, onCompareResult }: {
   gateway: RemoteGateway; workflow: Workflow; node: ExperimentNode; busy: boolean; dirty: boolean;
   onBusy(value: boolean): void; onDirty(value: boolean): void; onSelectNode(id: string): void;
-  onAction(action: RemoteAction, nodeId?: string): Promise<void>; onPrevious(): void;
+  onAction(action: RemoteAction, nodeId?: string): Promise<void>; children: React.ReactNode;
   onCompareResult?: (source: ResultComparisonSource) => void;
 }) {
   const [tab, setTab] = useState<'config' | 'results' | 'history'>('config');
@@ -471,7 +517,7 @@ function ManualConfiguration({ gateway, workflow, node, busy, onBusy, dirty, onD
         {(dirty || (!selectedControl.approve && selectedControl.reason)) && <p className="mw-action-reason" role="status">{dirty ? '请先保存或恢复参数' : selectedControl.reason}</p>}
         {controls.reconciliation && <button className="secondary" disabled={busy} onClick={() => void onAction('reconcile')}>核查回执</button>}
         {controls.hardware && <button className="secondary" disabled={busy || dirty} onClick={() => void onAction('confirm_hardware')}>确认接线</button>}
-        <div className="mw-submit-row"><button className="secondary" disabled={busy || dirty} onClick={onPrevious}><ArrowLeft size={14} />上一步</button><div>
+        <div className="mw-submit-row">{children}<div>
           {manualWorkbenchAction(workflow, node.id, 'backtrack', false, node.id) && <button className="secondary" disabled={busy || dirty} onClick={() => void onAction('backtrack', node.id)}><RotateCcw size={14} />重新调整</button>}
           {selectedControl.approve ? <button className="primary" disabled={busy || dirty} onClick={() => void onAction('approve', node.id)}><Check size={14} />确认结果</button> : <button className="primary" disabled={busy || dirty || !selectedControl.run} onClick={() => void onAction('run_step', node.id)}><Play size={14} />{node.attempt > 0 ? '重新测量' : '提交测量'}</button>}
         </div></div>

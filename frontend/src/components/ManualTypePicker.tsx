@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { ChevronRight, Search, X } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronRight, Search } from 'lucide-react';
 import type { Catalog } from '../types';
 import { catalogManualMethods } from '../lib/manualExperimentDraft';
 import { referenceCategories, referenceExperiments, referenceSubcategories } from '../lib/manualReferenceCatalog';
@@ -110,13 +110,12 @@ function targetHint(item: Option, targets: ManualTargets) {
   }
 }
 
-export default function ManualTypePicker({ catalog, includeProfiles, selection, targets, onChoose, onClose }: {
+export default function ManualTypePicker({ catalog, includeProfiles, selection, targets, onChoose }: {
   targets?: ManualTargets; catalog?: Catalog; includeProfiles: boolean; selection?: ManualTypeChoice;
-  onChoose(choice: ManualTypeChoice): void; onClose(): void;
+  onChoose(choice: ManualTypeChoice): void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const title = useId();
-  const options = typeOptions(catalog, includeProfiles);
+  const deferred = targets?.qubits.length === 0;
+  const options = typeOptions(deferred ? undefined : catalog, includeProfiles);
   const selected = options.find(item => matchesSelection(item, selection));
   const categories = [...referenceCategories];
   const subcategories = [...referenceSubcategories];
@@ -125,7 +124,7 @@ export default function ManualTypePicker({ catalog, includeProfiles, selection, 
     if (options.some(item => item.subcategory === 'standard')) subcategories.push({ id: 'standard', category: 'platform', label: '常规方法' });
     if (includeProfiles) subcategories.push({ id: 'profiles', category: 'platform', label: '专用配置' });
   }
-  const defaultCategory = options.some(item => item.subcategory === 'standard' && !item.disabled) ? 'platform' : referenceCategories[0].id;
+  const defaultCategory = !deferred && options.some(item => item.subcategory === 'standard' && !item.disabled) ? 'platform' : referenceCategories[0].id;
   const [category, setCategory] = useState(selected?.category ?? defaultCategory);
   const subgroups = subcategories.filter(item => item.category === category);
   const [subcategory, setSubcategory] = useState<string | undefined>(selected?.subcategory ?? subgroups[0]?.id);
@@ -149,16 +148,9 @@ export default function ManualTypePicker({ catalog, includeProfiles, selection, 
     return true;
   });
 
-  useEffect(() => { dialog.current?.showModal(); }, []);
-  return <dialog ref={dialog} className="mre-picker" aria-labelledby={title} onClose={onClose}
-    onClick={event => {
-      if (event.target !== event.currentTarget) return;
-      const bounds = event.currentTarget.getBoundingClientRect();
-      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.current?.close();
-    }}>
-    <header><h2 id={title}>选择实验类型</h2><button type="button" aria-label="关闭实验类型选择" onClick={() => dialog.current?.close()}><X size={18}/></button></header>
+  return <section className="mre-picker" aria-label="选择实验">
     <div className="mre-filters">
-      <label className="mre-query"><Search size={16}/><input autoFocus aria-label="搜索实验类型" type="search" placeholder="搜索名称、编号或用途" value={query} onChange={e => setQuery(e.target.value)}/></label>
+      <label className="mre-query"><Search size={16}/><input aria-label="搜索实验类型" type="search" placeholder="搜索名称、编号或用途" value={query} onChange={e => setQuery(e.target.value)}/></label>
       <label>用途<select aria-label="实验类型用途" value={purpose} onChange={e => {
         const next = e.target.value as Purpose;
         setPurpose(next);
@@ -184,13 +176,13 @@ export default function ManualTypePicker({ catalog, includeProfiles, selection, 
         {visible.map(item => <button type="button" key={item.key}
           disabled={item.disabled} title={item.title} aria-pressed={matchesSelection(item, selection) || false}
           onClick={() => onChoose(purpose !== 'all' && item.templateName ? { kind: 'reference', name: item.templateName } : item.choice)}>
-          <span><strong>{item.title}</strong>{item.description && <small>{item.description}</small>}
-            <small>{purpose === 'saved' ? '恢复本地草稿' : purpose === 'local' ? '本地草稿' : item.status}</small>
+          <span><strong>{item.title}</strong>{item.description && <small className="mre-description">{item.description}</small>}
+            <small className={purpose === 'all' && item.choice.kind === 'method' && !item.disabled ? 'mre-capable' : undefined}>{purpose === 'saved' ? '恢复本地草稿' : purpose === 'local' ? '本地草稿' : item.status}</small>
             {targets && <small>{targetHint(item, targets)}</small>}
             {purpose !== 'saved' && item.templateName && saved.has(item.templateName) && <small className="mre-saved">已存草稿</small>}
           </span></button>)}
         {!visible.length && <p>{purpose === 'saved' && !saved.size ? '尚无已保存的本地草稿。' : searching ? '没有匹配的实验。' : '此分类暂无启用的实验。'}</p>}
       </section>
     </div>
-  </dialog>;
+  </section>;
 }

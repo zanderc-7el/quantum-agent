@@ -25,10 +25,11 @@ test('uncertain create recovery repeats only the frozen draft request and operat
  const bounds={amp_start:{min:0,max:1},amp_stop:{min:0,max:1},drive_length_s:{min:1e-9,max:1e-6},shots:{min:1,max:2000},points:{min:2,max:161}};
  const props={gateway:{list:async()=>{listCalls++;return[wrong];},get:async()=>wrong},catalog:{resources:[{id:'Q11',label:'Q11'}],capabilities:{resources:['Q11']},manualMethods:[{procedureId:'sq_rabi_amplitude',label:'Rabi',capability:'available',parameterBounds:bounds}]},workflows:[],busy:false,onBusy(){},onSelectWorkflow(id:string){selected.push(id);},onSelectNode(){},onAction(){throw Error('Hardware action must not run');},onBlueprint(){},onParameterDirty(){},async onCreate(input:any){calls.push(structuredClone(input));if(calls.length===1)throw Error('response lost');return correct;}};
  let tree=render(props);
- button(tree,'新建实验').onClick();
+ control(tree,'实验对象').onChange({target:{value:'Q11'}});tree=render(props);
+ button(tree,'下一步 · 选择实验').onClick();
  elements(render(props)).find(n=>n.props.onChoose && 'includeProfiles' in n.props).props.onChoose({kind:'method',id:'sq_rabi_amplitude',label:'Rabi'});
- tree=render(props);control(tree,'实验名称').onChange({target:{value:'same-name'}});tree=render(props);control(tree,'实验对象').onChange({target:{value:'Q11'}});tree=render(props);
- elements(tree).find(n=>typeof n.type==='function'&&n.type.name==='ManualCreationParameters').props.onChange({amp_start:'.1',amp_stop:'.9',scan_step:'.2',drive_length_s:'80',shots:'100'});tree=render(props);button(tree,'下一步').onClick();await settle();
+ tree=render(props);control(tree,'实验名称').onChange({target:{value:'same-name'}});tree=render(props);
+ elements(tree).find(n=>typeof n.type==='function'&&n.type.name==='ManualCreationParameters').props.onChange({amp_start:'.1',amp_stop:'.9',scan_step:'.2',drive_length_s:'80',shots:'100'});tree=render(props);button(tree,'创建草稿').onClick();await settle();
  assert.equal(calls.length,1);tree=render(props);control(tree,'实验名称').onChange({target:{value:'edited-after-timeout'}});tree=render(props);button(tree,'核查创建结果').onClick();await settle();
  assert.equal(listCalls,0,'task list resemblance cannot establish the original creation identity');assert.equal(calls.length,2);assert.deepEqual(calls[1],calls[0]);assert.ok(calls[0].operationId);assert.equal(calls[0].manualParameters.drive_length_s,80e-9);assert.deepEqual(selected,['original-receipt']);
 });
