@@ -292,7 +292,7 @@ export default function ManualExperimentWorkspace(props: ManualExperimentWorkspa
     else setTargetError(target.reason ?? '此比特仅供浏览');
   };
   const changeChip = (id: string) => {
-    if (!(planning && suggested) && targets.qubits.length && typeof window !== 'undefined' && !window.confirm('切换芯片将清空常驻对象和接线选择。继续切换？')) return;
+    if (!(planning && suggested) && targets.qubits.length && typeof window !== 'undefined' && !window.confirm('切换芯片将清空已选的实验对象和接线。继续切换？')) return;
     const next = topologyExample(id);
     changeSelection(next ? { ...emptySelection(), previewId: next.id } : { ...emptySelection(), chipVersionId: id });
   };

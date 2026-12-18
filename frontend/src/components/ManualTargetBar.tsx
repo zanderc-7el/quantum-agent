@@ -31,8 +31,8 @@ export default function ManualTargetBar({ targets, onQubit, onPair, onClear, onE
     ...targets.pairs.map(pair => ({ key: 'pair:' + pair.edgeId, label: pairLabel(pair), remove: () => onPair(pair) })),
     ...standalone.map(id => ({ key: 'qubit:' + id, label: id, remove: () => onQubit(id) })),
   ];
-  return <section className={editing ? 'mw-target-bar mw-target-next' : 'mw-target-bar'} aria-label="常驻实验对象">
-    <div className="mw-target-title"><Network size={17}/><div><strong>{editing ? '已选对象' : '常驻对象'}</strong>
+  return <section className={editing ? 'mw-target-bar mw-target-next' : 'mw-target-bar'} aria-label="实验对象">
+    <div className="mw-target-title"><Network size={17}/><div><strong>{editing ? '已选对象' : '实验对象'}</strong>
       <small>{chip || '当前执行器'}</small></div></div>
     <div className="mw-chosen" aria-live="polite">
       {items.map(item => editing ? <button key={item.key} type="button" aria-label={'移除 ' + item.label}
@@ -78,7 +78,7 @@ export function ManualTargetOptions({ published, example, planning, replay, targ
       </div>;
     })}
   </div>;
-  return <section id="mw-target-panel" aria-label="选择常驻对象">
+  return <section id="mw-target-panel" aria-label="选择实验对象">
     {children}
     <aside>
       {example && <>

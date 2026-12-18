@@ -125,11 +125,11 @@ export default function ScienceExecutionSetup({api,chips,deployments,workflows=[
  };
  const selectPoint=async(id:string)=>{const version=generation.current;setWorkingPointId(id);onDraftChange(undefined);if(!id)return;setLoading(true);try{const point=await createScienceGateway(api).record(id);if(version!==generation.current)return;setRecords(rows=>[...rows.filter(r=>r.id!==id),point]);setReferences(refs=>({...refs,flux_scan:point.sourceRecordId??''}));}catch(cause){if(version===generation.current)setError(cause instanceof Error?cause.message:String(cause));}finally{if(version===generation.current)setLoading(false);}};
  return <div aria-label="科学实验配置">
-  <div className="mw-tabs" role="group" aria-label="科学资源身份"><button type="button" aria-pressed={identityMode==='published'} disabled={disabled} onClick={()=>{if(bound)return;setIdentityMode('published');changeScope({chipVersionId:'',deploymentVersionId:'',resourceId:''});}}>{session?'工作台常驻比特':'已发布芯片与接线'}</button><button type="button" aria-pressed={identityMode==='observed'} disabled={disabled} onClick={()=>{setIdentityMode('observed');changeScope({sourceWorkflowId:'',resourceId:''});}}>已观测资源（版图未确认）</button></div>
-  {session&&!bound&&<p className="cd-note">此处单独选择实测来源，工作台的常驻对象保持不变。</p>}
+  <div className="mw-tabs" role="group" aria-label="科学资源身份"><button type="button" aria-pressed={identityMode==='published'} disabled={disabled} onClick={()=>{if(bound)return;setIdentityMode('published');changeScope({chipVersionId:'',deploymentVersionId:'',resourceId:''});}}>{session?'已选比特':'已发布芯片与接线'}</button><button type="button" aria-pressed={identityMode==='observed'} disabled={disabled} onClick={()=>{setIdentityMode('observed');changeScope({sourceWorkflowId:'',resourceId:''});}}>已观测资源（版图未确认）</button></div>
+  {session&&!bound&&<p className="cd-note">此处单独选择实测来源，工作台的实验对象保持不变。</p>}
   {bound?<p role="status" className={sessionIssue?'mw-scan-error':'cd-note'}>
    {sessionIssue||(sessionTarget?<>本次测量 <strong>{sessionTarget}</strong> · 沿用工作台的芯片与接线。参数按比特与方法保留，前置来源需重新核对。</>
-    :'此配置每次测一个比特。请选择本次比特，工作台的常驻选择保持不变。')}
+    :'此配置每次测一个比特。请选择本次比特，工作台的实验对象保持不变。')}
   </p>:<p className="cd-note">{identityMode==='published'?'先选择已发布芯片、已核对接线和目标比特，再加载该配置实际支持的实验。':'从已有真实采集任务建立实测资源绑定。来源读出、设备和接线会重新核对；比特标签不代表已确认版图身份。'}创建草稿后，在实验配置页人工启动采集。</p>}
   <div className="mw-object-fields">
    {bound&&bound.qubits.length>1&&<label><span>本次比特</span>
