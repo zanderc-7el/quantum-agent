@@ -34,6 +34,14 @@ async function waitTask(id, predicate, timeout = 18000) { const end = Date.now()
     await plan.getByLabel("任务名称", { exact: true }).fill(name);
     await plan.getByRole("button", { name: "创建工作流", exact: true }).click();
     await page.getByRole("heading", { name, exact: true }).waitFor();
+    await check(resourceId + " keeps its blueprint accessible directly from the sidebar", async () => {
+      const nav = page.locator(".main-nav");
+      await nav.getByRole("button", { name: "实验任务", exact: true }).click();
+      await page.getByRole("button", { name: "新建实验", exact: true }).waitFor();
+      await nav.getByRole("button", { name: "蓝图版工作流", exact: true }).click();
+      await page.getByRole("heading", { name, exact: true }).waitFor();
+      assert.deepEqual(await nav.locator("button.active").allInnerTexts(), ["蓝图版工作流"]);
+    });
     const workflows = await (await page.request.get(`${output.base}/api/workflows`)).json();
     const created = workflows.find(item => item.name === name);
     assert.ok(created); assert.equal(created.mode, "replay");
