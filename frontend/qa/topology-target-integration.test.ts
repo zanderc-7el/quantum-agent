@@ -118,3 +118,64 @@ test('a persistent group projects to independent Rabi and T1 drafts with separat
   assert.equal(form().values.shots,'200');
   assert.equal(field(render(),'实验名称').value,'T1');
 });
+
+test('one shared setup retains published targets when switching modes, and separates replay and the Agent', async () => {
+ const view=harness('ManualExperimentWorkspace');
+ const reads:string[]=[]; let asked=0;
+ const stamp=(entityId:string)=>({entityId, publishedAt:'2026-12-17',digest:'b'.repeat(64)});
+ const cv={...chips[0].versions[0],...stamp('chip')};
+ const dv={...deployments[0].versions[0],...stamp('wiring'),wiringConfirmed:true,routes:{Q1:{},Q2:{}}};
+ const workspaceApi={get:async(path:string)=>{
+   reads.push(path);
+   return path==='/chips'?[{...chips[0],versions:[cv]}]:[{...deployments[0],versions:[dv]}];
+ }};
+ const fail=()=>assert.fail('choosing an object or switching modes must not submit a workflow');
+ const props={gateway:{},workspaceApi,workflowOpenToken:0,workflows:[],busy:false,
+   catalog:{resources:[q('Q1'),q('Q2')],capabilities:{resources:['Q1']}},
+   launch:{onCreate:fail,onSmartStart:fail,onAgent(){asked++},onBack(){}},onAction:fail,onCreate:fail};
+ const render=()=>view.render(props);
+ const change=(name:string,value:string)=>field(render(),name).onChange({target:{value}});
+ const button=(name:string)=>all(render()).find(n=>n.type==='button'&&text(n)===name)!.props;
+ const plan=()=>all(render()).find(n=>n.type?.name==='WorkflowCreationForm')?.props;
+ const bar=()=>all(render()).find(n=>n.type?.name==='ManualTargetBar').props;
+ const forward='下一步 · 确认计划';
+ render();await tick();
+ button('智能实验').onClick();
+ button('直接向总 Agent 描述目标').onClick();
+ assert.equal(asked,1);
+ assert.deepEqual(bar().targets.qubits,['Q1']);
+ button('手动实验').onClick();
+ change('实验对象','Q11');
+ button('智能实验').onClick();
+ assert.equal(button(forward).disabled,true);
+ assert.match(bar().issue,/示例/);
+ button('手动实验').onClick();
+ change('手动实验芯片版本','c1');
+ diagram(render()).onSelect('Q2');
+ button('智能实验').onClick();
+ assert.equal(button(forward).disabled,true);
+ change('接线版本','d1');
+ button(forward).onClick();
+ assert.deepEqual(plan().form.resourceIds,['Q2']);
+ assert.equal(plan().form.deploymentVersionId,'d1');
+ assert.equal(plan().form.machine,dv.machine);
+ assert.ok(!all(render()).some(n=>n.type?.name==='ChipTopology'));
+ plan().onChange({...plan().form,coverage:'main',policy:'strict'});
+ bar().onEdit();
+ change('运行方式','replay');
+ assert.deepEqual(bar().targets.qubits,[]);
+ change('实验对象','Q1');
+ button(forward).onClick();
+ assert.equal(plan().form.chipVersionId,undefined);
+ plan().onChange({...plan().form,name:'回放'});
+ bar().onEdit();change('运行方式','real');
+ button(forward).onClick();
+ assert.equal(plan().form.policy,'strict');
+ assert.equal(plan().form.coverage,'main');
+ bar().onEdit();button('手动实验').onClick();
+ assert.equal(field(render(),'手动实验芯片版本').value,'c1');
+ assert.equal(field(render(),'手动实验接线版本').value,'d1');
+ assert.equal(field(render(),'实验对象').value,'Q2');
+ assert.deepEqual(reads,['/chips','/deployments']);
+ view.close();
+});

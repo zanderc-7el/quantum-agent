@@ -1,0 +1,49 @@
+.experiment-index-heading {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 14px 20px; padding: 26px 34px 0;
+}
+.experiment-index-heading h1 { margin: 0; font-size: 24px; font-weight: 600; }
+.experiment-index-heading .wc-task-tabs { margin: 0; align-self: center; }
+.experiment-index-heading > .primary { margin-left: auto; border-radius: 999px; padding-inline: 18px; }
+.experiment-index-heading ~ .rp-dashboard { padding-top: 0; }
+@media (max-width: 800px) {
+  .experiment-index-heading { padding: 20px 16px 0; }
+  .experiment-index-heading h1 { font-size: 21px; }
+}
+@media (max-width: 620px) {
+  .experiment-index-heading .wc-task-tabs { order: 3; }
+}
+.experiment-row-actions { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; justify-content: end; width: 100%; }
+.experiment-row-actions .secondary { padding: 6px 10px; font-size: 12px; min-height: 30px; }
+.mw-heading > div > .back-link { margin: 0 5px 0 0; padding: 6px 0; }
+.mw-heading > .secondary { white-space: nowrap; gap: 8px; }
+.mw-heading > div > h1 + span { font-size: 13px; }
+.mw-target-sources select { text-overflow: ellipsis; }
+.mw-target-sources label:has([aria-label="实验目标"]) { flex-basis: 190px; }
+.mw-target-sources label:has([aria-label="芯片版本"]) { flex-basis: 230px; }
+.mw-target-sources label:has([aria-label="接线版本"]) { flex-basis: 210px; }
+@media (max-width: 700px) {
+  .mw-heading > div:first-child { row-gap: 14px; }
+  .mw-heading .mw-section-nav { flex: 1 1 auto; }
+  .mw-heading .mw-section-nav button { flex-grow: 1; }
+}
+
+/* Keep the bottom row of the default grid clear of the sticky Next action. */
+.mw-workspace:has(#mw-target-panel) { padding-top: 18px; }
+.mw-workspace:has(#mw-target-panel) .mw-heading { margin-bottom: 14px; }
+.mw-workspace:has(#mw-target-panel) .mw-steps { margin-bottom: 14px; }
+.mw-workspace #mw-target-panel:not([hidden]) { padding-block: 14px; row-gap: 14px; }
+#mw-target-panel .cd-panel:has(.cd-fit) { padding-block: 12px; }
+#mw-target-panel .cd-viewport.cd-fit {
+  --cd-fit-height: clamp(220px, calc(100dvh - 432px), 460px);
+  margin-block: 8px;
+}
+@media (max-width: 860px) {
+  #mw-target-panel .cd-viewport.cd-fit { --cd-fit-height: clamp(220px, calc(100dvh - 454px), 420px); }
+}
+@media (max-width: 600px) {
+  .mw-workspace:has(#mw-target-panel) .mw-heading { gap: 8px; }
+  .mw-workspace:has(#mw-target-panel) .mw-heading > div:first-child { row-gap: 8px; }
+  .mw-workspace:has(#mw-target-panel) .mw-heading > button.secondary { min-height: 30px; padding-block: 5px; }
+  #mw-target-panel .cd-panel header { row-gap: 6px; }
+  #mw-target-panel .cd-viewport.cd-fit { --cd-fit-height: clamp(178px, calc(100dvh - 582px), 350px); }
+}

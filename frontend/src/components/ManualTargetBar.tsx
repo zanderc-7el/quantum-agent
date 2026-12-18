@@ -53,6 +53,8 @@ export default function ManualTargetBar({ targets, onQubit, onPair, onClear, onE
 
 interface OptionsProps extends SelectionProps {
   published: boolean;
+  planning?: boolean;
+  replay?: boolean;
   example?: TopologyExample;
   available: ManualPair[];
   resources: { id: string; label: string }[];
@@ -60,7 +62,7 @@ interface OptionsProps extends SelectionProps {
   defer?: ReactNode;
 }
 
-export function ManualTargetOptions({ published, example, targets, available, resources, selectable,
+export function ManualTargetOptions({ published, example, planning, replay, targets, available, resources, selectable,
   onQubit, onPair, disabled, children, defer }: OptionsProps) {
   const links = <div className="mw-links">
     {available.map(group => {
@@ -84,21 +86,23 @@ export function ManualTargetOptions({ published, example, targets, available, re
         <p>{example.readout ? 'Q 可多选。R1–R6 与比特共用读出线，无比特间耦合标注。'
           : '点比特可多选，点连线选比特对，点 C 选整组。C 按两端区分，暂无实测编号。'}</p>
       </>}
-      {resources.length > 1 && <><h3>比特 · 可多选</h3>
+      {resources.length > 1 && !planning && <><h3>比特 · 可多选</h3>
         <div className={example?.access ? 'mw-target-list mw-grid-qubits' : 'mw-target-list'}>
           {resources.map(item => <button key={item.id} type="button" disabled={disabled || !selectable(item.id)}
             title={selectable(item.id) ? item.label : '实测身份待核实'} aria-pressed={targets.qubits.includes(item.id)}
             onClick={() => onQubit(item.id)}>{item.id}</button>)}
         </div></>}
-      {!resources.length && <p>暂无可选比特。请核对执行器或选择已发布的芯片。</p>}
+      {!resources.length && <p>{replay ? '当前目录没有回放资源。' : '暂无可选比特。请核对执行器或选择已发布的芯片。'}</p>}
       {example ? <>
         {!!available.length && <details><summary>比特对与耦合器 · {available.length} 组</summary>{links}</details>}
         <p>实测请切换到当前执行器或已发布芯片。</p>
         {defer}
-      </> : !published ? <p>选择已发布的芯片版本，可在拓扑图上点选比特、比特对和耦合器。</p> : <>
+      </> : replay ? <p>回放使用已归档的数据，不占用测量设备。切回真实测量时保留原选择。</p>
+        : planning && !published ? <p>使用当前执行器的固定接线。确认计划前不会创建任务或启动测量。</p>
+        : !published ? <p>选择已发布的芯片版本，可在拓扑图上点选比特、比特对和耦合器。</p> : <>
         <h3>已确认连接</h3>
         {available.length ? <>
-          <p>点连线选比特对，点耦合器编号选整组。再次点击可取消。</p>
+          <p>{planning ? '单比特校准请选择一个比特。查看连线后仍可切回手动实验。' : '点连线选比特对，点耦合器编号选整组。再次点击可取消。'}</p>
           {links}
         </> : <p>请在「设备与芯片」核实比特身份、耦合连线和来源，发布芯片后在上方选择版本。</p>}
       </>}

@@ -1,6 +1,6 @@
 import type { ResultComparisonSource } from "./resultComparisonSource";
 
-const views = ["dashboard", "blueprint", "manual", "chat", "agent", "chips", "campaigns", "science"] as const;
+const views = ["dashboard", "blueprint", "experiment", "manual", "chat", "agent", "chips", "campaigns", "science"] as const;
 export type WorkspaceView = (typeof views)[number];
 export type WorkspaceRoute = { view: WorkspaceView; comparisonSource?: ResultComparisonSource };
 

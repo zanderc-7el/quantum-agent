@@ -1,0 +1,22 @@
+.wf-plan { min-width: 0; overflow-wrap: anywhere; font-size: 12px; }
+.wf-plan-summary {
+  display: flex; flex-wrap: wrap; gap: 16px 24px;
+  padding: 18px 25px; margin: 0; border-bottom: 1px solid var(--line);
+}
+.wf-plan-summary > div { flex: 1 1 140px; min-width: 0; }
+.wf-plan-summary dt, .wf-plan .rp-coverage-choice > label { color: var(--muted); font-size: 12px; }
+.wf-plan-summary dd { color: var(--text); margin: 8px 0 0; line-height: 1.5; }
+.wf-plan .mw-object-fields { margin: 0; padding-block: 20px; min-width: 0; gap: 20px; border: 0; }
+.wf-plan .rp-coverage-choice { min-width: 0; margin: 0; }
+.wf-plan .rp-coverage-choice > label { gap: 10px; }
+.wf-plan :is(input, select) { width: 100%; }
+.wf-plan .mw-object-fields p { margin: 8px 0 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+.wf-plan-note { color: var(--amber); line-height: 1.65; margin: 0 25px 16px; }
+.wf-plan > footer { flex-wrap: wrap; }
+.wf-plan > footer > span { flex: 1 1 220px; line-height: 1.7; }
+.wf-plan > footer > button { margin-left: auto; min-height: 40px; }
+@media (max-width: 620px) {
+  .wf-plan > :is(header, footer, .mw-object-fields, .wf-plan-summary) { padding-inline: 16px; }
+  .wf-plan-note { margin-inline: 16px; }
+  .wf-plan > footer > button { width: 100%; }
+}

@@ -21,16 +21,18 @@ async function waitTask(id, predicate, timeout = 18000) { const end = Date.now()
   page.on("response", response => { if (response.status() >= 400) output.networkErrors.push({ status: response.status(), url: response.url() }); });
   page.on("requestfailed", request => output.failedRequests.push({ url: request.url(), error: request.failure()?.errorText }));
   await page.goto(output.base, { waitUntil: "domcontentloaded" });
-  await check("default entry connects to backend session and SSE without demo login", async () => { await page.locator(".rp-live.live").waitFor(); await page.getByRole("heading", { name: "让每一步实验都有据可循" }).waitFor(); assert.equal(await page.getByText("Leader123!", { exact: false }).count(), 0); await screenshot("01-dashboard"); });
+  await check("default entry connects to backend session and SSE without demo login", async () => { await page.locator(".rp-live.live").waitFor(); await page.getByRole("heading", { name: "总 Agent", exact: true }).waitFor(); assert.equal(await page.getByText("Leader123!", { exact: false }).count(), 0); await screenshot("01-dashboard"); });
   for (const resourceId of ["Q11", "Q18"]) {
-    await page.getByRole("button", { name: "实验任务", exact: false }).first().click();
-    await page.getByRole("button", { name: "新建工作流", exact: true }).last().click();
-    const dialog = page.getByRole("dialog", { name: "新建工作流" });
-    await dialog.getByLabel("运行方式", { exact: true }).selectOption("replay");
-    await dialog.getByLabel("目标资源", { exact: true }).selectOption(resourceId);
+    await page.locator(".main-nav").getByRole("button", { name: "实验任务", exact: true }).click();
+    await page.getByRole("button", { name: "新建实验", exact: true }).click();
+    await page.getByRole("button", { name: "智能实验", exact: true }).click();
+    await page.getByLabel("运行方式", { exact: true }).selectOption("replay");
+    await page.getByLabel("实验对象", { exact: true }).selectOption(resourceId);
+    await page.getByRole("button", { name: "下一步 · 确认计划" }).click();
+    const plan = page.getByRole("form", { name: "确认计划" });
     const name = `界面验收 ${resourceId} 历史回放 ${new Date().toISOString().replace(/[:.]/g, "-")}`;
-    await dialog.getByLabel("任务名称", { exact: true }).fill(name);
-    await dialog.getByRole("button", { name: "创建工作流", exact: true }).click();
+    await plan.getByLabel("任务名称", { exact: true }).fill(name);
+    await plan.getByRole("button", { name: "创建工作流", exact: true }).click();
     await page.getByRole("heading", { name, exact: true }).waitFor();
     const workflows = await (await page.request.get(`${output.base}/api/workflows`)).json();
     const created = workflows.find(item => item.name === name);
